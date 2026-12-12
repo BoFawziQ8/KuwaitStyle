@@ -1810,6 +1810,8 @@ public class Main extends Activity {
                 closeDrawer();
                 if (v.startsWith("ajustes:")) showSettings(Integer.parseInt(v.substring(8)));
                 else if ("oracion".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Prayer times")); }
+                else if ("oracion-azan".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Sound alert")); }
+                else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));

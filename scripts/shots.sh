@@ -69,16 +69,30 @@ settings() {
   dismiss_anr
 }
 
+settings_at() {
+  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba "$1" >/dev/null
+  sleep 14
+  dismiss_anr
+}
+
 write_prefs en
 home
 shot home-en.png
 settings
 shot settings-en.png
+settings_at oracion-azan
+shot adhan-en.png
+settings_at oracion-hoy
+shot prayer-en.png
 
 write_prefs ar
 home
 shot home-ar.png
 settings
 shot settings-ar.png
+settings_at oracion-azan
+shot adhan-ar.png
+settings_at oracion-hoy
+shot prayer-ar.png
 
 ls -l docs/media
