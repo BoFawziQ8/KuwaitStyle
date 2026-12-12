@@ -122,8 +122,19 @@ public class I18n {
     static String t(CharSequence cs) {
         if (cs == null) return null;
         String s = cs.toString();
-        if ("es".equals(lang) || s.length() == 0) return s;
-        return tr(s, 0);
+        if (s.length() == 0) return s;
+        return brand("es".equals(lang) ? s : tr(s, 0));
+    }
+
+    /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork (los créditos y StradaOS Link no). */
+    private static String brand(String s) {
+        if (s.indexOf("StradaOS") < 0) return s;
+        if (s.contains("Basado en StradaOS") || s.startsWith("Proyecto original de lordnordic-debug")
+                || s.startsWith("KuwaitStyle es un fork de StradaOS") || s.startsWith("StradaOS (proyecto original"))
+            return s;
+        s = s.replace("StradaOS Link", "\u0000LINK\u0000");
+        s = s.replace("StradaOS", "KuwaitStyle");
+        return s.replace("\u0000LINK\u0000", "StradaOS Link");
     }
 
     /** ¿Hay traducción exacta de este texto en el idioma de ahora? (en español, siempre) */

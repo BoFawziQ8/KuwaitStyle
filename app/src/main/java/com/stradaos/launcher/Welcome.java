@@ -25,7 +25,7 @@ import java.util.Locale;
 /**
  * 2.38 (#80 de Audex-ia, saludo por voz #48): bienvenida al encender, unos 7 segundos.
  *
- * Fondo negro; el logo oficial (assets/logo.png, tal cual) queda fijo en el centro, encima del nombre y separado de él.
+ * Fondo negro; la bandera de Kuwait (o assets/logo_kuwait.png si se pone uno) queda fija en el centro, encima del nombre y separado de él.
  * Por detrás de todo pasa una luz suave, de un lado a otro y despacio: el logo, las letras de «StradaOS» y el saludo
  * se iluminan solo donde la luz queda detrás de ellos. La segunda pasada termina en el centro, la luz se abre y todo
  * queda iluminado por completo; luego se desvanece hacia el launcher. Si suena la voz, el final la espera (hasta unos
@@ -51,8 +51,9 @@ final class Welcome extends View {
     /** Solo pruebas: la animación queda quieta en ese instante (ms). */
     long freezeAt = -1;
 
-    private final String word = "StradaOS", greet;
+    private final String word = "KuwaitStyle", greet;
     private Bitmap src, logo;
+    private float flagX, flagY, flagW, flagH;
     private long t0 = -1, outA = HOLD;
     private boolean impacted, ended;
 
@@ -72,7 +73,7 @@ final class Welcome extends View {
         super(c);
         this.greet = greet == null ? "" : greet;
         try {
-            InputStream in = c.getAssets().open("logo.png");
+            InputStream in = c.getAssets().open("logo_kuwait.png");
             src = BitmapFactory.decodeStream(in);
             in.close();
         } catch (Throwable ignored) { }
@@ -115,6 +116,9 @@ final class Welcome extends View {
         gMidY = gy - gs * 0.35f;
         logoY = by - ts * 0.74f - gap - L / 2f;
         blockMid = (logoY + gMidY) / 2f;
+        // bandera de Kuwait (sin logo): 3:2, un poco más ancha que el hueco del logo
+        flagW = L * 1.7f; flagH = flagW * 2f / 3f;
+        flagX = W / 2f - flagW / 2f; flagY = logoY - flagH / 2f;
         if (src != null) {
             int px = Math.max(16, Math.round(L));
             try { logo = Bitmap.createScaledBitmap(src, px, px, true); } catch (Throwable e) { logo = src; }
@@ -134,6 +138,34 @@ final class Welcome extends View {
         // brillo rojo final detrás de todo el bloque
         glowG = new RadialGradient(0, 0, GR, new int[]{0x46FE3211, 0x1AFE3211, 0x00FE3211}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP);
         glowP.setShader(glowG);
+    }
+
+    /** Bandera de Kuwait: franjas verde, blanca y roja con el trapecio negro. */
+    private void flag(Canvas c, int alpha) {
+        if (flagW <= 0 || alpha <= 0) return;
+        float x = flagX, y = flagY, w = flagW, h = flagH, band = h / 3f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        int[] cols = {0xFF007A3D, 0xFFFFFFFF, 0xFFCE1126};
+        for (int i = 0; i < 3; i++) {
+            p.setColor(cols[i]);
+            p.setAlpha(alpha);
+            c.drawRect(x, y + band * i, x + w, y + band * (i + 1), p);
+        }
+        android.graphics.Path trap = new android.graphics.Path();
+        float tw = w * 0.28f;
+        trap.moveTo(x, y);
+        trap.lineTo(x + tw, y + h * 0.28f);
+        trap.lineTo(x + tw, y + h * 0.72f);
+        trap.lineTo(x, y + h);
+        trap.close();
+        p.setColor(0xFF000000);
+        p.setAlpha(alpha);
+        c.drawPath(trap, p);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(Math.max(1f, 1.5f * u));
+        p.setColor(0x40FFFFFF);
+        p.setAlpha(alpha);
+        c.drawRect(x, y, x + w, y + h, p);
     }
 
     @Override
@@ -212,12 +244,16 @@ final class Welcome extends View {
             c.drawRect(cx - rx, blockMid - ry, cx + rx, blockMid + ry, glowP);
         }
 
-        // 2) el logo: apagado, se enciende cuando la luz pasa detrás, y entero al final
+        // 2) el logo (si se puso uno) o la bandera de Kuwait: apagados, se encienden cuando la luz pasa detrás
         if (logo != null) {
             float d = (lx - cx) / (ts * 1.6f);
             float lit = Math.max(full, (float) Math.exp(-d * d));
             logoP.setAlpha(a(ga * Math.max(dimA * 0.16f, lit)));
             c.drawBitmap(logo, cx - logo.getWidth() / 2f, logoY - logo.getHeight() / 2f, logoP);
+        } else {
+            float d = (lx - cx) / (ts * 1.6f);
+            float lit = Math.max(full, (float) Math.exp(-d * d));
+            flag(c, a(ga * Math.max(dimA * 0.22f, lit)));
         }
 
         // 3) el nombre: apagado, iluminado donde la luz queda detrás, y entero al final

@@ -1,0 +1,31 @@
+name: Crear llave de firma
+
+# Una sola vez: genera la llave con la que GitHub firma los APK de KuwaitStyle y la deja
+# como artefacto privado (contraseña aleatoria incluida). Después se guarda en los secretos
+# del repositorio y este archivo se borra.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  keystore:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generar la llave
+        run: |
+          set -e
+          PASS=$(openssl rand -hex 16)
+          keytool -genkeypair -keystore release.jks -storetype JKS -alias kuwaitstyle \
+            -keyalg RSA -keysize 2048 -validity 10950 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=KuwaitStyle, O=KuwaitStyle, C=KW"
+          printf '%s' "$PASS" > password.txt
+          mkdir out && cp release.jks password.txt out/
+          cd out && zip -q -r ../keystore.zip release.jks password.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kuwaitstyle-keystore
+          path: keystore.zip
+          retention-days: 1

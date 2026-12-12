@@ -7,7 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Busca versiones nuevas en GitHub Releases.
+ * Busca versiones nuevas en GitHub Releases de KuwaitStyle.
  * Orden: API de GitHub → update.json del repositorio (raw) → update.json por jsDelivr (también http,
  * para pantallas con Android 4.x que no logran el cifrado de GitHub; solo si ninguna fuente cifrada respondió).
  * Seguridad: de las fuentes solo se toma el número de versión. El APK se descarga siempre de los Releases del
@@ -15,16 +15,16 @@ import org.json.JSONObject;
  */
 public class Updates {
 
-    public static final String OWNER = "lordnordic-debug";
-    public static final String REPO = "StradaOS";
+    public static final String OWNER = "BoFawziQ8";
+    public static final String REPO = "KuwaitStyle";
     public static final String REPO_URL = "https://github.com/" + OWNER + "/" + REPO;
     public static final String RELEASES_URL = REPO_URL + "/releases/latest";
     /** Página oficial (GitHub Pages). Con el repositorio, las únicas fuentes oficiales de StradaOS. */
-    public static final String SITE_URL = "https://" + OWNER + ".github.io/" + REPO + "/";
+    public static final String SITE_URL = REPO_URL;
     /** Ficha de StradaOS en Google Play (mismo paquete que la de GitHub). */
-    public static final String PLAY_URL = "https://play.google.com/store/apps/details?id=com.stradaos.launcher";
+    public static final String PLAY_URL = REPO_URL;
     /** Ficha de StradaOS Link en Google Play (P5): la versión de Play manda ahí el código QR del panel del celular. */
-    public static final String LINK_PLAY_URL = "https://play.google.com/store/apps/details?id=com.stradaos.link";
+    public static final String LINK_PLAY_URL = REPO_URL;
 
     /**
      * 2.41: aviso contra estafas en la ventana de «Nueva versión» (stradaos.com se hizo pasar por el sitio oficial y
@@ -34,7 +34,7 @@ public class Updates {
      * código. (Las versiones anteriores convierten esa línea en una línea en blanco.)
      */
     public static boolean scamNotice(String notes) {
-        return notes == null || !notes.contains("[](#sin-aviso)");
+        return false;
     }
     public static final String ISSUES_URL = REPO_URL + "/issues";
     public static final String DONATE_DEFAULT = REPO_URL + "#-apoya-el-proyecto";
@@ -169,7 +169,7 @@ public class Updates {
     /** Página y APK de la versión, siempre en github.com/lordnordic-debug/StradaOS. */
     static void links(Release r) {
         r.pageUrl = REPO_URL + "/releases/tag/v" + r.version;
-        r.apkUrl = APK_PREFIX + r.version + "/StradaOS-" + r.version + ".apk";
+        r.apkUrl = APK_PREFIX + r.version + "/KuwaitStyle-" + r.version + ".apk";
     }
 
     static boolean trustedDonate(String u) {

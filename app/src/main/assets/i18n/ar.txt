@@ -2317,3 +2317,68 @@ Como la navegación	مثل الملاحة
 Como notificación (antes)	مثل الإشعار (سابقًا)
 Probar el pitido	تجربة الصفارة
 Suena como al pasarte del límite	مثل الصوت عند تجاوز الحد
+Oraciones	الصلوات
+Tabla en el reproductor	الجدول في المشغّل
+La tarjeta de música del inicio muestra los horarios de oración del día	تعرض بطاقة الموسيقى في الشاشة الرئيسية مواعيد الصلاة لليوم
+En la pantalla en reposo	في شاشة السكون
+Los horarios junto a la hora y la velocidad	المواعيد بجانب الساعة والسرعة
+Ubicación	الموقع
+Kuwait por defecto. Con GPS, tócalo para usar dónde estás	الكويت افتراضيًا. مع GPS، اضغط عليه لاستخدام موقعك
+Método de cálculo	طريقة الحساب
+Kuwait: Fajr 18°, Isha 17.5°	الكويت: الفجر 18°، العشاء 17.5°
+Asr	العصر
+Sombra del objeto más la del mediodía	ظل الجسم زائد ظل الزوال
+Estándar (sombra 1)	قياسي (ظل 1)
+Hanafi (sombra 2)	حنفي (ظل 2)
+Ver la tabla	عرض الجدول
+Ubicación de las oraciones	موقع الصلوات
+Usar mi ubicación (GPS)	استخدام موقعي (GPS)
+Kuwait (ciudad)	الكويت (المدينة)
+Escribir coordenadas	إدخال الإحداثيات
+Todavía no hay ubicación del GPS	لا يوجد موقع من GPS بعد
+Ubicación tomada del GPS	تم أخذ الموقع من GPS
+Kuwait	الكويت
+Latitud (p. ej. 29.3759)	خط العرض (مثلاً 29.3759)
+Longitud (p. ej. 47.9774)	خط الطول (مثلاً 47.9774)
+Fajr	الفجر
+Dhuhr	الظهر
+Maghrib	المغرب
+Isha	العشاء
+Umm al-Qura	أم القرى
+Liga Islámica Mundial	رابطة العالم الإسلامي
+ISNA (América)	ISNA (أمريكا الشمالية)
+Karachi	كراتشي
+Egipto	مصر
+Dua al encender	دعاء عند التشغيل
+Suena una dua mientras sale la bienvenida. Elige un archivo de audio tuyo; si no eliges ninguno, no suena	يُشغّل دعاءً أثناء ظهور شاشة الترحيب. اختر ملفًا صوتيًا خاصًا بك؛ إن لم تختر، لا يُشغّل شيء
+Audio de la dua	صوت الدعاء
+Sin archivo elegido	لم يُختر ملف
+Elegido	مختار
+Elegir audio de la dua	اختيار صوت الدعاء
+No hay una app para elegir el archivo	لا يوجد تطبيق لاختيار الملف
+Sin widget	لا توجد ودجة
+Elige un widget para este espacio. Android solo deja mostrarlos si KuwaitStyle es la pantalla de inicio.	اختر ودجة لهذا المكان. لا يسمح أندرويد بعرضها إلا إذا كان KuwaitStyle شاشة البداية.
+Elegir widget	اختيار ودجة
+No hay widgets instalados	لا توجد ودجات مثبتة
+Quitar el widget actual	إزالة الودجة الحالية
+Widget quitado	أُزيلت الودجة
+Elegir un widget	اختر ودجة
+Este Android no deja añadir widgets	هذا الأندرويد لا يسمح بإضافة ودجات
+Widget añadido	أُضيفت الودجة
+Sin permiso no se puede mostrar el widget	بدون إذن لا يمكن عرض الودجة
+Usar un widget en el centro	استخدام ودجة في الوسط
+Cambia el mapa en vivo por un widget de Android. Android solo lo permite si KuwaitStyle es la pantalla de inicio	يستبدل الخريطة المباشرة بودجة أندرويد. لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية
+Widget del centro	ودجة الوسط
+Detalle y tamaño del widget elegido	تفاصيل وحجم الودجة المختارة
+Quitar el widget	إزالة الودجة
+Vuelve a mostrar el mapa en vivo	يُعيد إظهار الخريطة المباشرة
+Gratis y de código abierto. Basado en StradaOS, con oraciones, widgets y árabe.	مجاني ومفتوح المصدر. مبني على StradaOS، مع الصلوات والودجات والعربية.
+Cierres inesperados o bloqueos de KuwaitStyle en esta pantalla	إغلاقات أو تجمّدات غير متوقعة لـ KuwaitStyle في هذه الشاشة
+Versiones publicadas en el repositorio de KuwaitStyle	الإصدارات المنشورة في مستودع KuwaitStyle
+Ayuda a que más personas encuentren KuwaitStyle	يساعد المزيد من الناس على إيجاد KuwaitStyle
+KuwaitStyle es un fork de StradaOS, de lordnordic-debug, bajo GNU GPL v3.0. Todo el mérito del trabajo original es suyo.	KuwaitStyle نسخة متفرعة من StradaOS للمطور lordnordic-debug، بموجب رخصة GNU GPL v3.0. كل الفضل للعمل الأصلي يعود إليه.
+Aquí se publican las versiones de KuwaitStyle:	هنا تُنشر إصدارات KuwaitStyle:
+Todos los temas están incluidos. KuwaitStyle no tiene compras, códigos ni funciones de pago.	جميع السمات مشمولة. لا توجد في KuwaitStyle مشتريات أو أكواد أو ميزات مدفوعة.
+Página del canal	صفحة القناة
+Basado en StradaOS	مبني على StradaOS
+Proyecto original de lordnordic-debug · GPL-3.0	المشروع الأصلي من lordnordic-debug · GPL-3.0

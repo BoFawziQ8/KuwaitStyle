@@ -4,9 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 
 /**
- * Versión de GitHub: sin cobro de Google (los temas de pago se desbloquean con Ko-fi y los códigos STRD, ver Lic).
- * Existe solo para que Main compile igual en las dos versiones; nunca se llama (todo va detrás de Canal.PLAY).
- * La de Play está en src/play/java/…/Pay.java.
+ * KuwaitStyle no vende nada: esta clase existe solo para que el código heredado de StradaOS compile.
+ * Todo queda en UNAVAILABLE y las funciones de pago nunca se llaman.
  */
 final class Pay {
     private Pay() { }

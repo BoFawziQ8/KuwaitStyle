@@ -2321,3 +2321,68 @@ Como la navegación	Like navigation
 Como notificación (antes)	Like a notification (before)
 Probar el pitido	Test the beep
 Suena como al pasarte del límite	Sounds like when you go over the limit
+Oraciones	Prayers
+Tabla en el reproductor	Table on the player
+La tarjeta de música del inicio muestra los horarios de oración del día	The home music card shows today's prayer times
+En la pantalla en reposo	On the screensaver
+Los horarios junto a la hora y la velocidad	Times next to the clock and speed
+Ubicación	Location
+Kuwait por defecto. Con GPS, tócalo para usar dónde estás	Kuwait by default. With GPS, tap to use where you are
+Método de cálculo	Calculation method
+Kuwait: Fajr 18°, Isha 17.5°	Kuwait: Fajr 18°, Isha 17.5°
+Asr	Asr
+Sombra del objeto más la del mediodía	Object shadow plus the noon shadow
+Estándar (sombra 1)	Standard (shadow 1)
+Hanafi (sombra 2)	Hanafi (shadow 2)
+Ver la tabla	View the table
+Ubicación de las oraciones	Prayer location
+Usar mi ubicación (GPS)	Use my location (GPS)
+Kuwait (ciudad)	Kuwait (city)
+Escribir coordenadas	Enter coordinates
+Todavía no hay ubicación del GPS	There is no GPS location yet
+Ubicación tomada del GPS	Location taken from GPS
+Kuwait	Kuwait
+Latitud (p. ej. 29.3759)	Latitude (e.g. 29.3759)
+Longitud (p. ej. 47.9774)	Longitude (e.g. 47.9774)
+Fajr	Fajr
+Dhuhr	Dhuhr
+Maghrib	Maghrib
+Isha	Isha
+Umm al-Qura	Umm al-Qura
+Liga Islámica Mundial	Muslim World League
+ISNA (América)	ISNA (North America)
+Karachi	Karachi
+Egipto	Egypt
+Dua al encender	Dua at startup
+Suena una dua mientras sale la bienvenida. Elige un archivo de audio tuyo; si no eliges ninguno, no suena	Plays a dua while the welcome shows. Choose your own audio file; if you choose none, nothing plays
+Audio de la dua	Dua audio
+Sin archivo elegido	No file chosen
+Elegido	Chosen
+Elegir audio de la dua	Choose dua audio
+No hay una app para elegir el archivo	There is no app to choose the file
+Sin widget	No widget
+Elige un widget para este espacio. Android solo deja mostrarlos si KuwaitStyle es la pantalla de inicio.	Pick a widget for this space. Android only allows them if KuwaitStyle is the home screen.
+Elegir widget	Choose widget
+No hay widgets instalados	No widgets installed
+Quitar el widget actual	Remove the current widget
+Widget quitado	Widget removed
+Elegir un widget	Choose a widget
+Este Android no deja añadir widgets	This Android does not allow adding widgets
+Widget añadido	Widget added
+Sin permiso no se puede mostrar el widget	Without permission the widget cannot be shown
+Usar un widget en el centro	Use a widget in the center
+Cambia el mapa en vivo por un widget de Android. Android solo lo permite si KuwaitStyle es la pantalla de inicio	Replaces the live map with an Android widget. Android only allows it if KuwaitStyle is the home screen
+Widget del centro	Center widget
+Detalle y tamaño del widget elegido	Details and size of the chosen widget
+Quitar el widget	Remove the widget
+Vuelve a mostrar el mapa en vivo	Shows the live map again
+Gratis y de código abierto. Basado en StradaOS, con oraciones, widgets y árabe.	Free and open source. Based on StradaOS, with prayers, widgets and Arabic.
+Cierres inesperados o bloqueos de KuwaitStyle en esta pantalla	Unexpected crashes or freezes of KuwaitStyle on this screen
+Versiones publicadas en el repositorio de KuwaitStyle	Versions published in the KuwaitStyle repository
+Ayuda a que más personas encuentren KuwaitStyle	Helps more people find KuwaitStyle
+KuwaitStyle es un fork de StradaOS, de lordnordic-debug, bajo GNU GPL v3.0. Todo el mérito del trabajo original es suyo.	KuwaitStyle is a fork of StradaOS by lordnordic-debug, under GNU GPL v3.0. All credit for the original work is theirs.
+Aquí se publican las versiones de KuwaitStyle:	KuwaitStyle versions are published here:
+Todos los temas están incluidos. KuwaitStyle no tiene compras, códigos ni funciones de pago.	All themes are included. KuwaitStyle has no purchases, codes or paid features.
+Página del canal	Channel page
+Basado en StradaOS	Based on StradaOS
+Proyecto original de lordnordic-debug · GPL-3.0	Original project by lordnordic-debug · GPL-3.0

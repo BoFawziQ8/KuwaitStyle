@@ -510,6 +510,7 @@ public class Main extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        WidgetCard.start(this);
         resumed = true;
         front = true;
         if (videoCard != null) videoCard.onResume();
@@ -583,6 +584,121 @@ public class Main extends Activity {
         return c == 0 ? RED : c;
     }
 
+    // ───────────────────────── oraciones (KuwaitStyle) ─────────────────────────
+
+    private static final double PRAYER_LAT_DEF = 29.3759, PRAYER_LON_DEF = 47.9774;
+
+    private float prayerLat() {
+        try { String v = prefs.getString("prayer_lat", ""); if (v.length() > 0) return Float.parseFloat(v); } catch (Throwable ignored) { }
+        return (float) PRAYER_LAT_DEF;
+    }
+
+    private float prayerLon() {
+        try { String v = prefs.getString("prayer_lon", ""); if (v.length() > 0) return Float.parseFloat(v); } catch (Throwable ignored) { }
+        return (float) PRAYER_LON_DEF;
+    }
+
+    private double[] prayerTimes(java.util.Date d) {
+        return Prayer.times(prayerLat(), prayerLon(), prefs.getInt("prayer_method", 0), prefs.getInt("prayer_asr", 0) == 1, d);
+    }
+
+    private boolean hour24() {
+        String fmt = prefs.getString("clock", "auto");
+        return "24".equals(fmt) || ("auto".equals(fmt) && android.text.format.DateFormat.is24HourFormat(this));
+    }
+
+    private boolean arabic() { return "ar".equals(I18n.lang); }
+
+    /** Las seis oraciones en columna, con la próxima resaltada. */
+    private LinearLayout prayerTable(float fs, int fg, int muted, int accent, float maxH) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        Date now = new Date();
+        double[] t = prayerTimes(now);
+        int nx = Prayer.next(t, now);
+        boolean h24 = hour24();
+        float rowH = Math.max(14f, Math.min(38f, maxH / 6f));
+        for (int i = 0; i < 6; i++) {
+            boolean hi = i == nx;
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            TextView nm = tv(Prayer.LABELS[i], hi ? fs * 1.1f : fs, hi ? accent : fg, hi);
+            TextView hh = tv(Prayer.hm(t[i], h24), hi ? fs * 1.1f : fs, hi ? accent : muted, hi);
+            r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(hh, new LinearLayout.LayoutParams(-2, -2));
+            col.addView(r, new LinearLayout.LayoutParams(-1, (int) (rowH * s)));
+        }
+        if (SDK >= 17 && arabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        return col;
+    }
+
+    /** KuwaitStyle: la tarjeta de música se convierte en la tabla de oración (Ajustes → Sistema → Oraciones). */
+    private void maybePrayerCard(FrameLayout card, float w, float hh) {
+        if (card == null || !prefs.getBoolean("music_prayer", false)) return;
+        final FrameLayout cover = new FrameLayout(this);
+        cover.setBackground(round(Prem.base(LIGHT), 18));
+        float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
+        cover.setPadding((int) (pad * s), (int) (pad * 0.7f * s), (int) (pad * s), (int) (pad * 0.7f * s));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        TextView title = tv("Oraciones", Math.max(10f, Math.min(14f, hh * 0.055f)), MUTED, true);
+        box.addView(title);
+        float avail = Math.max(60f, hh - pad * 1.4f - 20f);
+        box.addView(prayerTable(Math.max(9f, Math.min(15f, avail / 7f * 0.62f)), TEXT, MUTED, RED, avail),
+            new LinearLayout.LayoutParams(-1, -1));
+        cover.addView(box, new FrameLayout.LayoutParams(-1, -1));
+        if (SDK >= 17 && arabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        cover.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_SYS); } });
+        card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void secPrayer(LinearLayout body) {
+        LinearLayout pr = section(body, "Oraciones");
+        toggle(pr, "Tabla en el reproductor", "La tarjeta de música del inicio muestra los horarios de oración del día",
+            prefs.getBoolean("music_prayer", false), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("music_prayer", i == 1).apply(); rebuild(); showSettings(C_SYS);
+            }});
+        toggle(pr, "En la pantalla en reposo", "Los horarios junto a la hora y la velocidad",
+            prefs.getBoolean("idle_prayer", false), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("idle_prayer", i == 1).apply(); showSettings(C_SYS);
+            }});
+        row(pr, "Ubicación", "Kuwait por defecto. Con GPS, tócalo para usar dónde estás",
+            String.format(java.util.Locale.US, "%.3f, %.3f", prayerLat(), prayerLon()),
+            new Runnable() { public void run() { prayerLocation(); } });
+        choice(pr, "Método de cálculo", "Kuwait: Fajr 18°, Isha 17.5°", Prayer.METHODS,
+            Math.max(0, Math.min(Prayer.METHODS.length - 1, prefs.getInt("prayer_method", 0))), new IntCb() { public void on(int i) {
+                prefs.edit().putInt("prayer_method", i).apply(); if (settingsView != null) showSettings(C_SYS);
+            }});
+        choice(pr, "Asr", "Sombra del objeto más la del mediodía", new String[]{"Estándar (sombra 1)", "Hanafi (sombra 2)"},
+            prefs.getInt("prayer_asr", 0) == 1 ? 1 : 0, new IntCb() { public void on(int i) {
+                prefs.edit().putInt("prayer_asr", i).apply(); if (settingsView != null) showSettings(C_SYS);
+            }});
+        row(pr, "Ver la tabla", "En la pantalla en reposo", null, new Runnable() { public void run() { showIdle(); } });
+    }
+
+    private void prayerLocation() {
+        android.app.AlertDialog.Builder b = new TB(this, dlg()).setTitle(I18n.t("Ubicación de las oraciones"));
+        b.setItems(new String[]{I18n.t("Usar mi ubicación (GPS)"), I18n.t("Kuwait (ciudad)"), I18n.t("Escribir coordenadas")},
+            new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                if (w == 0) {
+                    Location l = savedLoc();
+                    if (l == null) { toast("Todavía no hay ubicación del GPS"); return; }
+                    prefs.edit().putString("prayer_lat", String.valueOf((float) l.getLatitude()))
+                        .putString("prayer_lon", String.valueOf((float) l.getLongitude())).apply();
+                    toast("Ubicación tomada del GPS");
+                    if (settingsView != null) showSettings(C_SYS);
+                } else if (w == 1) {
+                    prefs.edit().remove("prayer_lat").remove("prayer_lon").apply();
+                    toast("Kuwait");
+                    if (settingsView != null) showSettings(C_SYS);
+                } else {
+                    editText("prayer_lat", "Latitud (p. ej. 29.3759)", String.valueOf(prayerLat()));
+                    editText("prayer_lon", "Longitud (p. ej. 47.9774)", String.valueOf(prayerLon()));
+                }
+            }});
+        b.show();
+    }
+
     private void showIdle() {
         if (root == null || idleView != null) return;
         float keep = s;
@@ -638,6 +754,20 @@ public class Main extends Activity {
             LinearLayout.LayoutParams lp = sp == 0 ? new LinearLayout.LayoutParams(-2, -2) : new LinearLayout.LayoutParams(gs, gs);
             if (vertical) lp.topMargin = (int) gap; else lp.leftMargin = (int) (gap * 1.5f);
             box.addView(speed, lp);
+        }
+        if (prefs.getBoolean("idle_prayer", false)) {
+            LinearLayout pw = new LinearLayout(this);
+            pw.setOrientation(LinearLayout.VERTICAL);
+            if (SDK >= 17 && arabic()) pw.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            TextView hd = tv("Oraciones", 15 * f, col, true);
+            hd.setAlpha(0.65f);
+            hd.setPadding(0, 0, 0, (int) (6 * s * f));
+            pw.addView(hd, new LinearLayout.LayoutParams(-1, -2));
+            pw.addView(prayerTable(19 * f, col, (col & 0x00FFFFFF) | 0xB0000000, RED, 250 * f),
+                new LinearLayout.LayoutParams((int) (250 * s * f), -1));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            if (vertical) plp.topMargin = (int) (40 * s * f); else plp.leftMargin = (int) (56 * s * f);
+            box.addView(pw, plp);
         }
         ov.addView(box, new FrameLayout.LayoutParams(-1, -1));
         idleView = ov;
@@ -701,6 +831,7 @@ public class Main extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        WidgetCard.stop();
         resumed = false;
         front = false;
         if (videoCard != null) videoCard.onPause();
@@ -3181,6 +3312,138 @@ public class Main extends Activity {
     /** Carbono: la caja del reproductor y el clima flotantes (se esconde en el video y al explorar el mapa). */
     private FrameLayout carbOvLive;
 
+    // ───────────────────────── widget en el centro (KuwaitStyle) ─────────────────────────
+
+    private static final int REQ_WIDGET_BIND = 91;
+    private ComponentName pendingWidget;
+    private int pendingWidgetId = -1;
+
+    private boolean mapWidgetOn() { return prefs.getBoolean("map_widget", false); }
+
+    /** Bandera de Kuwait en un mapa de bits (para la cabecera y las ventanas de KuwaitStyle). */
+    private Bitmap kuwaitFlag(int px) {
+        Bitmap b = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas c = new android.graphics.Canvas(b);
+        android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        float band = px / 3f;
+        int[] cols = {0xFF007A3D, 0xFFFFFFFF, 0xFFCE1126};
+        for (int i = 0; i < 3; i++) { p.setColor(cols[i]); c.drawRect(0, band * i, px, band * (i + 1), p); }
+        android.graphics.Path trap = new android.graphics.Path();
+        float tw = px * 0.28f;
+        trap.moveTo(0, 0);
+        trap.lineTo(tw, px * 0.28f);
+        trap.lineTo(tw, px * 0.72f);
+        trap.lineTo(0, px);
+        trap.close();
+        p.setColor(0xFF000000);
+        c.drawPath(trap, p);
+        return b;
+    }
+
+    private void buildMapWidget(FrameLayout card) {
+        card.setBackground(round(CARD, 20));
+        int pad = (int) (10 * s);
+        card.setPadding(pad, pad, pad, pad);
+        View wv = WidgetCard.build(this, mapW * s, mapH * s);
+        if (wv != null) {
+            card.addView(wv, new FrameLayout.LayoutParams(-1, -1));
+            return;
+        }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        TextView t1 = tv("Sin widget", 18, TEXT, true);
+        t1.setGravity(Gravity.CENTER);
+        TextView t2 = tv("Elige un widget para este espacio. Android solo deja mostrarlos si KuwaitStyle es la pantalla de inicio.", 12, MUTED, false);
+        t2.setSingleLine(false);
+        t2.setMaxLines(3);
+        t2.setGravity(Gravity.CENTER);
+        t2.setPadding((int) (20 * s), (int) (6 * s), (int) (20 * s), (int) (12 * s));
+        TextView b = tv("Elegir widget", 13, 0xFFFFFFFF, true);
+        b.setText(b.getText() + " ");
+        b.setEllipsize(null);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(round(RED, 16));
+        b.setPadding((int) (18 * s), (int) (8 * s), (int) (18 * s), (int) (8 * s));
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapWidgetList(); } });
+        col.addView(t1);
+        col.addView(t2);
+        col.addView(b, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(col, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** Lista de widgets instalados, con app, paquete y tamaño mínimo. */
+    private void mapWidgetList() {
+        final java.util.List<WidgetCard.Provider> list = WidgetCard.providers(this);
+        if (list.isEmpty()) { toast("No hay widgets instalados"); return; }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (8 * s);
+        box.setPadding(pad, pad, pad, pad);
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        String saved = WidgetCard.describe(this);
+        if (saved != null) {
+            row(box, "Quitar el widget actual", saved, null, new Runnable() { public void run() {
+                WidgetCard.remove(Main.this);
+                reportDone("Widget quitado");
+            }});
+        }
+        for (int i = 0; i < list.size(); i++) {
+            final WidgetCard.Provider p = list.get(i);
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            int pv = (int) (10 * s);
+            r.setPadding(pv, pv, pv, pv);
+            if (SDK >= 17 && arabic()) r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            if (p.icon != null) {
+                ImageView ic = new ImageView(this);
+                ic.setImageDrawable(p.icon);
+                r.addView(ic, new LinearLayout.LayoutParams((int) (36 * s), (int) (36 * s)));
+            }
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding((int) (12 * s), 0, 0, 0);
+            TextView n = tv(p.app, 15, TEXT, true);
+            n.setSingleLine(true);
+            String size = p.minW > 0 && p.minH > 0 ? (p.minW + "×" + p.minH + " dp · ") : "";
+            TextView d = tv(size + p.pkg, 11, MUTED, false);
+            d.setSingleLine(true);
+            col.addView(n);
+            col.addView(d);
+            r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { bindWidget(p); } });
+            box.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            View div = new View(this);
+            div.setBackgroundColor(BTN);
+            box.addView(div, new LinearLayout.LayoutParams(-1, Math.max(1, (int) s)));
+        }
+        new TB(this, dlg()).setTitle(I18n.t("Elegir un widget")).setView(sc)
+            .setNegativeButton("Cerrar", null).show();
+    }
+
+    private void bindWidget(final WidgetCard.Provider p) {
+        int id = WidgetCard.newId(this);
+        if (id < 0) { toast("Este Android no deja añadir widgets"); return; }
+        if (WidgetCard.bind(this, id, p.cn)) {
+            WidgetCard.saveId(this, id);
+            prefs.edit().putBoolean("map_widget", true).apply();
+            reportDone("Widget añadido");
+            return;
+        }
+        pendingWidget = p.cn;
+        pendingWidgetId = id;
+        try { startActivityForResult(WidgetCard.bindRequest(id, p.cn), REQ_WIDGET_BIND); }
+        catch (Throwable e) { WidgetCard.delete(this, id); toast("Este Android no deja añadir widgets"); }
+    }
+
+    private void reportDone(String msg) {
+        toast(msg);
+        rebuild();
+        if (settingsView != null) showSettings(settingsCat);
+    }
+
     private void buildAaCard() {
         if (videoBig != null) { ((ViewGroup) videoBig.getParent()).removeView(videoBig); videoBig = null; videoHome = null; }
         if (videoCard != null) { videoCard.release(); videoCard = null; }
@@ -3206,6 +3469,15 @@ public class Main extends Activity {
             mapClipView = clip;
         } else place(board, card, mapX, mapY, mapW, mapH);
         mapCardView = card;
+        if (mapWidgetOn()) {
+            liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
+            navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
+            mapTagBox = null; mapTagTv = null; navSearchBtn = null; aaBtnTv = null; aaSubTv = null;
+            cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
+            buildMapWidget(card);
+            seedLastLocation();
+            return;
+        }
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
         // navegación); la del video, solo el video (sin el mapa de adorno: alrededor se ve el fondo del tema).
         // Mirage Glass: la ventana muestra el mapa o el celular (sin el carrusel de video)
@@ -4224,6 +4496,7 @@ public class Main extends Activity {
         renderTrack();
         // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
         if (!showPlayer) board.removeView(card);
+        maybePrayerCard(card, audW, cardH);
     }
 
     private void buildWebCard() {
@@ -4680,7 +4953,7 @@ public class Main extends Activity {
     /** Aurora y Cobalto son gratis para todos desde la 2.24. Los temas siguientes: en StradaOS Prueba sin código
      *  y, en la versión normal, con el código atado al ID de la pantalla (Fase 3). */
     private boolean premiumUnlocked(String id) {
-        return Prem.known(id) && (Prem.free(id) || debugUnlock() || Lic.has(this, id) || (Canal.PLAY && Pay.owns(this, id)));
+        return Prem.known(id);
     }
 
     /** StradaOS Prueba aplica los temas sin código, salvo que se quiera probar el desbloqueo como en la versión normal. */
@@ -4896,6 +5169,7 @@ public class Main extends Activity {
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     /** Vehículo: velocímetro arriba (digital, analógico o mixto), el auto en el medio y el mantenimiento abajo. */
@@ -5503,6 +5777,7 @@ public class Main extends Activity {
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     /** Barra de apps compacta y centrada: cada función en un recuadro redondeado; las apps con su propio ícono. */
@@ -5774,12 +6049,7 @@ public class Main extends Activity {
         if (!vertical) {
             LinearLayout logo = new LinearLayout(this);
             logo.setGravity(Gravity.CENTER);
-            ImageView li = new ImageView(this);
-            li.setImageBitmap(asset("logo.png"));
-            li.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            logo.addView(li, new LinearLayout.LayoutParams((int) (22 * s), (int) (22 * s)));
-            TextView lt = tv("", 15, TEXT, true);
-            lt.setText("StradaOS");
+            TextView lt = tv("KuwaitStyle", 15, TEXT, true);
             lt.setPadding((int) (8 * s), 0, 0, 0);
             logo.addView(lt);
             place(board, logo, x + w / 2 - 80, y, 160, cdTopH);
@@ -6215,6 +6485,7 @@ public class Main extends Activity {
         tab.setAlpha(cdPlayerOpen ? 0f : 1f);
         tab.setVisibility(cdPlayerOpen ? View.GONE : View.VISIBLE);
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     private void cardsVolume(int dir) {
@@ -7056,6 +7327,7 @@ public class Main extends Activity {
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     private FrameLayout mgCtlBtn(int type, float box, float ic, boolean bg) {
@@ -7684,7 +7956,7 @@ public class Main extends Activity {
         place(stage, ckHoleMask, 0, 0, mapW, mapH);
         ckRing = new Cockpit.Ring(this, s, LIGHT, RED);
         place(stage, ckRing, 0, 0, mapW, mapH);
-        ckLogo = new Cockpit.Logo(this, asset("logo.png"), LIGHT, RED);
+        ckLogo = new Cockpit.Logo(this, kuwaitFlag(96), LIGHT, RED);
         place(stage, ckLogo, mapW / 2 - ckLogoL / 2, ckLogoY - ckLogoL / 2, ckLogoL, ckLogoL);
         ckGauge = new Cockpit.Gauge(this, s);
         ckGauge.setTheme(LIGHT, RED, TEXT, MUTED);
@@ -8004,6 +8276,7 @@ public class Main extends Activity {
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     private void buildCockpitMaint(float x, float y, float w, float hh) {
@@ -8604,6 +8877,7 @@ public class Main extends Activity {
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     /** Clima compacto: ciudad y máx/mín arriba, temperatura con su ícono y estado, y las próximas horas abajo. */
@@ -8956,6 +9230,7 @@ public class Main extends Activity {
         card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         renderTrack();
+        maybePrayerCard(card, w, hh);
     }
 
     private void buildPremCar(float x, float y, float w, float hh) {
@@ -9151,9 +9426,7 @@ public class Main extends Activity {
 
     /** Temas premium (2.42): en cuadrícula, 2 por fila (3 con la vista vertical, que es alta), una miniatura por tema. */
     private void premiumGallery(LinearLayout body, boolean portrait) {
-        TextView note = tv(Canal.PLAY ? "Aurora y Cobalto son gratis. Los demás se compran una sola vez en Google Play. Todas las funciones de StradaOS siguen siendo gratis."
-            : Prem.bundle() ? "Aurora y Cobalto son gratis. Los demás se desbloquean con una donación de 5 USD, o 8 USD por dos temas. Todas las funciones de StradaOS siguen siendo gratis."
-            : "Aurora y Cobalto son gratis. Los demás se desbloquean con una donación. Todas las funciones de StradaOS siguen siendo gratis.", 12, MUTED, false);
+        TextView note = tv("Todos los temas están incluidos. KuwaitStyle no tiene compras, códigos ni funciones de pago.", 12, MUTED, false);
         multiLine(note);
         note.setPadding((int) (6 * s), 0, (int) (6 * s), (int) (10 * s));
         body.addView(note);
@@ -9180,13 +9453,6 @@ public class Main extends Activity {
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
             if (k != perRow - 1) clp.rightMargin = (int) (gap * s);
             rowL.addView(new View(this), clp);
-        }
-        if (Canal.PLAY) {
-            TextView rs = tv("Restaurar compras de Google Play", 13, RED, true);
-            rs.setGravity(Gravity.CENTER);
-            rs.setPadding((int) (8 * s), (int) (6 * s), (int) (8 * s), (int) (12 * s));
-            rs.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { playRestore(); } });
-            body.addView(rs, new LinearLayout.LayoutParams(-1, -2));
         }
     }
 
@@ -11996,6 +12262,29 @@ public class Main extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_WIDGET_BIND) {
+            if (res == RESULT_OK && pendingWidgetId >= 0) {
+                WidgetCard.saveId(this, pendingWidgetId);
+                prefs.edit().putBoolean("map_widget", true).apply();
+                reportDone("Widget añadido");
+            } else {
+                if (pendingWidgetId >= 0) WidgetCard.delete(this, pendingWidgetId);
+                toast("Sin permiso no se puede mostrar el widget");
+            }
+            pendingWidget = null;
+            pendingWidgetId = -1;
+            return;
+        }
+        if (req == REQ_DUA) {
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                final android.net.Uri u = data.getData();
+                try { getContentResolver().takePersistableUriPermission(u, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch (Throwable ignored) { }
+                prefs.edit().putString("dua_uri", u.toString()).apply();
+                toast("Dua elegida");
+                if (settingsView != null) showSettings(settingsCat);
+            }
+            return;
+        }
         if (req == REQ_HOME) { homeResult(); return; }
         if (Canal.PLAY && (req == REQ_MAP_DOC || req == REQ_VIDEO_TREE)) {
             if (res == RESULT_OK && data != null && data.getData() != null) {
@@ -12796,10 +13085,7 @@ public class Main extends Activity {
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.setPadding((int) (8 * s), 0, 0, (int) (8 * s));
-        ImageView logo = new ImageView(this);
-        logo.setImageBitmap(asset("logo.png"));
-        brand.addView(logo, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
-        TextView bt = tv("StradaOS", 18, TEXT, true);
+        TextView bt = tv("KuwaitStyle", 18, TEXT, true);
         bt.setPadding((int) (10 * s), 0, 0, 0);
         brand.addView(bt);
         side.addView(brand);
@@ -14005,6 +14291,20 @@ public class Main extends Activity {
                 rebuild(); showSettings(settingsCat);
             }});
         dimLast(mo, themeOff("center_card"));
+        toggle(mo, "Usar un widget en el centro", "Cambia el mapa en vivo por un widget de Android. Android solo lo permite si KuwaitStyle es la pantalla de inicio",
+            mapWidgetOn(), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("map_widget", i == 1).apply();
+                if (i == 1 && WidgetCard.describe(Main.this) == null) mapWidgetList();
+                rebuild(); showSettings(settingsCat);
+            }});
+        if (mapWidgetOn()) {
+            String wn = WidgetCard.describe(this);
+            row(mo, "Widget del centro", "Detalle y tamaño del widget elegido", wn == null ? I18n.t("Ninguno") : wn,
+                new Runnable() { public void run() { mapWidgetList(); } });
+            if (wn != null) row(mo, "Quitar el widget", "Vuelve a mostrar el mapa en vivo", null,
+                new Runnable() { public void run() { WidgetCard.remove(Main.this); prefs.edit().putBoolean("map_widget", false).apply(); reportDone("Widget quitado"); } });
+        }
+        if (mapWidgetOn()) dimLast(mo, null);
         if (vid) {
             String vd = prefs.getString("video_dir", "");
             row(mo, "Carpeta de videos", Canal.PLAY && Store.saf() ? "Toca para elegir la carpeta de tus videos (en la memoria o en una USB)" : "Toca para elegir. Si no eliges una, busca en toda la memoria y en las USB",
@@ -14823,6 +15123,13 @@ public class Main extends Activity {
                 prefs.getBoolean("welcome_voice", true), new IntCb() { public void on(int i) {
                     prefs.edit().putBoolean("welcome_voice", i == 1).apply(); showSettings(settingsCat);
                 }});
+            final boolean duaOn = prefs.getBoolean("welcome_dua", false);
+            toggle(hm, "Dua al encender", "Suena una dua mientras sale la bienvenida. Elige un archivo de audio tuyo; si no eliges ninguno, no suena",
+                duaOn, new IntCb() { public void on(int i) {
+                    prefs.edit().putBoolean("welcome_dua", i == 1).apply(); showSettings(settingsCat);
+                }});
+            if (duaOn) row(hm, "Audio de la dua", prefs.getString("dua_uri", "").length() == 0 ? "Sin archivo elegido" : "Elegido",
+                null, new Runnable() { public void run() { pickDuaAudio(); } });
             row(hm, "Ver la bienvenida", prefs.getString("user_name", "").trim().length() == 0
                     ? "Para que te salude por tu nombre, escríbelo en Tu vehículo → Tu nombre" : null, null,
                 new Runnable() { public void run() { showWelcome(-1); } });
@@ -14831,6 +15138,7 @@ public class Main extends Activity {
         // modo fábrica (toda app, incluso la ventana de desinstalar, se abría y volvía a StradaOS).
         // 2.42: antes al final de Pantalla de inicio
         secIdle(body);
+        secPrayer(body);
         secFullscreen(body);
         LinearLayout out = section(body, "Salir de StradaOS");
         row(out, "Abrir el launcher de fábrica", "Sale de StradaOS sin desinstalarlo", null, new Runnable() { public void run() { openFactoryLauncher(); } });
@@ -15102,7 +15410,7 @@ public class Main extends Activity {
     /** Muestra la bienvenida encima de todo (también de los Ajustes). freeze ≥ 0: quieta en ese instante (pruebas). */
     private void showWelcome(long freeze) {
         removeWelcome();
-        String g = greetingText();
+        String g = islamicGreeting();
         final Welcome w = new Welcome(this, g);
         w.freezeAt = freeze;
         if (freeze < 0 && prefs.getBoolean("welcome_voice", true)) {
@@ -15112,13 +15420,64 @@ public class Main extends Activity {
             w.voice = v;
             w.onImpact = new Runnable() { public void run() { v.speak(); } };
         }
+        if (freeze < 0) playDua();
         w.onEnd = new Runnable() { public void run() { if (welcome == w) removeWelcome(); } };
         welcome = w;
         try { addContentView(w, new ViewGroup.LayoutParams(-1, -1)); }
         catch (Throwable e) { welcome = null; }
     }
 
+    private String islamicGreeting() {
+        String nombre = prefs.getString("user_name", "").trim();
+        return nombre.length() > 0 ? "السلام عليكم، " + nombre
+                : "السلام عليكم ورحمة الله";
+    }
+
+    private android.media.MediaPlayer duaPlayer;
+
+    /** Dua al encender: un archivo de audio elegido (o assets/dua.mp3 si algún día se incluye). */
+    private void playDua() {
+        stopDua();
+        if (!prefs.getBoolean("welcome_dua", false)) return;
+        try {
+            android.media.MediaPlayer mp = new android.media.MediaPlayer();
+            String u = prefs.getString("dua_uri", "");
+            if (u.length() > 0) {
+                mp.setDataSource(this, android.net.Uri.parse(u));
+            } else {
+                android.content.res.AssetFileDescriptor afd = getAssets().openFd("dua.mp3");
+                mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                afd.close();
+            }
+            mp.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);
+            mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                public void onCompletion(android.media.MediaPlayer p) { try { p.release(); } catch (Throwable ignored) { } }
+            });
+            mp.prepare();
+            mp.start();
+            duaPlayer = mp;
+        } catch (Throwable ignored) { }
+    }
+
+    private void stopDua() {
+        android.media.MediaPlayer mp = duaPlayer;
+        duaPlayer = null;
+        if (mp != null) try { mp.stop(); mp.release(); } catch (Throwable ignored) { }
+    }
+
+    private void pickDuaAudio() {
+        try {
+            boolean doc = SDK >= 19;
+            android.content.Intent i = new android.content.Intent(doc ? android.content.Intent.ACTION_OPEN_DOCUMENT : android.content.Intent.ACTION_GET_CONTENT);
+            i.setType("audio/*");
+            i.addCategory(android.content.Intent.CATEGORY_OPENABLE);
+            if (doc) i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            startActivityForResult(android.content.Intent.createChooser(i, I18n.t("Elegir audio de la dua")), REQ_DUA);
+        } catch (Throwable e) { toast("No hay una app para elegir el archivo"); }
+    }
+
     private void removeWelcome() {
+        stopDua();
         Welcome w = welcome;
         welcome = null;
         if (w == null) return;
@@ -15282,20 +15641,11 @@ public class Main extends Activity {
     }
 
     private void catAbout(LinearLayout body) {
-        LinearLayout c = section(body, "StradaOS");
-        LinearLayout r = rowBase(c, "StradaOS · Auto Head Unit UI", "Gratis y de código abierto. Una nueva vida para las pantallas Android del carro.");
-        ImageView logo = new ImageView(this);
-        logo.setImageBitmap(asset("logo.png"));
-        r.addView(logo, 0, new LinearLayout.LayoutParams((int) (56 * s), (int) (56 * s)));
-        ((LinearLayout.LayoutParams) r.getChildAt(1).getLayoutParams()).leftMargin = (int) (14 * s);
-        // 2.41: descarga oficial (por la página falsa stradaos.com)
-        if (Canal.PLAY) row(c, "Descarga oficial", "StradaOS es gratis. Descárgalo solo desde Google Play, GitHub o nuestra página", null,
-            new Runnable() { public void run() { linkDialog("Descarga oficial", "Las únicas fuentes oficiales de StradaOS son Google Play, GitHub (github.com/lordnordic-debug/StradaOS) y nuestra página. Esta es StradaOS en Google Play:", Updates.PLAY_URL); } });
-        else row(c, "Descarga oficial", "StradaOS es gratis. Descárgalo solo desde GitHub o desde nuestra página", null,
-            new Runnable() { public void run() { linkDialog("Descarga oficial", "StradaOS es gratis y no se vende. Las únicas fuentes oficiales son GitHub (github.com/lordnordic-debug/StradaOS) y nuestra página:", Updates.SITE_URL); } });
+        LinearLayout c = section(body, "KuwaitStyle");
+        rowBase(c, "KuwaitStyle · Auto Head Unit UI", "Gratis y de código abierto. Basado en StradaOS, con oraciones, widgets y árabe.");
         row(c, "Versión", null, Updates.currentVersion(this), null);
         row(c, "Android de la pantalla", "Real: " + androidName(SDK) + " · ver qué funciona aquí", android.os.Build.VERSION.RELEASE + " (API " + SDK + ")", new Runnable() { public void run() { showCompat(); } });
-        row(c, "Registro de fallos", "Cierres inesperados o bloqueos de StradaOS en esta pantalla", Guard.read(this) == null ? "Sin fallos" : "Ver",
+        row(c, "Registro de fallos", "Cierres inesperados o bloqueos de KuwaitStyle en esta pantalla", Guard.read(this) == null ? "Sin fallos" : "Ver",
             new Runnable() { public void run() { showGuardLog(); } });
 
         LinearLayout u = section(body, "Actualizaciones");
@@ -15319,24 +15669,26 @@ public class Main extends Activity {
                 }
                 prefs.edit().putBoolean("auto_update", i == 1).apply(); showSettings(settingsCat);
             }});
-        row(u, "Canal de actualizaciones", null, fd ? Updates.storeName(this) : "GitHub Releases", null);
+        row(u, "Canal de actualizaciones", "Versiones publicadas en el repositorio de KuwaitStyle", fd ? Updates.storeName(this) : "GitHub Releases", null);
         long last = prefs.getLong("upd_last", 0);
         row(u, "Buscar actualizaciones", last == 0 ? "Aún no se ha comprobado"
                 : "Última comprobación: " + new SimpleDateFormat("yyyy-MM-dd HH:mm", ES).format(new Date(last)), null,
             new Runnable() { public void run() { checkUpdates(true); } });
+        row(u, "Página del canal", Updates.REPO_URL.replace("https://", ""), null,
+            new Runnable() { public void run() { linkDialog("Canal de actualizaciones", "Aquí se publican las versiones de KuwaitStyle:", Updates.RELEASES_URL); } });
         }
 
         LinearLayout k = section(body, "Comunidad");
-        row(k, "Dar una estrella en GitHub", "Ayuda a que más personas encuentren StradaOS", "★",
+        row(k, "Dar una estrella en GitHub", "Ayuda a que más personas encuentren KuwaitStyle", "★",
             new Runnable() { public void run() { linkDialog("Dar una estrella ⭐", "Abre el repositorio y toca «Star». ¡Gracias!", Updates.REPO_URL); } });
-        if (!Canal.PLAY) row(k, "Donar", "Si StradaOS revivió tu pantalla, invítame un café", "☕",
-            new Runnable() { public void run() { linkDialog("Apoya el proyecto ☕", "StradaOS es gratis. Las donaciones ayudan a mantenerlo y a probarlo en más pantallas.", Updates.donateUrl(Main.this)); } });
         row(k, "Reportar un problema o sugerir algo", "Crea un «issue» en GitHub (adjunta el diagnóstico)", null,
             new Runnable() { public void run() { linkDialog("Reportar un problema", "Cuenta tu modelo de pantalla y su versión de Android. Puedes adjuntar la carpeta StradaDiag (Sistema → Exportar diagnóstico).", Updates.ISSUES_URL); } });
         row(k, "Código fuente", Updates.REPO_URL.replace("https://", ""), null,
             new Runnable() { public void run() { linkDialog("Código fuente", "Licencia GPL-3.0", Updates.REPO_URL); } });
 
         LinearLayout l = section(body, "Créditos y licencias");
+        row(l, "Basado en StradaOS", "Proyecto original de lordnordic-debug · GPL-3.0", null,
+            new Runnable() { public void run() { linkDialog("StradaOS (proyecto original)", "KuwaitStyle es un fork de StradaOS, de lordnordic-debug, bajo GNU GPL v3.0. Todo el mérito del trabajo original es suyo.", "https://github.com/lordnordic-debug/StradaOS"); } });
         row(l, "Licencia", "GNU General Public License v3.0", null, null);
         row(l, "Mapas", "© colaboradores de OpenStreetMap, OpenTopoMap, Esri", null, null);
         row(l, "Clima", "Open-Meteo.com (CC BY 4.0)", null, null);
@@ -15521,14 +15873,13 @@ public class Main extends Activity {
         int pad = (int) (22 * s);
         box.setPadding(pad, pad, pad, (int) (6 * s));
         ImageView logo = new ImageView(this);
-        logo.setImageBitmap(asset("logo.png"));
+        logo.setImageBitmap(kuwaitFlag(96));
         box.addView(logo, new LinearLayout.LayoutParams((int) (64 * s), (int) (64 * s)));
         TextView t = tv("¿Disfrutando StradaOS?", 20, TEXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(0, (int) (14 * s), 0, (int) (8 * s));
         box.addView(t);
-        TextView m = tv(Canal.PLAY ? "Si te gusta usar StradaOS, dale una estrella en GitHub."
-            : "Si te gusta usar StradaOS, dale una estrella en GitHub. Y si revivió tu pantalla, considera invitarme un café ☕", 14, SOFT, false);
+        TextView m = tv("Si te gusta usar StradaOS, dale una estrella en GitHub.", 14, SOFT, false);
         m.setSingleLine(false);
         m.setGravity(Gravity.CENTER);
         box.addView(m);
@@ -15538,12 +15889,6 @@ public class Main extends Activity {
                 public void onClick(DialogInterface d, int w) {
                     prefs.edit().putBoolean("enjoy_done", true).apply();
                     linkDialog("Dar una estrella ⭐", "Abre el repositorio y toca «Star». ¡Gracias!", Updates.REPO_URL);
-                }
-            });
-        if (!Canal.PLAY) enjoy.setNeutralButton("Donar", new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) {
-                    prefs.edit().putBoolean("enjoy_done", true).apply();
-                    linkDialog("Apoya el proyecto ☕", "StradaOS es gratis. Las donaciones ayudan a mantenerlo.", Updates.donateUrl(Main.this));
                 }
             });
         enjoy.setNegativeButton("Más tarde", new DialogInterface.OnClickListener() {
@@ -15837,7 +16182,7 @@ public class Main extends Activity {
 
     // ───────────────────────── pantalla de inicio predeterminada ─────────────────────────
 
-    static final int REQ_HOME = 77;
+    static final int REQ_HOME = 77, REQ_DUA = 90;
     private boolean homeAsked, homeFixing;
 
     /** Otras pantallas de inicio instaladas (el launcher de fábrica), sin StradaOS ni la de emergencia de Ajustes. */
