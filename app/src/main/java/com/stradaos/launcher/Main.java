@@ -17442,7 +17442,7 @@ public class Main extends Activity {
     }
 
     private View findLabel(View v, String label) {
-        if (v instanceof android.widget.TextView && label.contentEquals(((android.widget.TextView) v).getText())) return v;
+        if (v instanceof android.widget.TextView && label.equalsIgnoreCase(((android.widget.TextView) v).getText().toString())) return v;
         if (v instanceof ViewGroup) {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) {
