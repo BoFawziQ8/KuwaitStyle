@@ -1011,7 +1011,7 @@ public class Main extends Activity {
                     // (con coma: «|» lo corta la consola del equipo)
                     String[] a = v.substring(7).split(",");
                     NowPlaying.Track t = new NowPlaying.Track();
-                    t.origin = "rcc"; t.title = a[0].replace('_', ' '); t.artist = "StradaOS"; t.source = "Android Auto";
+                    t.origin = "rcc"; t.title = a[0].replace('_', ' '); t.artist = "KuwaitStyle"; t.source = "Android Auto";
                     t.durationMs = a.length > 1 ? Long.parseLong(a[1]) * 1000 : -1; t.playing = true;
                     showTrack(t);
                 }
@@ -1045,8 +1045,8 @@ public class Main extends Activity {
                     long ps = Long.parseLong(a[1]), ds = Long.parseLong(a[2]);
                     String prog = String.format(Locale.US, "%02d:%02d / %02d:%02d", ps / 60, ps % 60, ds / 60, ds % 60);
                     java.util.List<String> tx = new java.util.ArrayList<String>();
-                    tx.add(a[0].replace('_', ' ')); tx.add("StradaOS"); tx.add(prog);
-                    NotifArt.lastTitle = tx.get(0); NotifArt.lastArtist = "StradaOS";
+                    tx.add(a[0].replace('_', ' ')); tx.add("KuwaitStyle"); tx.add(prog);
+                    NotifArt.lastTitle = tx.get(0); NotifArt.lastArtist = "KuwaitStyle";
                     NotifArt.lastPosMs = ps * 1000; NotifArt.lastDurMs = ds * 1000; NotifArt.lastPlaying = Boolean.TRUE;
                     NotifArt.lastTexts = tx; NotifArt.lastAt = SystemClock.elapsedRealtime();
                     applyAaNotif(curArt, tx);
@@ -1054,7 +1054,7 @@ public class Main extends Activity {
                 else if ("pista-demo".equals(v) || v.startsWith("pista-demo:")) {
                     // canción de ejemplo con duración y posición, para ver la línea de tiempo en las capturas
                     // («pista-demo:Night_Drive» cambia el título; «_» = espacio)
-                    curTitle = v.length() > 11 ? v.substring(11).replace('_', ' ') : "Canción de prueba"; curArtist = "StradaOS"; curSource = "Bluetooth";
+                    curTitle = v.length() > 11 ? v.substring(11).replace('_', ' ') : "Canción de prueba"; curArtist = "KuwaitStyle"; curSource = "Bluetooth";
                     durMs = 215000; posBaseMs = 68000; posBaseAt = SystemClock.elapsedRealtime(); posKnown = true; playingState = false;
                     // carátula de ejemplo (degradado con una nota), sin portadas reales
                     int az = 400;
@@ -1426,7 +1426,7 @@ public class Main extends Activity {
                     // ida y vuelta: se guarda una copia, se cambian datos, se restaura y deben volver los de antes
                     prefs.edit().putString("car_name", "Carro de prueba").putFloat("odo_base_km", 12345.5f).putInt("accent", 0xFF2D7FF9).apply();
                     String json = Backup.build(Main.this);
-                    File f = Backup.save(Main.this, Backup.primary(), "StradaOS-backup-prueba.json", json);
+                    File f = Backup.save(Main.this, Backup.primary(), "KuwaitStyle-backup-prueba.json", json);
                     prefs.edit().putString("car_name", "Otro").putFloat("odo_base_km", 1f).remove("accent").putString("maint", "[]").apply();
                     String err = Backup.apply(Main.this, new String(Backup.readAll(new java.io.FileInputStream(f)), "UTF-8"));
                     boolean ok = err == null && "Carro de prueba".equals(prefs.getString("car_name", "")) && prefs.getFloat("odo_base_km", 0) == 12345.5f
@@ -1477,7 +1477,7 @@ public class Main extends Activity {
             if (ppanel != null && ppanel.isOpen()) ppanel.close();
             if (settingsView != null) closeSettings();
             closeDrawer();
-        } catch (Throwable e) { android.util.Log.w("StradaOS", "Inicio: " + e); }
+        } catch (Throwable e) { android.util.Log.w("KuwaitStyle", "Inicio: " + e); }
     }
 
     @Override
@@ -12026,7 +12026,7 @@ public class Main extends Activity {
 
     // ───────────────────────── universal: asistente, color, foto, CarPlay ─────────────────────────
 
-    static final String[] ACCENT_NAMES = {"StradaOS", "Rojo", "Naranja", "Amarillo", "Verde", "Turquesa", "Azul", "Morado", "Rosa", "Plata"};
+    static final String[] ACCENT_NAMES = {"KuwaitStyle", "Rojo", "Naranja", "Amarillo", "Verde", "Turquesa", "Azul", "Morado", "Rosa", "Plata"};
     static final int[] ACCENT_COLORS = {0xFFFE3211, 0xFFE3262F, 0xFFFF7A1A, 0xFFF5B800, 0xFF2DBE6C, 0xFF14B8B0, 0xFF2F7CF6, 0xFF8E5CF7, 0xFFE8457C, 0xFF9AA3AF};
     static final String[] CARPLAY_PKGS = {"com.zjinnova.zlink", "com.zjinnova.zlink5", "com.autokit", "cn.manstep.phonemirrorBox",
             "cn.manstep.phonemirrorBox.nomap", "com.suding.speedplay", "com.tlink.carplay", "com.syu.carlink", "com.carlinkit.autokit"};
@@ -13096,7 +13096,7 @@ public class Main extends Activity {
             String grp = catGroup(i);
             if (grp != null) {
                 TextView gt = tv("", 10.5f, MUTED, true);
-                gt.setText("StradaOS".equals(grp) ? "STRADAOS" : I18n.t(grp).toUpperCase(I18n.loc));
+                gt.setText("StradaOS".equals(grp) ? "KUWAITSTYLE" : I18n.t(grp).toUpperCase(I18n.loc));
                 gt.setPadding((int) (12 * s), (int) (6 * s), 0, (int) (3 * s));
                 side.addView(gt);
             }
@@ -13895,7 +13895,7 @@ public class Main extends Activity {
     private void secIcons(LinearLayout body) {
         LinearLayout ic = section(body, "Íconos");
         boolean appStyle = "apps".equals(prefs.getString("dock_style", "circle"));
-        segmented(ic, "Íconos de la barra", "Apps: el ícono de la app que abre cada botón (radio, cámara…)", new String[]{"StradaOS", "Apps"}, appStyle ? 1 : 0, new IntCb() { public void on(int i) {
+        segmented(ic, "Íconos de la barra", "Apps: el ícono de la app que abre cada botón (radio, cámara…)", new String[]{"KuwaitStyle", "Apps"}, appStyle ? 1 : 0, new IntCb() { public void on(int i) {
             prefs.edit().putString("dock_style", i == 1 ? "apps" : "circle").apply(); rebuild(); showSettings(settingsCat);
         }});
         final List<String[]> packs = IconPack.installed(this);
@@ -14924,7 +14924,7 @@ public class Main extends Activity {
         if (Canal.PLAY && Store.saf()) {
             // versión Play en Android 11+: solo se pueden leer los mapas de StradaOS (los demás, con el selector)
             roots.add(MapDownload.folder(this).getAbsolutePath());
-            roots.add(new File(Store.root(), "StradaOS").getAbsolutePath());
+            roots.add(new File(Store.root(), "KuwaitStyle").getAbsolutePath());
         } else {
             roots.add(android.os.Environment.getExternalStorageDirectory().getAbsolutePath());
             String sec = System.getenv("SECONDARY_STORAGE");
@@ -15193,7 +15193,7 @@ public class Main extends Activity {
         final List<File> roots = new ArrayList<File>();
         final List<String> items = new ArrayList<String>();
         roots.add(Backup.primary());
-        items.add(I18n.t("Memoria de la pantalla") + "\n" + new File(Backup.primary(), "StradaOS").getAbsolutePath());
+        items.add(I18n.t("Memoria de la pantalla") + "\n" + new File(Backup.primary(), "KuwaitStyle").getAbsolutePath());
         for (File u : Backup.removable(this)) {
             roots.add(u);
             items.add(I18n.t("Memoria USB") + "  ·  " + u.getName() + "\n" + u.getAbsolutePath());
@@ -17258,7 +17258,7 @@ public class Main extends Activity {
 
     private String linkName() {
         String car = prefs.getString("car_name", "");
-        return car == null || car.trim().length() == 0 || "Mi vehículo".equals(car) ? "StradaOS" : "StradaOS · " + car.trim();
+        return car == null || car.trim().length() == 0 || "Mi vehículo".equals(car) ? "KuwaitStyle" : "KuwaitStyle · " + car.trim();
     }
 
     /** Enciende, apaga o renombra el receptor según el ajuste. */

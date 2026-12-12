@@ -174,7 +174,7 @@ final class Lic {
         ArrayList<File> dirs = new ArrayList<File>();
         for (File r : roots) {
             dirs.add(r);
-            dirs.add(new File(r, "StradaOS"));
+            dirs.add(new File(r, "KuwaitStyle"));
             dirs.add(new File(r, "Download"));
         }
         ArrayList<String> got = new ArrayList<String>();

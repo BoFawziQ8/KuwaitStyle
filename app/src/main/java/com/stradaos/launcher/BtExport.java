@@ -114,7 +114,7 @@ final class BtExport {
     /** Informe: equipo, cada app con sus servicios/receptores/proveedores y los servicios que están corriendo. */
     static String report(Context c, List<App> apps) {
         StringBuilder b = new StringBuilder();
-        b.append("StradaOS · exportación de apps de Bluetooth (#79)\n");
+        b.append("KuwaitStyle · exportación de apps de Bluetooth (#79)\n");
         b.append("Equipo: ").append(Build.MANUFACTURER).append(" / ").append(Build.MODEL).append(" / ").append(Build.DEVICE)
          .append(" / ").append(Build.PRODUCT).append(" / placa ").append(Build.BOARD).append(" / hw ").append(Build.HARDWARE).append('\n');
         b.append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(") ").append(Build.DISPLAY).append('\n');
