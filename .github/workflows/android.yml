@@ -1,17 +1,19 @@
 name: Compilar KuwaitStyle
 
-# Compila KuwaitStyle (paquete com.kuwaitstyle.launcher) en cada push a main o a mano.
+# Compila KuwaitStyle (paquete com.kuwaitstyle.launcher) en cada push a main, al empujar un tag vX.Y.Z
+# (que además publica el Release con el APK del canal de actualizaciones) o a mano.
 # Si están los secretos de firma, el APK sale firmado con la llave del proyecto (así las
 # actualizaciones del canal de GitHub se instalan encima). Sin ellos, sale sin firmar: sirve
 # solo para comprobar que el código compila.
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
     paths-ignore: [ '**.md', 'docs/**', 'update.json' ]
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -41,3 +43,13 @@ jobs:
         with:
           name: KuwaitStyle-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Publicar en Releases (tag vX.Y.Z)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$APK" "KuwaitStyle-$VER.apk"
+          NOTES=$(printf 'KuwaitStyle %s\n\n- Basado en StradaOS (GPL-3.0), sin compras ni funciones de pago.\n- Oraciones (Kuwait 18°/17.5°) en la pantalla en reposo y en la tarjeta de música.\n- El mapa del inicio puede ser un widget de Android.\n- Árabe completo y saludo islámico al encender.\n\nKuwaitStyle %s (English)\n\n- Based on StradaOS (GPL-3.0), no purchases or paid features.\n- Prayer times on the screensaver and music card.\n- The home map can be an Android widget.\n- Full Arabic and an Islamic greeting at startup.' "$VER" "$VER")
+          gh release create "v$VER" "KuwaitStyle-$VER.apk" --title "KuwaitStyle $VER" --notes "$NOTES"
