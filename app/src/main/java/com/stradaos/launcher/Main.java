@@ -624,7 +624,8 @@ public class Main extends Activity {
             r.setGravity(Gravity.CENTER_VERTICAL);
             TextView nm = tv(Prayer.LABELS[i], hi ? fs * 1.1f : fs, hi ? accent : fg, hi);
             TextView hh = tv(Prayer.hm(t[i], h24), hi ? fs * 1.1f : fs, hi ? accent : muted, hi);
-            r.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(nm, new LinearLayout.LayoutParams(-2, -2));
+            r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             r.addView(hh, new LinearLayout.LayoutParams(-2, -2));
             col.addView(r, new LinearLayout.LayoutParams(-1, (int) (rowH * s)));
         }
