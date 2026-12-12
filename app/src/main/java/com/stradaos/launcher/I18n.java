@@ -121,17 +121,21 @@ public class I18n {
 
     static String t(CharSequence cs) {
         if (cs == null) return null;
-        String s = cs.toString();
-        if (s.length() == 0) return s;
-        return brand("es".equals(lang) ? s : tr(s, 0));
+        String key = cs.toString();
+        if (key.length() == 0) return key;
+        String out = "es".equals(lang) ? key : tr(key, 0);
+        return credit(key) ? out : brand(out);
     }
 
-    /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork (los créditos y StradaOS Link no). */
+    /** Textos de crédito al proyecto original: ahí «StradaOS» se queda como está. */
+    private static boolean credit(String s) {
+        return s.contains("Basado en StradaOS") || s.startsWith("Proyecto original de lordnordic-debug")
+                || s.startsWith("KuwaitStyle es un fork de StradaOS") || s.startsWith("StradaOS (proyecto original");
+    }
+
+    /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork (StradaOS Link no). */
     private static String brand(String s) {
         if (s.indexOf("StradaOS") < 0) return s;
-        if (s.contains("Basado en StradaOS") || s.startsWith("Proyecto original de lordnordic-debug")
-                || s.startsWith("KuwaitStyle es un fork de StradaOS") || s.startsWith("StradaOS (proyecto original"))
-            return s;
         s = s.replace("StradaOS Link", "\u0000LINK\u0000");
         s = s.replace("StradaOS", "KuwaitStyle");
         return s.replace("\u0000LINK\u0000", "StradaOS Link");
