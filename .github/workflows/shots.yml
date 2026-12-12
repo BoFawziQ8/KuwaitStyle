@@ -31,7 +31,10 @@ jobs:
           api-level: 28
           target: default
           arch: x86_64
+          profile: '7in WSVGA (Tablet)'
           cores: 4
+          ram-size: 2048M
+          heap-size: 256M
           emulator-boot-timeout: 2400
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot

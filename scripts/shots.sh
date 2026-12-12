@@ -19,10 +19,12 @@ for i in 1 2 3 4 5; do
   sleep 15
 done
 [ "$installed" = "1" ] || { echo "No se pudo instalar el APK"; exit 1; }
-adb shell wm size 1280x600
-adb shell wm density 160
-adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
-adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
+adb shell settings put global hide_error_dialogs 1 || true
+for perm in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
+  adb shell pm grant "$PKG" "android.permission.$perm" || true
+done
+adb shell wm size
+adb shell wm density
 
 write_prefs() {
   cat > /tmp/launcher.xml <<XML
@@ -40,18 +42,31 @@ XML
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
 }
 
+dismiss_anr() {
+  for i in 1 2 3 4 5; do
+    adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding" || return 0
+    size=$(adb shell wm size | tr -d '' | grep -oE '[0-9]+x[0-9]+' | tail -1)
+    w=${size%x*}; h=${size#*x}
+    adb shell input tap $((w * 35 / 100)) $((h * 54 / 100))
+    sleep 4
+  done
+}
+
 shot() {
+  dismiss_anr
   adb exec-out screencap -p > "docs/media/$1"
 }
 
 home() {
   adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" >/dev/null
-  sleep 20
+  sleep 25
+  dismiss_anr
 }
 
 settings() {
   adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba ajustes:9 >/dev/null
-  sleep 8
+  sleep 12
+  dismiss_anr
 }
 
 write_prefs en
