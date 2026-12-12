@@ -6,9 +6,21 @@ PKG=com.kuwaitstyle.launcher.debug
 APK=apk/KuwaitStyle-debug.apk
 
 adb wait-for-device
+for i in $(seq 1 60); do
+  [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '')" = "1" ] && break
+  sleep 3
+done
+sleep 20
+adb shell settings put global device_provisioned 1 || true
+adb shell settings put secure user_setup_complete 1 || true
+installed=0
+for i in 1 2 3 4 5; do
+  if adb install -r "$APK"; then installed=1; break; fi
+  sleep 15
+done
+[ "$installed" = "1" ] || { echo "No se pudo instalar el APK"; exit 1; }
 adb shell wm size 1280x600
 adb shell wm density 160
-adb install -r "$APK"
 adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
 adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
 
