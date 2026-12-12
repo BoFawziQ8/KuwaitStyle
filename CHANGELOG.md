@@ -2,6 +2,11 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.1
+- The in-car update check now offers this build (the updater compares version numbers, so every release bumps them).
+- Weather shows «Clear sky» and the maintenance action «Mark as done», each with its own Arabic wording again.
+- The OBD fault-code table is stored in English and translated like the rest of the UI.
+
 ## KuwaitStyle 1.0.0
 - Free fork of [StradaOS](https://github.com/lordnordic-debug/StradaOS) 2.9.4 (GPL-3.0): no purchases, no premium locks, no ads.
 - Prayer times on the home card and on the screensaver, with calculation method, Asr and location settings, the place name and live countdowns to the next prayer and the next iqama.
