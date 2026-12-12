@@ -1,3 +1,5 @@
+// KuwaitStyle: fork of StradaOS (GPL-3.0). See README.md.
+
 plugins {
     id 'com.android.application' version '8.7.3' apply false
 }

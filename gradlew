@@ -1,5 +1,6 @@
 #!/bin/sh
 
+# KuwaitStyle: fork of StradaOS (GPL-3.0).
 #
 # Copyright © 2015-2021 the original authors.
 #

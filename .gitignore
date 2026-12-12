@@ -5,10 +5,11 @@ local.properties
 .idea/
 *.iml
 captures/
+/apk/
 .externalNativeBuild/
 .cxx/
 
-# Claves de firma: NUNCA subirlas
+# Signing keys: never commit them
 *.jks
 *.keystore
 *.p12

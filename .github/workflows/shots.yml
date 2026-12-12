@@ -1,7 +1,7 @@
-name: Capturas
+name: Screenshots
 
-# Captura las pantallas reales de KuwaitStyle (inglés y árabe) en un emulador Android
-# y las sube como artefacto para incluirlas en el README. Se ejecuta a mano.
+# Captures KuwaitStyle's real screens (English and Arabic) on an Android emulator and
+# uploads them as an artifact for the README. Runs manually.
 on:
   workflow_dispatch:
 
@@ -19,11 +19,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compilar la versión de prueba
+      - name: Build the test build
         run: ./gradlew --no-daemon assembleDebug
-      - name: Copiar el APK
+      - name: Copy the APK
         run: mkdir -p apk && cp app/build/outputs/apk/debug/*.apk apk/KuwaitStyle-debug.apk
-      - name: Emulador
+      - name: Emulator
         uses: reactivecircus/android-emulator-runner@v2
         env:
           ANDROID_I_WANT_MY_TCG: yes
