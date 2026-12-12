@@ -77,18 +77,18 @@ public class OfflineMap {
         try {
             byte[] head = read(0, 24);
             String magic = new String(head, 0, 20, "UTF-8");
-            if (!"mapsforge binary OSM".equals(magic)) throw new IOException("no es un mapa de mapsforge (.map)");
+            if (!"mapsforge binary OSM".equals(magic)) throw new IOException("not a mapsforge map (.map)");
             int rest = getInt(head, 20);
-            if (rest < 70 || rest > 1000000) throw new IOException("cabecera inválida");
+            if (rest < 70 || rest > 1000000) throw new IOException("invalid header");
             Buf b = new Buf(read(24, rest));
             int version = b.int32();
-            if (version < 3 || version > 5) throw new IOException("versión de mapa no compatible: " + version);
-            if (b.int64() != fileSize) throw new IOException("el archivo está incompleto (¿se copió entero?)");
+            if (version < 3 || version > 5) throw new IOException("unsupported map version: " + version);
+            if (b.int64() != fileSize) throw new IOException("the file is incomplete (was it copied completely?)");
             mapDate = b.int64();
             minLat = b.int32() / 1e6; minLon = b.int32() / 1e6; maxLat = b.int32() / 1e6; maxLon = b.int32() / 1e6;
             b.short16();                                   // tamaño de tesela del archivo (no se usa)
             String proj = b.str();
-            if (!"Mercator".equals(proj)) throw new IOException("proyección no compatible: " + proj);
+            if (!"Mercator".equals(proj)) throw new IOException("unsupported projection: " + proj);
             int flags = b.byte8();
             debug = (flags & 0x80) != 0;
             if ((flags & 0x40) != 0) { b.int32(); b.int32(); }
@@ -105,7 +105,7 @@ public class OfflineMap {
                 Sub s = new Sub();
                 s.base = b.byte8(); s.zMin = b.byte8(); s.zMax = b.byte8();
                 s.start = b.int64(); s.size = b.int64();
-                if (s.base < 0 || s.base > 20 || s.zMin > s.zMax || s.start < 70 || s.start >= fileSize) throw new IOException("subarchivo inválido");
+                if (s.base < 0 || s.base > 20 || s.zMin > s.zMax || s.start < 70 || s.start >= fileSize) throw new IOException("invalid subfile");
                 s.indexStart = s.start + (debug ? 16 : 0);
                 s.left = tileX(minLon, s.base); s.right = tileX(maxLon, s.base);
                 s.top = tileY(maxLat, s.base); s.bottom = tileY(minLat, s.base);
@@ -122,13 +122,13 @@ public class OfflineMap {
             throw e;
         } catch (RuntimeException e) {
             close();
-            throw new IOException("archivo dañado (" + e.getClass().getSimpleName() + ")");
+            throw new IOException("damaged file (" + e.getClass().getSimpleName() + ")");
         }
     }
 
     static OfflineMap open(File f) throws IOException {
-        if (!f.isFile()) throw new IOException("no se encuentra el archivo");
-        if (!f.canRead()) throw new IOException("sin permiso para leer el archivo");
+        if (!f.isFile()) throw new IOException("file not found");
+        if (!f.canRead()) throw new IOException("no permission to read the file");
         return new OfflineMap(f);
     }
 
@@ -136,8 +136,8 @@ public class OfflineMap {
     static OfflineMap open(android.net.Uri u) throws IOException {
         java.io.FileInputStream in;
         try { in = Store.open(u); }
-        catch (SecurityException e) { throw new IOException("sin permiso para leer el archivo"); }
-        catch (java.io.FileNotFoundException e) { throw new IOException("no se encuentra el archivo"); }
+        catch (SecurityException e) { throw new IOException("no permission to read the file"); }
+        catch (java.io.FileNotFoundException e) { throw new IOException("file not found"); }
         return new OfflineMap(null, u.toString(), Store.name(u), in);
     }
 
@@ -1178,14 +1178,14 @@ public class OfflineMap {
     }
 
     private static String prettyTag(String v) {
-        if ("fuel".equals(v)) return "Estación de servicio";
+        if ("fuel".equals(v)) return "Gas station";
         if ("hospital".equals(v)) return "Hospital";
-        if ("clinic".equals(v)) return "Clínica";
-        if ("pharmacy".equals(v)) return "Farmacia";
-        if ("parking".equals(v)) return "Parqueadero";
-        if ("restaurant".equals(v)) return "Restaurante";
-        if ("supermarket".equals(v)) return "Supermercado";
-        return v != null ? v : "Lugar";
+        if ("clinic".equals(v)) return "Clinic";
+        if ("pharmacy".equals(v)) return "Pharmacy";
+        if ("parking".equals(v)) return "Parking";
+        if ("restaurant".equals(v)) return "Restaurant";
+        if ("supermarket".equals(v)) return "Supermarket";
+        return v != null ? v : "Place";
     }
 
     // ───────────────────────── enrutamiento sin conexión sobre .map (A* por corredor) ─────────────────────────

@@ -34,7 +34,7 @@ public class CarPhoto {
         in = o.open();
         Bitmap bmp = BitmapFactory.decodeStream(in, null, d);
         in.close();
-        if (bmp == null) throw new Exception("No es una imagen válida");
+        if (bmp == null) throw new Exception("Not a valid image");
         // fotos del celular: vienen acostadas y la orientación va en el EXIF (2.18: antes salían volteadas)
         int deg = 0;
         try { in = o.open(); deg = exifRotation(in); in.close(); } catch (Throwable ignored) { }

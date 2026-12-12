@@ -44,6 +44,8 @@ app/src/main/java/com/stradaos/launcher/
   MediaWatcher.java  now playing on Android 5+ (MediaSession)
   BtBridge.java      direct query to the factory Bluetooth app (Autochips/Clinkway)
   NotifArt.java      Android Auto cover art from the Open Headunit notification
+  Prayer.java        astronomical prayer times (offline)
+  KuwaitPrayer.java  official Kuwait Awqaf table (assets/prayer_kuwait.csv)
   Weather.java       weather (Open-Meteo)
   Updates.java       new version notices (this repository's Releases)
   CarPhoto.java      remove the background and adjust the vehicle photo

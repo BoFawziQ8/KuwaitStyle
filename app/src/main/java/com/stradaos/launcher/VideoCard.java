@@ -205,7 +205,7 @@ public class VideoCard extends FrameLayout {
         }});
         fb.setOnLongClickListener(new OnLongClickListener() { public boolean onLongClick(View v) {
             if (stopped()) fullscreen();
-            else { title.setText(I18n.t("Solo se muestra con el carro detenido")); controls(true); }
+            else { title.setText(I18n.t("Only shown when the car is stopped")); controls(true); }
             return true;
         }});
         for (View b : new View[]{iconBox(pick, new CtlIcon(c, CtlIcon.LIST)), iconBox(prev, new CtlIcon(c, CtlIcon.PREV)), iconBox(playBtn, playIco),
@@ -265,10 +265,10 @@ public class VideoCard extends FrameLayout {
         coverAsk = text(15, Color.WHITE, false);
         coverAsk.setGravity(Gravity.CENTER);
         coverAsk.setPadding(Math.round(20 * s), Math.round(16 * s), Math.round(20 * s), 0);
-        coverAsk.setText(I18n.t("¿Quieres seguir viendo el video?"));
+        coverAsk.setText(I18n.t("Do you want to keep watching the video?"));
         coverBtns = new LinearLayout(c);
         coverBtns.setGravity(Gravity.CENTER);
-        TextView yes = button(I18n.t("Sí")), no = button(I18n.t("No"));
+        TextView yes = button(I18n.t("Yes")), no = button(I18n.t("No"));
         yes.setTextSize(0, 16 * s); no.setTextSize(0, 16 * s);
         yes.setOnClickListener(new OnClickListener() { public void onClick(View v) { if (host != null) host.confirmMoving(VideoCard.this); else acceptMoving(); } });
         no.setOnClickListener(new OnClickListener() { public void onClick(View v) { declined = true; refresh(); } });
@@ -454,7 +454,7 @@ public class VideoCard extends FrameLayout {
     void load() {
         if (scanning) return;
         scanning = true;
-        empty.setText(I18n.t("Buscando videos en la memoria y las USB…"));
+        empty.setText(I18n.t("Searching for videos in the memory and USB drives…"));
         empty.setVisibility(VISIBLE);
         final String dir = prefs.getString("video_dir", "");
         final boolean flat = prefs.getBoolean("video_flat", false);
@@ -472,8 +472,8 @@ public class VideoCard extends FrameLayout {
                 if (list.isEmpty()) {
                     // versión Play en Android 11+: sin una carpeta elegida con el selector de Android no se ve ningún video
                     if (Canal.PLAY && Store.saf() && !Store.hasTrees())
-                        empty.setText(I18n.t("Elige la carpeta de tus videos (en la memoria o en una USB) en Ajustes → Mapa y clima → Carpeta de videos."));
-                    else empty.setText(I18n.t("No hay videos. Copia videos (MP4 o MKV) a la memoria o a una USB, o elige la carpeta en Ajustes → Mapa y clima."));
+                        empty.setText(I18n.t("Choose your videos folder (in the memory or on a USB drive) in Settings → Map & weather → Video folder."));
+                    else empty.setText(I18n.t("No videos. Copy videos (MP4 or MKV) to the memory or a USB drive, or choose the folder in Settings → Map & weather."));
                     empty.setVisibility(VISIBLE);
                     title.setText("");
                     h.removeCallbacks(hideControls);
@@ -585,7 +585,7 @@ public class VideoCard extends FrameLayout {
         if (extracting.get() > 0) {
             if (pending != f) { pending = f; waitSince = now; }
             if (now - waitSince < 3000) { h.postDelayed(pendingOpen, 120); return; }
-            VideoLog.log(I18n.t("Miniatura en curso: se abre igual") + " · " + f.getName());
+            VideoLog.log(I18n.t("Thumbnail in progress: opening anyway") + " · " + f.getName());
         }
         pending = null;
         if (info == null && probing != f) { probing = f; probe(f); }
@@ -595,7 +595,7 @@ public class VideoCard extends FrameLayout {
         prepared = false;
         frames = 0;
         openAt = now;
-        VideoLog.log(I18n.t("Abrir") + " " + f.getName() + " · " + (f.length() / 1024) + " KB" + (tries > 0 ? " · " + I18n.t("reintento") + " " + tries : "") + (tries == 1 ? " · fd" : ""));
+        VideoLog.log(I18n.t("Open") + " " + f.getName() + " · " + (f.length() / 1024) + " KB" + (tries > 0 ? " · " + I18n.t("retry") + " " + tries : "") + (tries == 1 ? " · fd" : ""));
         // 2.35 r6: el primer reintento abre el archivo y le pasa el descriptor (FileDescriptor) en vez de la ruta: algunas
         // radios MediaTek leen distinto por la ruta (nombres con espacios, extensión) y por el archivo abierto
         // versión Play (carpeta elegida con el selector de Android): siempre por el descriptor, no tiene ruta de verdad
@@ -615,7 +615,7 @@ public class VideoCard extends FrameLayout {
                 int d = duration(m);
                 line.set(start, d);
                 if (bar.getVisibility() == VISIBLE) line.setVisibility(line.dur > 0 ? VISIBLE : INVISIBLE);
-                VideoLog.log(I18n.t("Preparado") + " " + m.getVideoWidth() + "×" + m.getVideoHeight() + " · " + VideoPicker.time(d)
+                VideoLog.log(I18n.t("Ready") + " " + m.getVideoWidth() + "×" + m.getVideoHeight() + " · " + VideoPicker.time(d)
                         + " · " + (android.os.SystemClock.uptimeMillis() - openAt) + " ms");
                 // si en unos segundos no llega ningún cuadro (suena sin imagen), se reintenta o se avisa
                 h.removeCallbacks(pictureCheck);
@@ -666,7 +666,7 @@ public class VideoCard extends FrameLayout {
         h.removeCallbacks(grabThumb);
         h.postDelayed(grabThumb, 2500);
         if (empty.getVisibility() == VISIBLE && !list.isEmpty() && !scanning) empty.setVisibility(GONE);
-        VideoLog.log(I18n.t("Primer cuadro") + " · " + (android.os.SystemClock.uptimeMillis() - openAt) + " ms");
+        VideoLog.log(I18n.t("First frame") + " · " + (android.os.SystemClock.uptimeMillis() - openAt) + " ms");
     }
 
     private int thumbTries;
@@ -716,16 +716,16 @@ public class VideoCard extends FrameLayout {
         if (info != null && !info.video) return;      // solo audio (un .mp4 sin video): nada que mostrar
         final File f = current;
         // si la pantalla ya dijo que no puede con este video, no se reintenta (el audio sigue)
-        if (tries < 2 && !knownBad()) { failedOrRetry(f, I18n.t("sin imagen")); return; }
-        VideoLog.log(I18n.t("sin imagen") + " · " + f.getName());
+        if (tries < 2 && !knownBad()) { failedOrRetry(f, I18n.t("no picture")); return; }
+        VideoLog.log(I18n.t("no picture") + " · " + f.getName());
         String d = detail();
-        showProblem(I18n.t("La pantalla no puede mostrar la imagen de este video") + (d.length() > 0 ? "\n" + d : ""));
+        showProblem(I18n.t("The screen can't show the picture of this video") + (d.length() > 0 ? "\n" + d : ""));
     }};
 
     /** Aviso en el centro del video (no se esconde con los controles) y la forma de verlo igual. */
     private void showProblem(String msg) {
-        empty.setText(msg + "\n\n" + (knownBad() ? I18n.t("Conviértelo a H.264 de 720p o 1080p horizontal, a 30 cuadros por segundo") + "\n" : "")
-                + I18n.t("Mantén presionado el botón de pantalla completa para abrirlo en VLC u otra app"));
+        empty.setText(msg + "\n\n" + (knownBad() ? I18n.t("Convert it to H.264 at 720p or 1080p landscape, 30 frames per second") + "\n" : "")
+                + I18n.t("Press and hold the full-screen button to open it in VLC or another app"));
         empty.setVisibility(VISIBLE);
     }
 
@@ -763,11 +763,11 @@ public class VideoCard extends FrameLayout {
             }}, "StradaVideoMark").start();
         }
         String d = detail();
-        title.setText(I18n.t("No se puede reproducir aquí") + ": " + name());
-        showProblem(I18n.t("No se puede reproducir aquí") + ": " + name() + (d.length() > 0 ? "\n" + d : ""));
+        title.setText(I18n.t("Can't play here") + ": " + name());
+        showProblem(I18n.t("Can't play here") + ": " + name() + (d.length() > 0 ? "\n" + d : ""));
         if (failStreak >= list.size()) {
             // ninguno abre: no se sigue dando vueltas
-            VideoLog.log(I18n.t("Ningún video de la lista se pudo abrir"));
+            VideoLog.log(I18n.t("None of the videos in the list could be opened"));
             return;
         }
         final File f = current;
@@ -823,7 +823,7 @@ public class VideoCard extends FrameLayout {
         if (android.os.Build.VERSION.SDK_INT >= 17) setHdr(false);
         new Thread(new Runnable() { public void run() {
             final VideoLog.Info in = VideoLog.probeCached(f);
-            VideoLog.log(f.getName() + " · " + (in.video ? in.longText() : I18n.t("sin video"))
+            VideoLog.log(f.getName() + " · " + (in.video ? in.longText() : I18n.t("no video"))
                     + (in.ok == null ? "" : in.ok ? " · OK" : " · [!] " + in.why) + (in.hdr ? " · HDR" : ""));
             h.post(new Runnable() { public void run() {
                 if (f != current) return;
@@ -997,8 +997,8 @@ public class VideoCard extends FrameLayout {
             i.setPackage("org.videolan.vlc");
             getContext().startActivity(i);
         } catch (Throwable notVlc) {
-            try { getContext().startActivity(Intent.createChooser(i, I18n.t("Ver en pantalla completa")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-            catch (Throwable t) { title.setText(I18n.t("No hay una app de video para la pantalla completa")); }
+            try { getContext().startActivity(Intent.createChooser(i, I18n.t("Watch in full screen")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (Throwable t) { title.setText(I18n.t("No video app for full screen")); }
         }
     }
 
@@ -1337,8 +1337,8 @@ public class VideoCard extends FrameLayout {
         if (stoppedSince != 0 && now - stoppedSince > STOP_RESET_MS) { warnAccepted = false; declined = false; }
         boolean ask = !"cover".equals(prefs.getString("video_moving", "ask"));
         if (moving && !list.isEmpty()) {
-            coverText.setText(I18n.t(unknown ? "Solo se muestra con el carro detenido" : "Imagen en pausa mientras manejas · el audio sigue"));
-            coverSub.setText(I18n.t("Sin GPS ni escáner no se sabe si el carro va andando"));
+            coverText.setText(I18n.t(unknown ? "Only shown when the car is stopped" : "Picture paused while driving · audio keeps playing"));
+            coverSub.setText(I18n.t("Without GPS or scanner, it's unknown whether the car is moving"));
             coverSub.setVisibility(unknown ? VISIBLE : GONE);
             boolean showAsk = ask && !declined;
             coverAsk.setVisibility(showAsk ? VISIBLE : GONE);

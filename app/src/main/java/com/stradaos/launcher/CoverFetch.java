@@ -65,7 +65,7 @@ public class CoverFetch {
         if (f.exists()) { lastInfo = title + ": guardada en el equipo"; return decode(f); }
         // «no hay» se recuerda una semana (MusicBrainz crece; después se vuelve a probar)
         if (none.exists() && System.currentTimeMillis() - none.lastModified() < 7L * 24 * 3600 * 1000) {
-            lastInfo = title + ": sin carátula (ya se buscó)";
+            lastInfo = title + ": no cover found (already searched)";
             return null;
         }
         String a = clean(artist), t = clean(title);
@@ -75,7 +75,7 @@ public class CoverFetch {
         Throwable err = null;
         boolean mbAnswered = false, itAnswered = false;
         // 2.36: el diagnóstico dice qué pasó en cada paso (el 11 nov. un «no encontrada» escondía el error real)
-        String mb, it = "no se probó", dzEarlyErr = null;
+        String mb, it = "not tested", dzEarlyErr = null;
         boolean dzEarly = false;
         if (android.os.Build.VERSION.SDK_INT < 21) {
             // 2.36 r2: en Android 4.x (Picanto y emuladores 4.1/4.2) MusicBrainz, Cover Art Archive (archive.org) e iTunes
@@ -88,12 +88,12 @@ public class CoverFetch {
             } catch (Throwable e) { dzEarlyErr = brief(e); }
         }
         plainUsed = false;
-        try { b = musicBrainz(t, a, dir, f); mbAnswered = true; mb = b != null ? "sí" : "sin portada"; }
+        try { b = musicBrainz(t, a, dir, f); mbAnswered = true; mb = b != null ? "yes" : "sin portada"; }
         catch (Throwable e) { err = e; mb = brief(e); }
         if (plainUsed) mb += " (sin cifrar)";
         if (b != null) { lastInfo = title + ": descargada de Cover Art Archive" + (plainUsed ? " (sin cifrar)" : ""); return b; }
         plainUsed = false;
-        try { b = itunes(t, a, dir, f); itAnswered = true; it = b != null ? "sí" : "sin portada"; }
+        try { b = itunes(t, a, dir, f); itAnswered = true; it = b != null ? "yes" : "sin portada"; }
         catch (Throwable e) { if (err == null) err = e; it = brief(e); }
         if (plainUsed) it += " (sin cifrar)";
         if (b != null) { lastInfo = title + ": descargada de iTunes" + (plainUsed ? " (sin cifrar)" : ""); return b; }
@@ -103,17 +103,17 @@ public class CoverFetch {
         plainUsed = false;
         if (dzEarly) { dzAnswered = true; dz = "sin portada"; }          // ya se probó primero (Android 4.x)
         else if (dzEarlyErr != null) dz = dzEarlyErr;
-        else try { b = deezer(t, a, dir, f); dzAnswered = true; dz = b != null ? "sí" : "sin portada"; }
+        else try { b = deezer(t, a, dir, f); dzAnswered = true; dz = b != null ? "yes" : "sin portada"; }
         catch (Throwable e) { if (err == null) err = e; dz = brief(e); }
         if (plainUsed) dz += " (sin cifrar)";
         if (b != null) { lastInfo = title + ": descargada de Deezer" + (plainUsed ? " (sin cifrar)" : ""); return b; }
         if (mbAnswered && itAnswered && dzAnswered) {
             // las tres respondieron y no hay portada: se anota (sin internet no se llega aquí)
             save(dir, none, new byte[0]);
-            lastInfo = title + ": no está en MusicBrainz, iTunes ni Deezer";
+            lastInfo = title + ": not found on MusicBrainz, iTunes or Deezer";
             return null;
         }
-        lastInfo = title + ": falló · MusicBrainz: " + mb + " · iTunes: " + it + " · Deezer: " + dz;
+        lastInfo = title + ": failed · MusicBrainz: " + mb + " · iTunes: " + it + " · Deezer: " + dz;
         return null;
     }
 
@@ -351,7 +351,7 @@ public class CoverFetch {
 
     /** Error en una línea: tipo y mensaje (SSLHandshakeException: …, UnknownHostException: …, HTTP 503…). */
     static String brief(Throwable e) {
-        if (e instanceof NotFound) return "no está (404)";
+        if (e instanceof NotFound) return "not found (404)";
         Throwable c = e;
         while (c.getCause() != null && c.getCause() != c && (c.getMessage() == null || c.getMessage().length() < 4)) c = c.getCause();
         String m = c.getMessage();
@@ -367,14 +367,14 @@ public class CoverFetch {
         Net.init(c);
         StringBuilder b = new StringBuilder();
         b.append("Android ").append(android.os.Build.VERSION.RELEASE).append(" (API ").append(android.os.Build.VERSION.SDK_INT).append(")\n");
-        b.append("Conexión segura: ").append(Net.initInfo).append('\n');
+        b.append("Secure connection: ").append(Net.initInfo).append('\n');
         b.append("Fecha de la pantalla: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new java.util.Date()))
-         .append(" (si está mal, los certificados fallan)\n");
+         .append(" (if wrong, certificates fail)\n");
         String a = clean(artist), t = clean(title);
-        if (a.length() == 0 || t.length() == 0) { a = "Juanes"; t = "La Camisa Negra"; b.append("Sin canción con artista: se prueba con una de ejemplo\n"); }
-        b.append("Canción: ").append(t).append(" — ").append(a).append("\n\n");
+        if (a.length() == 0 || t.length() == 0) { a = "Juanes"; t = "La Camisa Negra"; b.append("No song with artist: using a sample one\n"); }
+        b.append("Song: ").append(t).append(" — ").append(a).append("\n\n");
         String group = null, art = null;
-        b.append("1. MusicBrainz (buscar la canción)\n");
+        b.append("1. MusicBrainz (search the song)\n");
         StringBuilder tr = new StringBuilder();
         try {
             JSONObject root = new JSONObject(new String(get("https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query="
@@ -388,17 +388,17 @@ public class CoverFetch {
                     if (rg != null && rg.optString("id", "").length() > 0) group = rg.getString("id");
                 }
             }
-            b.append("  ").append(recs == null ? 0 : recs.length()).append(" resultados").append(group != null ? "" : ", sin álbum").append('\n');
+            b.append("  ").append(recs == null ? 0 : recs.length()).append(" resultados").append(group != null ? "" : ", no album").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
         b.append("2. Cover Art Archive (bajar la portada)\n");
-        if (group == null) b.append("  no se probó (sin álbum de MusicBrainz)\n");
+        if (group == null) b.append("  not tried (no MusicBrainz album)\n");
         else try {
             tr.setLength(0);
             byte[] img = get("https://coverartarchive.org/release-group/" + group + "/front-250", 12000, tr);
             b.append(tr).append("  imagen: ").append(img.length / 1024).append(" KB, ")
              .append(BitmapFactory.decodeByteArray(img, 0, img.length) != null ? "se ve bien" : "NO se pudo leer").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
-        b.append("3. iTunes (buscar la canción)\n");
+        b.append("3. iTunes (search the song)\n");
         try {
             tr.setLength(0);
             JSONObject root = new JSONObject(new String(get("https://itunes.apple.com/search?media=music&entity=song&limit=5&term="
@@ -412,7 +412,7 @@ public class CoverFetch {
             b.append("  ").append(res == null ? 0 : res.length()).append(" resultados\n");
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
         b.append("4. iTunes (bajar la portada)\n");
-        if (art == null) b.append("  no se probó (sin resultado de iTunes)\n");
+        if (art == null) b.append("  not tried (no iTunes result)\n");
         else try {
             tr.setLength(0);
             byte[] img = get(art, 12000, tr);
@@ -420,14 +420,14 @@ public class CoverFetch {
              .append(BitmapFactory.decodeByteArray(img, 0, img.length) != null ? "se ve bien" : "NO se pudo leer").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
         String dz = null;
-        b.append("5. Deezer (buscar la canción)\n");
+        b.append("5. Deezer (search the song)\n");
         try {
             tr.setLength(0);
             dz = deezerFind(t, a, 10000, tr);
             b.append(tr).append("  ").append(dz != null ? "encontrada" : "sin resultado").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
         b.append("6. Deezer (bajar la portada)\n");
-        if (dz == null) b.append("  no se probó (sin resultado de Deezer)\n");
+        if (dz == null) b.append("  not tried (no Deezer result)\n");
         else try {
             tr.setLength(0);
             byte[] img = get(dz, 12000, tr);

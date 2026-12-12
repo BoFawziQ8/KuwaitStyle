@@ -89,8 +89,8 @@ public class Elm {
             openTcp(hp.substring(0, c), Integer.parseInt(hp.substring(c + 1)));
         } else if (addr.startsWith("bt:")) {
             BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-            if (a == null) throw new IOException("Este equipo no tiene Bluetooth");
-            if (!a.isEnabled()) throw new IOException("El Bluetooth está apagado");
+            if (a == null) throw new IOException("This device has no Bluetooth");
+            if (!a.isEnabled()) throw new IOException("Bluetooth is off");
             BluetoothDevice d = a.getRemoteDevice(addr.substring(3));
             try { a.cancelDiscovery(); } catch (Throwable ignored) { }
             IOException last = null;
@@ -108,7 +108,7 @@ public class Elm {
                     last = t instanceof IOException ? (IOException) t : new IOException(t.toString());
                 }
             }
-            if (bt == null) throw last != null ? last : new IOException("No se pudo conectar");
+            if (bt == null) throw last != null ? last : new IOException("Couldn't connect");
             in = bt.getInputStream();
             out = bt.getOutputStream();
         } else if (addr.startsWith("usb:")) {
@@ -128,10 +128,10 @@ public class Elm {
      */
     private void openUsb(String addr) throws IOException {
         android.content.Context c = Obd.ctx();
-        if (c == null) throw new IOException("Sin conexión");
+        if (c == null) throw new IOException("Not connected");
         android.hardware.usb.UsbDevice d = UsbSerial.byAddr(c, addr);
-        if (d == null) throw new IOException("No veo el cable USB del escáner: revisa que esté conectado");
-        if (!UsbSerial.waitPermission(c, d)) throw new IOException("Falta el permiso para usar el cable USB: acéptalo en la pantalla");
+        if (d == null) throw new IOException("I can't see the scanner's USB cable: check that it's plugged in");
+        if (!UsbSerial.waitPermission(c, d)) throw new IOException("Permission to use the USB cable is missing: accept it on the screen");
         usb = UsbSerial.open(c, d);
         android.content.SharedPreferences p = Obd.prefs(c);
         int saved = p.getInt("obd_usb_baud", 0);
@@ -158,7 +158,7 @@ public class Elm {
         }
         usb.close();
         usb = null;
-        throw new IOException("El cable USB no responde como un escáner ELM327");
+        throw new IOException("The USB cable doesn't respond like an ELM327 scanner");
     }
 
     /**
@@ -193,7 +193,7 @@ public class Elm {
                 try { s.close(); } catch (Throwable ignored) { }
             }
         }
-        throw last != null ? last : new IOException("No se pudo conectar");
+        throw last != null ? last : new IOException("Couldn't connect");
     }
 
     private void use(Socket s) throws IOException {
@@ -245,7 +245,7 @@ public class Elm {
         // la primera consulta busca el protocolo del auto (puede tardar varios segundos)
         String r = cmd("0100", 15000);
         if (r.contains("UNABLETOCONNECT") || r.contains("NODATA") || r.contains("ERROR"))
-            throw new IOException("El escáner no logra hablar con el auto. ¿Está el contacto puesto?");
+            throw new IOException("The scanner can't talk to the car. Is the ignition on?");
         String dp = cmd("ATDPN", 1500).replace("A", "");
         can = dp.length() > 0 && dp.charAt(0) >= '6' && dp.charAt(0) <= '9';
         protocol = cmd("ATDP", 1500);
@@ -342,13 +342,13 @@ public class Elm {
      */
     private synchronized String soft(String c, int timeoutMs) throws IOException {
         if (demo != null) return demo.answer(c);
-        if (out == null) throw new IOException("Sin conexión");
+        if (out == null) throw new IOException("Not connected");
         while (in.available() > 0) in.read();
         out.write((c + "\r").getBytes("US-ASCII"));
         out.flush();
         String r = readPrompt(timeoutMs);
         if (r == null) {
-            if (!resync()) throw new IOException("El escáner no responde");
+            if (!resync()) throw new IOException("The scanner isn't responding");
             return null;
         }
         String s = r.toUpperCase(Locale.US).replace("SEARCHING...", "").replace(" ", "");
@@ -540,7 +540,7 @@ public class Elm {
     /** Envía un comando y lee hasta el «>» del ELM327. Devuelve la respuesta en mayúsculas, sin espacios. */
     synchronized String cmd(String c, int timeoutMs) throws IOException {
         if (demo != null) return demo.answer(c);
-        if (out == null) throw new IOException("Sin conexión");
+        if (out == null) throw new IOException("Not connected");
         while (in.available() > 0) in.read();                      // restos de la respuesta anterior
         out.write((c + "\r").getBytes("US-ASCII"));
         out.flush();
@@ -549,7 +549,7 @@ public class Elm {
             // No llegó el «>». El ELM327 clon a veces se traga una respuesta (viaje del 21-nov en el Sorento: 4 veces en
             // 20 min). Antes de darlo por perdido (reconectar tarda ~10 s y avisa por voz) se le pregunta algo
             // inofensivo: si contesta, esta consulta queda vacía y se sigue. A la tercera seguida, sí se reconecta.
-            if (++lost >= 3 || !resync()) throw new IOException("El escáner no responde");
+            if (++lost >= 3 || !resync()) throw new IOException("The scanner isn't responding");
             return "";
         }
         lost = 0;
@@ -570,13 +570,13 @@ public class Elm {
             if (in.available() > 0 || tcp != null) {
                 int ch;
                 try { ch = in.read(); } catch (java.net.SocketTimeoutException e) { return null; }
-                if (ch < 0) throw new IOException("El escáner cerró la conexión");
+                if (ch < 0) throw new IOException("The scanner closed the connection");
                 if (ch == '>') return b.toString();
                 b.append((char) ch);
                 if (System.currentTimeMillis() > end + 2000) return null;     // habla sin terminar nunca
             } else {
                 if (System.currentTimeMillis() > end) return null;
-                try { Thread.sleep(8); } catch (InterruptedException e) { throw new IOException("Interrumpido"); }
+                try { Thread.sleep(8); } catch (InterruptedException e) { throw new IOException("Interrupted"); }
             }
         }
     }

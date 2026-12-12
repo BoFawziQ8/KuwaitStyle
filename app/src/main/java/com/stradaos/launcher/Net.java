@@ -28,7 +28,7 @@ import javax.net.ssl.X509TrustManager;
  */
 public class Net {
     private static SSLSocketFactory factory;
-    static String initInfo = "sin iniciar";
+    static String initInfo = "not started";
 
     public static synchronized void init(Context c) {
         if (factory != null) return;

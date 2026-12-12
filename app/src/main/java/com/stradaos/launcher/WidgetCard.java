@@ -8,6 +8,7 @@ import android.appwidget.AppWidgetProviderInfo;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
@@ -19,22 +20,24 @@ import android.view.ViewGroup;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * KuwaitStyle: un widget de Android en el hueco del mapa del inicio (Ajustes → Mapa y clima → Tarjeta del centro).
- * Android solo deja mostrarlos a la pantalla de inicio: si KuwaitStyle no es el inicio, el widget no se puede
- * añadir y la tarjeta lo explica. El permiso se pide una vez con el cuadro del sistema.
+ * KuwaitStyle: widgets de Android en el hueco del mapa del inicio (Ajustes → Mapa y clima → Tarjeta del centro).
+ * Se pueden elegir varios: la tarjeta pasa de uno a otro deslizando. Android solo deja mostrarlos a la pantalla de
+ * inicio: si KuwaitStyle no es el inicio, el widget no se puede añadir y la tarjeta lo explica.
  */
 public class WidgetCard {
 
     private static final int HOST_ID = 0x5A17;      // fijo: los widgets elegidos siguen valiendo al reiniciar
-    static final String PREF_ID = "widget_id";
+    static final String PREF_ID = "widget_id";      // versión anterior: un solo widget
+    static final String PREF_IDS = "widget_ids";    // lista separada por comas
 
     private static AppWidgetHost host;
-    /** La vista ya creada se reutiliza: crear otra en cada dibujado del inicio las iría acumulando. */
-    private static AppWidgetHostView cached;
-    private static int cachedId = -1;
+    /** Las vistas ya creadas se reutilizan por id: crear otra en cada dibujado del inicio las iría acumulando. */
+    private static final Map<Integer, AppWidgetHostView> cache = new HashMap<Integer, AppWidgetHostView>();
 
     /** Un widget que se puede añadir (para la lista de Ajustes). */
     public static class Provider {
@@ -58,33 +61,72 @@ public class WidgetCard {
         try { if (host != null) host.stopListening(); } catch (Throwable ignored) { }
     }
 
+    /** Ids guardados; migra el antiguo widget único la primera vez. */
+    static int[] ids(Context c) {
+        SharedPreferences p = c.getSharedPreferences("launcher", 0);
+        String raw = p.getString(PREF_IDS, "");
+        List<Integer> out = new ArrayList<Integer>();
+        if (raw.length() > 0) {
+            for (String part : raw.split(",")) {
+                try {
+                    int id = Integer.parseInt(part.trim());
+                    if (id >= 0 && !out.contains(id)) out.add(id);
+                } catch (Throwable ignored) { }
+            }
+        } else {
+            int legacy = p.getInt(PREF_ID, -1);
+            if (legacy >= 0) {
+                out.add(legacy);
+                writeIds(c, out);
+                p.edit().remove(PREF_ID).apply();
+            }
+        }
+        int[] a = new int[out.size()];
+        for (int i = 0; i < a.length; i++) a[i] = out.get(i);
+        return a;
+    }
+
+    static int count(Context c) { return ids(c).length; }
+
     static int savedId(Context c) {
-        return c.getSharedPreferences("launcher", 0).getInt(PREF_ID, -1);
+        int[] a = ids(c);
+        return a.length > 0 ? a[0] : -1;
+    }
+
+    private static void writeIds(Context c, List<Integer> list) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(',');
+            sb.append(list.get(i));
+        }
+        c.getSharedPreferences("launcher", 0).edit().putString(PREF_IDS, sb.toString()).apply();
     }
 
     static AppWidgetProviderInfo info(Context c, int id) {
         try { return AppWidgetManager.getInstance(c).getAppWidgetInfo(id); } catch (Throwable e) { return null; }
     }
 
-    /** Vista del widget guardado, ya medida para el hueco de la tarjeta; null si no hay o ya no existe. */
+    /** Vista del primer widget guardado (compatibilidad); null si no hay o ya no existe. */
     static View build(Activity a, float wPx, float hPx) {
         int id = savedId(a);
-        if (id < 0) { drop(); return null; }
+        return id < 0 ? null : build(a, id, wPx, hPx);
+    }
+
+    /** Vista del widget indicado, ya medida para el hueco de la tarjeta; null si ya no existe. */
+    static View build(Activity a, int id, float wPx, float hPx) {
+        if (id < 0) return null;
         AppWidgetProviderInfo i = info(a, id);
         if (i == null) {                                           // la app del widget se desinstaló
             delete(a, id);
-            a.getSharedPreferences("launcher", 0).edit().remove(PREF_ID).apply();
-            drop();
+            removeId(a, id);
             return null;
         }
         try {
-            AppWidgetHostView v;
-            if (cached != null && cachedId == id) {
-                v = cached;
-            } else {
+            AppWidgetHostView v = cache.get(id);
+            if (v == null) {
                 v = host(a).createView(a, id, i);
-                cached = v;
-                cachedId = id;
+                if (v == null) return null;
+                cache.put(id, v);
             }
             ViewGroup p = v.getParent() instanceof ViewGroup ? (ViewGroup) v.getParent() : null;
             if (p != null) p.removeView(v);
@@ -97,8 +139,6 @@ public class WidgetCard {
             return null;
         }
     }
-
-    private static void drop() { cached = null; cachedId = -1; }
 
     static int newId(Activity a) {
         try { return host(a).allocateAppWidgetId(); } catch (Throwable e) { return -1; }
@@ -116,8 +156,13 @@ public class WidgetCard {
         return i;
     }
 
+    /** Añade un widget a la lista (sin duplicados). */
     static void saveId(Context c, int id) {
-        c.getSharedPreferences("launcher", 0).edit().putInt(PREF_ID, id).apply();
+        if (id < 0) return;
+        List<Integer> list = new ArrayList<Integer>();
+        for (int v : ids(c)) list.add(v);
+        if (!list.contains(id)) list.add(id);
+        writeIds(c, list);
     }
 
     static void delete(Context c, int id) {
@@ -125,15 +170,36 @@ public class WidgetCard {
         try { host(c).deleteAppWidgetId(id); } catch (Throwable ignored) { }
     }
 
-    static void remove(Context c) {
-        delete(c, savedId(c));
-        c.getSharedPreferences("launcher", 0).edit().remove(PREF_ID).apply();
-        drop();
+    /** Quita un widget de la lista y lo libera. */
+    static void removeId(Context c, int id) {
+        List<Integer> list = new ArrayList<Integer>();
+        for (int v : ids(c)) if (v != id) list.add(v);
+        writeIds(c, list);
+        AppWidgetHostView v = cache.remove(id);
+        if (v != null) {
+            ViewGroup p = v.getParent() instanceof ViewGroup ? (ViewGroup) v.getParent() : null;
+            if (p != null) p.removeView(v);
+        }
+        delete(c, id);
     }
 
-    /** Nombre del widget guardado («Reloj · StradaOS»), o null. */
+    /** Quita todos los widgets del centro. */
+    static void remove(Context c) {
+        for (int id : ids(c)) {
+            delete(c, id);
+            cache.remove(id);
+        }
+        c.getSharedPreferences("launcher", 0).edit().remove(PREF_ID).remove(PREF_IDS).apply();
+        cache.clear();
+    }
+
+    /** Nombre del primer widget guardado («Reloj · StradaOS»), o null. */
     static String describe(Context c) {
         int id = savedId(c);
+        return id < 0 ? null : describe(c, id);
+    }
+
+    static String describe(Context c, int id) {
         if (id < 0) return null;
         AppWidgetProviderInfo i = info(c, id);
         if (i == null) return null;

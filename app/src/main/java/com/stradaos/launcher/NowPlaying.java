@@ -153,7 +153,7 @@ public class NowPlaying {
         if (n == null || x == null) return;
         Track t = new Track();
         t.origin = "unit";
-        t.source = "Equipo";
+        t.source = "Head unit";
         t.title = str(x, "title");
         t.artist = str(x, "play_artist");
         t.album = str(x, "play_album");
@@ -174,7 +174,7 @@ public class NowPlaying {
 
     static volatile int fytMusicGot;
     static volatile long fytMusicAt;
-    static volatile String fytMusicLast = "ninguno";
+    static volatile String fytMusicLast = "none";
 
     /** Pide la canción a com.tw.bt al arrancar y cada 90 s (si su proceso se reinicia, deja de avisar). */
     private final Runnable twAsk = new Runnable() { public void run() {
@@ -309,7 +309,7 @@ public class NowPlaying {
         if (CLW_INFO.equals(a) || CLW_STATE.equals(a) || CLW_TIME.equals(a) || CLW_IMAGE.equals(a)) {
             Track t = new Track();
             int type = x.containsKey("Media_Type") ? x.getInt("Media_Type", -1) : -1;
-            t.source = type == 3 ? "Bluetooth" : "Equipo";
+            t.source = type == 3 ? "Bluetooth" : "Head unit";
             t.origin = type == 3 ? "bt" : "unit";
             if (CLW_INFO.equals(a)) {
                 t.title = str(x, "Media_Title");
@@ -343,7 +343,7 @@ public class NowPlaying {
     }
 
     // ── Bluetooth del sistema (AVRCP de Android 5+): para el diagnóstico ──
-    static String avrcpLast = "ninguno";
+    static String avrcpLast = "none";
     static long avrcpAt;
     static int avrcpCount;
 
@@ -379,7 +379,7 @@ public class NowPlaying {
         if (l.contains("maxmpz")) return "Poweramp";
         if (l.contains("deezer")) return "Deezer";
         if (l.contains("vlc")) return "VLC";
-        if (l.contains("com.android.music")) return "Música";
+        if (l.contains("com.android.music")) return "Music";
         String s = a.substring(0, a.lastIndexOf('.'));
         String[] p = s.split("\\.");
         String n = p.length > 1 ? p[1] : p[0];

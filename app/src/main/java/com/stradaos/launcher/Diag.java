@@ -75,7 +75,7 @@ public class Diag {
         PrintWriter bw = null;
         try {
             bw = new PrintWriter(new FileOutputStream(new File(out, "bluetooth.txt")));
-            bw.println("App Bluetooth Clinkway: " + (BtBridge.available(c) ? "sí" : "no") + " · activaciones: " + BtBridge.activations);
+            bw.println("App Bluetooth Clinkway: " + (BtBridge.available(c) ? "yes" : "no") + " · activaciones: " + BtBridge.activations);
             bw.println("Pantalla FYT: " + (Fyt.detect(c) ? "sí (plataforma " + Fyt.platform() + ")" : "no") + " · luces (car_mode): " + Fyt.lights(c));
             bw.println();
             bw.println("Servicios corriendo ahora (haz el diagnóstico con el celular sonando por Bluetooth):");
@@ -90,8 +90,8 @@ public class Diag {
             bw.println();
             bw.println(Hcn.report());
             bw.println(Tw.report());
-            bw.println("Volver a StradaOS al tocar Inicio: " + (NotifArt.guardOn(c) ? "activado" : "apagado")
-                + " · accesibilidad " + (NotifArt.running ? "activa" : "apagada") + " · veces " + NotifArt.guardCount
+            bw.println("Volver a StradaOS al tocar Inicio: " + (NotifArt.guardOn(c) ? "on" : "off")
+                + " · accesibilidad " + (NotifArt.running ? "activa" : "off") + " · veces " + NotifArt.guardCount
                 + " · launchers de fábrica " + NotifArt.otherHomes(c));
             bw.println("Bluetooth del sistema (AVRCP): " + NowPlaying.avrcpCount + " avisos · último: " + NowPlaying.avrcpLast);
         } catch (Throwable e) {

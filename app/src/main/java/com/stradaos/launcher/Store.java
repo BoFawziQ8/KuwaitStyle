@@ -64,7 +64,7 @@ final class Store {
 
     static FileInputStream open(Uri u) throws IOException {
         ParcelFileDescriptor pfd = ctx().getContentResolver().openFileDescriptor(u, "r");
-        if (pfd == null) throw new IOException("sin permiso para leer el archivo");
+        if (pfd == null) throw new IOException("no permission to read the file");
         return new ParcelFileDescriptor.AutoCloseInputStream(pfd);
     }
 

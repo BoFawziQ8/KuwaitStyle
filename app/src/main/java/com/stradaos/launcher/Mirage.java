@@ -46,7 +46,7 @@ final class Mirage {
 
     /** Fondos incluidos (assets/mirage/&lt;id&gt;.jpg). «own» = la imagen del usuario (files/mirage_fondo.jpg). */
     static final String[] WALLS = {"atardecer", "liquido", "ciudad", "boreal", "oceano", "dunas", "neon", "grafito", "bosque"};
-    static final String[] WALL_NAMES = {"Atardecer", "Líquido", "Ciudad", "Boreal", "Océano", "Dunas", "Neón", "Grafito", "Bosque"};
+    static final String[] WALL_NAMES = {"Sunset", "Liquid", "City", "Boreal", "Ocean", "Dunes", "Neon", "Graphite", "Forest"};
     static final String OWN = "own";
 
     /** Contexto de la app para leer los fondos (lo pone Main antes de armar el tema). */
@@ -72,7 +72,7 @@ final class Mirage {
     static File ownFile() { return new File(app.getFilesDir(), "mirage_fondo.jpg"); }
 
     static String wallName(String id) {
-        if (OWN.equals(id)) return "Tu imagen";
+        if (OWN.equals(id)) return "Your image";
         for (int i = 0; i < WALLS.length; i++) if (WALLS[i].equals(id)) return WALL_NAMES[i];
         return WALL_NAMES[0];
     }

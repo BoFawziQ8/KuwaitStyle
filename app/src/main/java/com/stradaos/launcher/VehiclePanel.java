@@ -115,16 +115,16 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         head.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout titles = new LinearLayout(c);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(tv(I18n.t("Vehículo"), 22, Main.TEXT, true));
+        titles.addView(tv(I18n.t("Vehicle"), 22, Main.TEXT, true));
         status = tv("", 13, Main.MUTED, false);
         status.setSingleLine(true);
         status.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(status);
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
-        milPill = pill(I18n.t("Luz del motor"), ObdDialogs.DANGER, 0xFFFFFFFF);
+        milPill = pill(I18n.t("Check engine"), ObdDialogs.DANGER, 0xFFFFFFFF);
         milPill.setVisibility(GONE);
         head.addView(milPill, lp(-2, px(36), px(8), 0));
-        TextView set = pill(I18n.t("Ajustes"), Main.BTN, Main.TEXT);
+        TextView set = pill(I18n.t("Settings"), Main.BTN, Main.TEXT);
         set.setOnClickListener(new OnClickListener() { public void onClick(View v) { closeNow(); VehiclePanel.this.host.openSettings("obd"); } });
         head.addView(set, lp(-2, px(40), px(8), 0));
         TextView x = pill("✕", Main.BTN, Main.TEXT);
@@ -310,9 +310,9 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         boolean on = Obd.running();
         int st = Obd.status;
         String dev = ObdDialogs.deviceName(getContext());
-        status.setText(!on ? I18n.t("Monitor apagado") + " · " + dev
-            : st == Obd.LIVE ? I18n.t("En vivo") + " · " + dev
-            : Obd.statusMsg.length() > 0 ? I18n.t(Obd.statusMsg) : I18n.t("Conectando…"));
+        status.setText(!on ? I18n.t("Monitor off") + " · " + dev
+            : st == Obd.LIVE ? I18n.t("Live") + " · " + dev
+            : Obd.statusMsg.length() > 0 ? I18n.t(Obd.statusMsg) : I18n.t("Connecting…"));
         status.setTextColor(st == Obd.LIVE && on ? ObdDialogs.GOOD : st == Obd.ERROR ? ObdDialogs.DANGER : Main.MUTED);
         milPill.setVisibility(Obd.mil ? VISIBLE : GONE);
         for (Ring r : rings) if (r.drawn != r.s.pushes || r.drawnLevel != r.s.level) r.invalidate();
@@ -372,8 +372,8 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         listKey = key.toString();
 
         alertsBox.removeAllViews();
-        alertsBox.addView(section(I18n.t("Alertas"), al.size() > 3 ? "obd_alerts" : null));
-        if (al.isEmpty()) alertsBox.addView(okLine(I18n.t(on ? "Todo normal por ahora" : "Sin monitor activo")));
+        alertsBox.addView(section(I18n.t("Alerts"), al.size() > 3 ? "obd_alerts" : null));
+        if (al.isEmpty()) alertsBox.addView(okLine(I18n.t(on ? "All normal for now" : "No active monitor")));
         for (int i = 0; i < al.size() && i < 3; i++) {
             final Obd.Alert a = al.get(i);
             LinearLayout c = item(a.level == Obd.CRIT ? ObdDialogs.DANGER : ObdDialogs.AMBER);
@@ -390,8 +390,8 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         }
 
         codesBox.removeAllViews();
-        codesBox.addView(section(I18n.t("Códigos de falla"), "obd_codes"));
-        if (codes.isEmpty()) codesBox.addView(okLine(I18n.t(on && Obd.lastDtcCheck > 0 ? "Sin códigos guardados" : "Se revisan al conectar")));
+        codesBox.addView(section(I18n.t("Trouble codes"), "obd_codes"));
+        if (codes.isEmpty()) codesBox.addView(okLine(I18n.t(on && Obd.lastDtcCheck > 0 ? "No stored codes" : "Checked when connecting")));
         for (int i = 0; i < codes.size() && i < 3; i++) {
             final String code = codes.get(i);
             DtcInfo.Entry e = DtcInfo.get(getContext(), code);
@@ -401,7 +401,7 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
             LinearLayout top = new LinearLayout(getContext());
             top.setGravity(Gravity.CENTER_VERTICAL);
             top.addView(tv(code, 15, Main.TEXT, true));
-            TextView sev = tv("  ·  " + I18n.t(pend ? "Pendiente" : e.severity >= 3 ? "Grave" : e.severity == 1 ? "Leve" : "Revisar"), 12, col, true);
+            TextView sev = tv("  ·  " + I18n.t(pend ? "Pending" : e.severity >= 3 ? "Serious" : e.severity == 1 ? "Minor" : "Check"), 12, col, true);
             top.addView(sev);
             c.addView(top);
             String what = e.es != null ? e.es : e.en != null ? e.en : DtcInfo.system(code);
@@ -424,7 +424,7 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         tt.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);   // en árabe quedaba pegado a «Ver todo»
         r.addView(tt, new LinearLayout.LayoutParams(0, -2, 1));
         if (more != null) {
-            TextView m = tv(I18n.t("Ver todo") + " ›", 12, Main.RED, true);
+            TextView m = tv(I18n.t("See all") + " ›", 12, Main.RED, true);
             m.setOnClickListener(new OnClickListener() { public void onClick(View v) { closeNow(); host.openSettings(more); } });
             r.addView(m);
         }

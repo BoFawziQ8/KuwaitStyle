@@ -125,7 +125,7 @@ class VideoPicker extends LinearLayout {
         path.addView(crumb, cl);
         // versión Play en Android 11+: solo se ven las carpetas elegidas con el selector de Android; aquí se agrega otra
         if (Canal.PLAY && Store.saf()) {
-            TextView add = text(I18n.t("Agregar carpeta…"), 15, Main.TEXT, true);
+            TextView add = text(I18n.t("Add folder…"), 15, Main.TEXT, true);
             add.setGravity(Gravity.CENTER);
             android.graphics.drawable.GradientDrawable ab = new android.graphics.drawable.GradientDrawable();
             ab.setColor(Main.BTN);
@@ -158,7 +158,7 @@ class VideoPicker extends LinearLayout {
             public void onItemClick(AdapterView<?> a, View v, int p, long id) { tap(p); }
         });
         box.addView(lv, new FrameLayout.LayoutParams(-1, -1));
-        msg = text(I18n.t("Buscando videos…"), 16, Main.MUTED, false);
+        msg = text(I18n.t("Searching for videos…"), 16, Main.MUTED, false);
         msg.setGravity(Gravity.CENTER);
         msg.setPadding(px(24), 0, px(24), 0);
         box.addView(msg, new FrameLayout.LayoutParams(-1, -1));
@@ -332,7 +332,7 @@ class VideoPicker extends LinearLayout {
         for (int i = 0; i < roots.size(); i++) {
             File r = roots.get(i);
             int kind = kinds.get(i);
-            String label = kind == 1 ? I18n.t("Memoria de la pantalla") : kind == 3 ? r.getName() : I18n.t("Memoria USB") + " · " + r.getName();
+            String label = kind == 1 ? I18n.t("Screen storage") : kind == 3 ? r.getName() : I18n.t("USB drive") + " · " + r.getName();
             // carpeta elegida con el selector: ícono de USB solo si es de una USB o tarjeta (no de la memoria interna)
             Node rn = new Node(r, label, kind == 3 ? (Store.isRemovable(r) ? 2 : 0) : kind, top);
             top.kids.put(String.format(Locale.US, "%03d", i), rn);
@@ -397,8 +397,8 @@ class VideoPicker extends LinearLayout {
             if (sb.length() > 0) sb.insert(0, "  ›  ");
             sb.insert(0, k.label);
         }
-        crumb.setText(n.parent == null ? I18n.t("Almacenamientos") : sb.toString());
-        if (rows.isEmpty()) { msg.setText(I18n.t("No hay videos en esta carpeta")); msg.setVisibility(VISIBLE); }
+        crumb.setText(n.parent == null ? I18n.t("Storage") : sb.toString());
+        if (rows.isEmpty()) { msg.setText(I18n.t("No videos in this folder")); msg.setVisibility(VISIBLE); }
         else msg.setVisibility(GONE);
         // al subir, queda a la vista la carpeta de donde venía; al entrar, el video que suena
         int sel = 0;
@@ -458,7 +458,7 @@ class VideoPicker extends LinearLayout {
             thumbs.cancel(hd.thumb);
             hd.name.setText(n.label);
             hd.name.setTextColor(Main.TEXT);
-            hd.sub.setText(n.total == 0 ? I18n.t("Sin videos") : n.total + " " + I18n.t("videos"));
+            hd.sub.setText(n.total == 0 ? I18n.t("No videos") : n.total + " " + I18n.t("videos"));
             hd.arrow.setVisibility(VISIBLE);
         } else {
             File f = (File) o;
@@ -468,7 +468,7 @@ class VideoPicker extends LinearLayout {
             thumbs.request(f, hd.thumb);
             hd.name.setText(f.getName());
             hd.name.setTextColor(now ? Main.RED : Main.TEXT);
-            hd.sub.setText(now ? I18n.t("Reproduciendo") : size(f.length()));
+            hd.sub.setText(now ? I18n.t("Playing") : size(f.length()));
             hd.sub.setTextColor(Main.MUTED);
             hd.arrow.setVisibility(GONE);
             verdict(f, hd.thumb, hd.sub, now);
@@ -487,7 +487,7 @@ class VideoPicker extends LinearLayout {
         // 2.35 r7: ya se probó y no abrió en esta pantalla (lo marca la tarjeta del video)
         if (!now && VideoCard.badMark(getContext(), f).exists()) {
             VideoLog.Info c = VideoLog.cached(f);
-            sub.setText(I18n.t("No se puede reproducir aquí") + (c != null && c.shortText().length() > 0 ? " · " + c.shortText() : ""));
+            sub.setText(I18n.t("Can't play here") + (c != null && c.shortText().length() > 0 ? " · " + c.shortText() : ""));
             sub.setTextColor(Main.RED);
             if (c != null) return;
         }
@@ -507,11 +507,11 @@ class VideoPicker extends LinearLayout {
         if (in == null || now) return;
         // marcado como «no se puede reproducir aquí»: se le suma el formato en cuanto se sabe
         if (sub.getCurrentTextColor() == Main.RED && in.shortText().length() > 0 && (in.ok == null || in.ok)) {
-            sub.setText(I18n.t("No se puede reproducir aquí") + " · " + in.shortText());
+            sub.setText(I18n.t("Can't play here") + " · " + in.shortText());
             return;
         }
         if (in.ok == null || in.ok) return;
-        sub.setText(I18n.t("No compatible con esta pantalla") + " · " + in.shortText());
+        sub.setText(I18n.t("Not compatible with this screen") + " · " + in.shortText());
         sub.setTextColor(Main.RED);
     }
 
@@ -711,7 +711,7 @@ class VideoPicker extends LinearLayout {
                     o = new FileOutputStream(txt);
                     try { o.write(String.valueOf(dd).getBytes("UTF-8")); } finally { o.close(); }
                     new File(dir, k + ".n").delete();
-                    VideoLog.log(I18n.t("Miniatura tomada del video") + " · " + f.getName());
+                    VideoLog.log(I18n.t("Thumbnail taken from the video") + " · " + f.getName());
                 } catch (Throwable ignored) { }
             }}, "StradaThumbSave").start();
         }
@@ -798,7 +798,7 @@ class VideoPicker extends LinearLayout {
                                 if (b == null) b = (Bitmap) r[1];
                                 // con un video sonando, el decodificador puede estar ocupado: se reintenta más tarde
                                 busyFail = frame && b == null && (playing || VideoCard.playerBusy);
-                                if (frame && b == null && !busyFail) VideoLog.log(I18n.t("Sin miniatura") + " · " + f.getName());
+                                if (frame && b == null && !busyFail) VideoLog.log(I18n.t("No thumbnail") + " · " + f.getName());
                             }
                         } finally { VideoCard.extracting.decrementAndGet(); }
                         dir.mkdirs();

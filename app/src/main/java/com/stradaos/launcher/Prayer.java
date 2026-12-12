@@ -15,9 +15,9 @@ public class Prayer {
 
     /** Nombres tal como se muestran (el I18n los traduce). */
     static final String[] NAMES = {"Fajr", "Shuruq", "Dhuhr", "Asr", "Maghrib", "Isha"};
-    static final String[] LABELS = {"Fajr", "Amanecer", "Dhuhr", "Asr", "Maghrib", "Isha"};
+    static final String[] LABELS = {"Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"};
 
-    static final String[] METHODS = {"Kuwait", "Umm al-Qura", "Liga Islámica Mundial", "ISNA (América)", "Karachi", "Egipto"};
+    static final String[] METHODS = {"Kuwait", "Umm al-Qura", "Muslim World League", "ISNA (North America)", "Karachi", "Egypt"};
     // {fajrAngle, ishaAngle, ishaMinutesAfterMaghrib (0 = por ángulo)}
     private static final double[][] PARAMS = {
             {18.0, 17.5, 0},
@@ -30,15 +30,21 @@ public class Prayer {
 
     /** Minutos desde la medianoche local, en el orden NAMES. NaN si ese día no ocurre. */
     public static double[] times(double lat, double lon, int method, boolean hanafi, Date when) {
+        return times(lat, lon, method, hanafi, when, TimeZone.getDefault().getOffset(when.getTime()) / 60000);
+    }
+
+    /** Igual, con la zona horaria indicada en minutos (por ejemplo 180 para Kuwait). */
+    public static double[] times(double lat, double lon, int method, boolean hanafi, Date when, int tzMinutes) {
         double[] out = new double[6];
         int m = Math.max(0, Math.min(PARAMS.length - 1, method));
         double fajrA = PARAMS[m][0], ishaA = PARAMS[m][1];
         double ishaMin = PARAMS[m][2];
 
-        Calendar cal = Calendar.getInstance();
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         cal.setTime(when);
+        cal.add(Calendar.MINUTE, tzMinutes);
         int doy = cal.get(Calendar.DAY_OF_YEAR);
-        int offset = TimeZone.getDefault().getOffset(when.getTime()) / 60000;
+        int offset = tzMinutes;
 
         double[] sd = declinationAndEqTime(doy);
         double decl = sd[0], eq = sd[1];
@@ -54,7 +60,7 @@ public class Prayer {
         // Asr: cuando la sombra mide «factor» veces el objeto más la sombra del mediodía
         double factor = hanafi ? 2.0 : 1.0;
         double alt = Math.toDegrees(Math.atan(1.0 / (factor + Math.tan(Math.toRadians(Math.abs(lat - decl))))));
-        out[ASR] = noonUtc + hourAngle(decl, lat, 90.0 - alt) * 4.0 + offset;
+        out[ASR] = noonUtc + hourAngle(decl, lat, -alt) * 4.0 + offset;
 
         for (int i = 0; i < out.length; i++) out[i] = norm1440(out[i]);
         return out;
@@ -99,9 +105,15 @@ public class Prayer {
 
     /** Índice de la próxima oración (Fajr..Isha) a partir de ahora, o -1. */
     static int next(double[] t, Date now) {
-        Calendar c = Calendar.getInstance();
+        return next(t, now, TimeZone.getDefault().getOffset(now.getTime()) / 60000);
+    }
+
+    /** Igual, contando la hora actual en la zona horaria indicada (minutos). */
+    static int next(double[] t, Date now, int tzMinutes) {
+        Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         c.setTime(now);
-        double cur = c.get(Calendar.HOUR_OF_DAY) * 60.0 + c.get(Calendar.MINUTE) + c.get(Calendar.SECOND) / 60.0;
+        double cur = c.get(Calendar.HOUR_OF_DAY) * 60.0 + c.get(Calendar.MINUTE) + c.get(Calendar.SECOND) / 60.0 + tzMinutes;
+        cur = ((cur % 1440.0) + 1440.0) % 1440.0;
         for (int i = 0; i < t.length; i++) {
             if (i == SHURUQ) continue;               // la salida del sol no es una oración
             if (!Double.isNaN(t[i]) && t[i] > cur) return i;

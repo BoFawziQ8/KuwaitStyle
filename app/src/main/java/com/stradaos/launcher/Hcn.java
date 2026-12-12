@@ -29,8 +29,8 @@ class Hcn {
     static final String PLAYER = "com.hcn.AutoMediaPlayer";
 
     // ── para el diagnóstico ──
-    static String status = "no se probó";
-    static String lastInfo = "ninguna";
+    static String status = "not tested";
+    static String lastInfo = "none";
     static String sourcePkg = "";
     static String tagStatus = "—";
     static long lastAt;
@@ -67,7 +67,7 @@ class Hcn {
         try {
             c = Class.forName("android.sourceservice.SourceInfo");
         } catch (Throwable e) {
-            status = "no aplica (esta pantalla no es HCN)";
+            status = "not applicable (this screen isn't HCN)";
             return false;
         }
         present = true;
@@ -83,7 +83,7 @@ class Hcn {
         }
         try { getSourcePackage = c.getMethod("getSourcePackage"); } catch (Throwable ignored) { }
         running = true;
-        status = "conectado, se consulta cada 2 s (sin avisos)";
+        status = "connected, polled every 2 s (no events)";
         try {
             Class<?> l = Class.forName("android.sourceservice.SourceInfo$OnEventListener");
             setListener = c.getMethod("setOnEventListener", l);
@@ -108,7 +108,7 @@ class Hcn {
                 }
             });
             setListener.invoke(info, proxy);
-            status = "conectado, con avisos del servicio";
+            status = "connected, with service events";
         } catch (Throwable e) {
             setListener = null;
             status = "conectado, sin avisos (" + err(e) + "): se consulta cada 2 s";
@@ -253,7 +253,7 @@ class Hcn {
             PackageManager pm = ctx.getPackageManager();
             l = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
         } catch (Throwable e) {
-            l = I18n.t("Música");
+            l = I18n.t("Music");
         }
         labelPkg = pkg;
         labelText = l;
@@ -274,7 +274,7 @@ class Hcn {
         f.state = state;
         f.position = posS * 1000;
         f.duration = durS * 1000;
-        if (!h.running) status = "simulado (gancho de prueba)";
+        if (!h.running) status = "simulated (test hook)";
         sourcePkg = file == null || file.length() == 0 ? "" : PLAYER;
         h.process(f, true);
     }

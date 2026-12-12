@@ -331,7 +331,7 @@ final class Welcome extends View {
 
         private void create() {
             try { tts = new TextToSpeech(app, this); }
-            catch (Throwable e) { voiceNote = "No se encontró una voz en esta pantalla"; tts = null; }
+            catch (Throwable e) { voiceNote = "No voice was found on this screen"; tts = null; }
         }
 
         public void onInit(final int status) {
@@ -349,7 +349,7 @@ final class Welcome extends View {
                     h.postDelayed(new Runnable() { public void run() { if (!done) create(); } }, 4000);
                     return;
                 }
-                voiceNote = "No se encontró una voz en esta pantalla"; shutdown(); return;
+                voiceNote = "No voice was found on this screen"; shutdown(); return;
             }
             try {
                 Locale use = loc;
@@ -357,12 +357,12 @@ final class Welcome extends View {
                     use = new Locale(loc.getLanguage());
                     if (tts.isLanguageAvailable(use) < TextToSpeech.LANG_AVAILABLE) use = null;
                 }
-                if (use == null) { voiceNote = "No hay voz para este idioma en esta pantalla: solo se muestra el texto"; shutdown(); return; }
+                if (use == null) { voiceNote = "There's no voice for this language on this screen: only the text is shown"; shutdown(); return; }
                 tts.setLanguage(use);
                 ready = true;
                 voiceNote = null;
                 if (want && SystemClock.uptimeMillis() - wantAt < WAIT_MS) say();
-            } catch (Throwable e) { voiceNote = "No se encontró una voz en esta pantalla"; shutdown(); }
+            } catch (Throwable e) { voiceNote = "No voice was found on this screen"; shutdown(); }
         }
 
         void speak() {

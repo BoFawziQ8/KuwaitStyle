@@ -76,7 +76,7 @@ public class MapDownload {
             e.size = parseSize(m.group(3));
             out.add(e);
         }
-        if (out.isEmpty()) throw new Exception("índice vacío");
+        if (out.isEmpty()) throw new Exception("empty index");
         java.util.Collections.sort(out, new java.util.Comparator<Entry>() {
             public int compare(Entry a, Entry b) {
                 int c = java.text.Collator.getInstance(I18n.loc).compare(a.name, b.name);
@@ -96,14 +96,14 @@ public class MapDownload {
     }
 
     private static String continent(String slug) {
-        if ("africa".equals(slug)) return I18n.t("África");
+        if ("africa".equals(slug)) return I18n.t("Africa");
         if ("asia".equals(slug)) return "Asia";
-        if ("australia-oceania".equals(slug)) return I18n.t("Australia y Oceanía");
-        if ("central-america".equals(slug)) return I18n.t("Centroamérica y el Caribe");
-        if ("europe".equals(slug)) return I18n.t("Europa");
-        if ("north-america".equals(slug)) return I18n.t("Norteamérica");
-        if ("russia".equals(slug)) return I18n.t("Rusia");
-        if ("south-america".equals(slug)) return I18n.t("Sudamérica");
+        if ("australia-oceania".equals(slug)) return I18n.t("Australia & Oceania");
+        if ("central-america".equals(slug)) return I18n.t("Central America & Caribbean");
+        if ("europe".equals(slug)) return I18n.t("Europe");
+        if ("north-america".equals(slug)) return I18n.t("North America");
+        if ("russia".equals(slug)) return I18n.t("Russia");
+        if ("south-america".equals(slug)) return I18n.t("South America");
         return pretty(slug);
     }
 
@@ -141,12 +141,12 @@ public class MapDownload {
             countries = m;
         }
         // #34: regiones que el servidor trae juntas
-        if ("gcc-states".equals(slug)) return I18n.t("Países del Golfo") + " (" + cns("SA", "AE", "KW", "QA", "BH", "OM") + ")";
+        if ("gcc-states".equals(slug)) return I18n.t("Gulf countries") + " (" + cns("SA", "AE", "KW", "QA", "BH", "OM") + ")";
         if ("malaysia-singapore-brunei".equals(slug)) return cns("MY", "SG", "BN");
         if ("haiti-and-domrep".equals(slug)) return cns("HT", "DO");
         if ("guernsey-jersey".equals(slug)) return cns("GG", "JE");
-        if ("ireland-and-northern-ireland".equals(slug)) return cn("IE") + sep() + I18n.t("Irlanda del Norte");
-        if ("canary-islands".equals(slug)) return I18n.t("Islas Canarias");
+        if ("ireland-and-northern-ireland".equals(slug)) return cn("IE") + sep() + I18n.t("Northern Ireland");
+        if ("canary-islands".equals(slug)) return I18n.t("Canary Islands");
         String n = countries.get(slug);
         if (n != null && n.length() > 0) return n;
         // países partidos en varios archivos: «new-zealand-1» → Nueva Zelanda 1
@@ -230,14 +230,14 @@ public class MapDownload {
     /** Texto del estado para los ajustes. */
     static String status(Context c) {
         SharedPreferences p = c.getSharedPreferences("launcher", 0);
-        if (running) return I18n.t("Descargando") + " " + name + " · " + percent() + " % (" + mb(done) + " / " + mb(total) + ")"
+        if (running) return I18n.t("Downloading") + " " + name + " · " + percent() + " % (" + mb(done) + " / " + mb(total) + ")"
                 + (speed > 0 ? " · " + Math.round(speed / 1024.0) + " KB/s" : "");
         String path = p.getString("map_dl_path", "");
         if (path.length() == 0) return null;
         long t = p.getLong("map_dl_total", 0);
         File part = new File(p.getString("map_dl_dest", "") + ".part");
         long d = part.length();
-        return I18n.t("Descarga en pausa") + ": " + p.getString("map_dl_name", "") + (t > 0 ? " · " + (d * 100 / t) + " %" : "")
+        return I18n.t("Download paused") + ": " + p.getString("map_dl_name", "") + (t > 0 ? " · " + (d * 100 / t) + " %" : "")
                 + (error != null ? " · " + error : "");
     }
 
@@ -288,16 +288,16 @@ public class MapDownload {
                     } catch (java.io.IOException e) {
                         // se cortó la señal o el servidor: se espera y se continúa donde iba (hasta 8 intentos seguidos)
                         if (++fails > 8 || stop) throw e;
-                        error = I18n.t("sin conexión, reintentando…");
+                        error = I18n.t("no connection, retrying…");
                         for (int i = 0; i < fails * 5 && !stop; i++) Thread.sleep(1000);
                         error = null;
                     }
                 }
                 if (ok) {
-                    if (total > 0 && part.length() != total) throw new java.io.IOException(I18n.t("el archivo quedó incompleto"));
+                    if (total > 0 && part.length() != total) throw new java.io.IOException(I18n.t("the file is incomplete"));
                     File tmp = new File(dest.getAbsolutePath() + ".old");
                     if (dest.exists() && !dest.renameTo(tmp)) dest.delete();
-                    if (!part.renameTo(dest)) throw new java.io.IOException(I18n.t("no se pudo guardar el archivo"));
+                    if (!part.renameTo(dest)) throw new java.io.IOException(I18n.t("couldn't save the file"));
                     try {
                         OfflineMap.open(dest).close();   // que sea un mapa válido
                     } catch (java.io.IOException e) {
@@ -311,7 +311,7 @@ public class MapDownload {
                 }
             } catch (Throwable e) {
                 err = e instanceof java.io.IOException && e.getMessage() != null ? e.getMessage() : e.toString();
-                if (e instanceof java.net.UnknownHostException) err = I18n.t("sin internet");
+                if (e instanceof java.net.UnknownHostException) err = I18n.t("no internet");
             }
             if (discard) {
                 part.delete();
@@ -360,7 +360,7 @@ public class MapDownload {
             total = len >= 0 ? from + len : total;
             p.edit().putString("map_dl_etag", newTag).putLong("map_dl_total", total).apply();
             if (free(part.getParentFile()) >= 0 && free(part.getParentFile()) < total - from + 20L * 1024 * 1024)
-                throw new java.io.IOException(I18n.t("no hay espacio suficiente") + " (" + mb(total - from) + ")");
+                throw new java.io.IOException(I18n.t("not enough space") + " (" + mb(total - from) + ")");
             RandomAccessFile out = new RandomAccessFile(part, "rw");
             try {
                 out.setLength(from);
@@ -381,7 +381,7 @@ public class MapDownload {
                 out.close();
             }
             if (stop) return false;
-            if (total > 0 && done < total) throw new java.io.IOException(I18n.t("se cortó la descarga"));
+            if (total > 0 && done < total) throw new java.io.IOException(I18n.t("the download was interrupted"));
             return true;
         } finally {
             if (c != null) c.disconnect();

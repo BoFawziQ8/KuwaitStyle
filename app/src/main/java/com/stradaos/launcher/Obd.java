@@ -162,56 +162,56 @@ public class Obd {
         }
     }
 
-    static final Sensor COOLANT = new Sensor("coolant", "Refrigerante", "°C", 0x05, true, 0, 130).high(100, 106).hold(3);
-    static final Sensor VOLT = new Sensor("volt", "Batería", "V", -1, true, 10, 16).low(12.6f, 11.8f).high(15.2f, 15.8f).hold(15);
+    static final Sensor COOLANT = new Sensor("coolant", "Coolant", "°C", 0x05, true, 0, 130).high(100, 106).hold(3);
+    static final Sensor VOLT = new Sensor("volt", "Battery", "V", -1, true, 10, 16).low(12.6f, 11.8f).high(15.2f, 15.8f).hold(15);
     static final Sensor RPM = new Sensor("rpm", "RPM", "rpm", 0x0C, true, 0, 7000).high(5200, 6000).hold(2);
-    static final Sensor SPEED = new Sensor("speed", "Velocidad", "km/h", 0x0D, true, 0, 200);
-    static final Sensor LOAD = new Sensor("load", "Carga del motor", "%", 0x04, true, 0, 100).high(92, 101).hold(20);
-    static final Sensor THROTTLE = new Sensor("throttle", "Acelerador", "%", 0x11, true, 0, 100);
-    static final Sensor INTAKE = new Sensor("intake", "Aire de admisión", "°C", 0x0F, false, -20, 90).high(60, 75).hold(20);
-    static final Sensor FUEL = new Sensor("fuel", "Combustible", "%", 0x2F, false, 0, 100).low(15, 8).hold(30);
-    static final Sensor STFT = new Sensor("stft", "Mezcla corta", "%", 0x06, false, -30, 30).abs(15, 25).hold(30);
-    static final Sensor LTFT = new Sensor("ltft", "Mezcla larga", "%", 0x07, false, -30, 30).abs(10, 20).hold(60);
-    static final Sensor MAF = new Sensor("maf", "Flujo de aire", "g/s", 0x10, false, 0, 150);
+    static final Sensor SPEED = new Sensor("speed", "Speed", "km/h", 0x0D, true, 0, 200);
+    static final Sensor LOAD = new Sensor("load", "Engine load", "%", 0x04, true, 0, 100).high(92, 101).hold(20);
+    static final Sensor THROTTLE = new Sensor("throttle", "Throttle", "%", 0x11, true, 0, 100);
+    static final Sensor INTAKE = new Sensor("intake", "Intake air", "°C", 0x0F, false, -20, 90).high(60, 75).hold(20);
+    static final Sensor FUEL = new Sensor("fuel", "Fuel", "%", 0x2F, false, 0, 100).low(15, 8).hold(30);
+    static final Sensor STFT = new Sensor("stft", "Short fuel trim", "%", 0x06, false, -30, 30).abs(15, 25).hold(30);
+    static final Sensor LTFT = new Sensor("ltft", "Long fuel trim", "%", 0x07, false, -30, 30).abs(10, 20).hold(60);
+    static final Sensor MAF = new Sensor("maf", "Air flow", "g/s", 0x10, false, 0, 150);
     /** Presión absoluta del múltiple: la usan los motores sin MAF, como muchos Kia/Hyundai 2.4. */
-    static final Sensor MAP = new Sensor("map", "Presión del múltiple", "kPa", 0x0B, true, 0, 255);
+    static final Sensor MAP = new Sensor("map", "Manifold pressure", "kPa", 0x0B, true, 0, 255);
     /** Consumo que entrega el propio auto (PID 5E), si lo tiene. */
-    static final Sensor FUEL_RATE = new Sensor("fuel_rate", "Consumo del motor", "L/h", 0x5E, false, 0, 40);
-    static final Sensor OILT = new Sensor("oilt", "Aceite del motor", "°C", 0x5C, false, 0, 150).high(125, 135).hold(10);
-    static final Sensor AMBIENT = new Sensor("ambient", "Temperatura exterior", "°C", 0x46, false, -20, 50);
+    static final Sensor FUEL_RATE = new Sensor("fuel_rate", "Engine fuel rate", "L/h", 0x5E, false, 0, 40);
+    static final Sensor OILT = new Sensor("oilt", "Engine oil", "°C", 0x5C, false, 0, 150).high(125, 135).hold(10);
+    static final Sensor AMBIENT = new Sensor("ambient", "Outside temperature", "°C", 0x46, false, -20, 50);
     // Los demás datos estándar que entrega el Sorento 2010 (y muchos otros autos). No son tan urgentes como los de
     // arriba, así que se leen cada 4 vueltas: sirven para «Todos los datos», el panel y los gráficos.
-    static final Sensor TIMING = new Sensor("timing", "Avance del encendido", "°", 0x0E, false, -20, 60).dec();
-    static final Sensor O2_1 = new Sensor("o2_1", "Sonda O2 banco 1", "V", 0x14, false, 0, 1.2f);
-    static final Sensor O2_2 = new Sensor("o2_2", "Sonda O2 banco 1 sensor 2", "V", 0x15, false, 0, 1.2f);
-    static final Sensor RUN_TIME = new Sensor("run_time", "Tiempo de marcha", "s", 0x1F, false, 0, 86400);
-    static final Sensor MIL_DIST = new Sensor("mil_dist", "Distancia con la luz del motor", "km", 0x21, false, 0, 100000);
-    static final Sensor EGR = new Sensor("egr", "EGR comandada", "%", 0x2E, false, 0, 100);
-    static final Sensor WARMUPS = new Sensor("warmups", "Arranques desde borrar códigos", "", 0x30, false, 0, 255);
-    static final Sensor CLEAR_DIST = new Sensor("clear_dist", "Distancia desde borrar códigos", "km", 0x31, false, 0, 100000);
-    static final Sensor BARO = new Sensor("baro", "Presión barométrica", "kPa", 0x33, false, 0, 120);
-    static final Sensor CAT1 = new Sensor("cat1", "Catalizador banco 1", "°C", 0x3C, false, -40, 1000);
-    static final Sensor CAT2 = new Sensor("cat2", "Catalizador banco 1 sensor 2", "°C", 0x3E, false, -40, 1000);
-    static final Sensor ABS_LOAD = new Sensor("abs_load", "Carga absoluta", "%", 0x43, false, 0, 100);
-    static final Sensor LAMBDA = new Sensor("lambda", "Mezcla comandada", "λ", 0x44, false, 0.5f, 1.5f).dec();
-    static final Sensor THROTTLE_REL = new Sensor("throttle_rel", "Acelerador relativo", "%", 0x45, false, 0, 100);
-    static final Sensor THROTTLE_B = new Sensor("throttle_b", "Acelerador B", "%", 0x47, false, 0, 100);
+    static final Sensor TIMING = new Sensor("timing", "Ignition timing", "°", 0x0E, false, -20, 60).dec();
+    static final Sensor O2_1 = new Sensor("o2_1", "O2 sensor bank 1", "V", 0x14, false, 0, 1.2f);
+    static final Sensor O2_2 = new Sensor("o2_2", "O2 sensor bank 1 sensor 2", "V", 0x15, false, 0, 1.2f);
+    static final Sensor RUN_TIME = new Sensor("run_time", "Run time", "s", 0x1F, false, 0, 86400);
+    static final Sensor MIL_DIST = new Sensor("mil_dist", "Distance with check engine light", "km", 0x21, false, 0, 100000);
+    static final Sensor EGR = new Sensor("egr", "Commanded EGR", "%", 0x2E, false, 0, 100);
+    static final Sensor WARMUPS = new Sensor("warmups", "Warm-ups since codes cleared", "", 0x30, false, 0, 255);
+    static final Sensor CLEAR_DIST = new Sensor("clear_dist", "Distance since codes cleared", "km", 0x31, false, 0, 100000);
+    static final Sensor BARO = new Sensor("baro", "Barometric pressure", "kPa", 0x33, false, 0, 120);
+    static final Sensor CAT1 = new Sensor("cat1", "Catalyst bank 1", "°C", 0x3C, false, -40, 1000);
+    static final Sensor CAT2 = new Sensor("cat2", "Catalyst bank 1 sensor 2", "°C", 0x3E, false, -40, 1000);
+    static final Sensor ABS_LOAD = new Sensor("abs_load", "Absolute load", "%", 0x43, false, 0, 100);
+    static final Sensor LAMBDA = new Sensor("lambda", "Commanded equivalence ratio", "λ", 0x44, false, 0.5f, 1.5f).dec();
+    static final Sensor THROTTLE_REL = new Sensor("throttle_rel", "Relative throttle", "%", 0x45, false, 0, 100);
+    static final Sensor THROTTLE_B = new Sensor("throttle_b", "Throttle B", "%", 0x47, false, 0, 100);
     static final Sensor PEDAL_D = new Sensor("pedal_d", "Pedal D", "%", 0x49, false, 0, 100);
     static final Sensor PEDAL_E = new Sensor("pedal_e", "Pedal E", "%", 0x4A, false, 0, 100);
-    static final Sensor THROTTLE_CMD = new Sensor("throttle_cmd", "Acelerador comandado", "%", 0x4C, false, 0, 100);
-    static final Sensor MIL_TIME = new Sensor("mil_time", "Tiempo con la luz del motor", "min", 0x4D, false, 0, 100000);
-    static final Sensor CLEAR_TIME = new Sensor("clear_time", "Tiempo desde borrar códigos", "min", 0x4E, false, 0, 100000);
-    static final Sensor O2_TRIM_1 = new Sensor("o2_trim_1", "Mezcla O2 banco 1", "%", 0x55, false, -100, 100).dec();
-    static final Sensor O2_TRIM_2 = new Sensor("o2_trim_2", "Mezcla O2 banco 1 sensor 2", "%", 0x56, false, -100, 100).dec();
+    static final Sensor THROTTLE_CMD = new Sensor("throttle_cmd", "Commanded throttle", "%", 0x4C, false, 0, 100);
+    static final Sensor MIL_TIME = new Sensor("mil_time", "Time with check engine light", "min", 0x4D, false, 0, 100000);
+    static final Sensor CLEAR_TIME = new Sensor("clear_time", "Time since codes cleared", "min", 0x4E, false, 0, 100000);
+    static final Sensor O2_TRIM_1 = new Sensor("o2_trim_1", "O2 trim bank 1", "%", 0x55, false, -100, 100).dec();
+    static final Sensor O2_TRIM_2 = new Sensor("o2_trim_2", "O2 trim bank 1 sensor 2", "%", 0x56, false, -100, 100).dec();
     /** Calculado con el MAF, el PID 5E o el MAP y la velocidad (bencina, mezcla 14,7:1): no lo entrega el auto. */
-    static final Sensor CONSUMPTION = new Sensor("consumption", "Consumo", "L/100 km", -2, true, 0, 30);
+    static final Sensor CONSUMPTION = new Sensor("consumption", "Fuel consumption", "L/100 km", -2, true, 0, 30);
     /** Calculado en litros por hora; también se usa para el combustible del viaje. */
-    static final Sensor FUEL_H = new Sensor("fuel_h", "Consumo por hora", "L/h", -3, true, 0, 40);
+    static final Sensor FUEL_H = new Sensor("fuel_h", "Fuel rate", "L/h", -3, true, 0, 40);
     /**
      * Odómetro del auto (PID A6, #52). Pocos autos lo entregan (sobre todo desde 2019); si lo hace, StradaOS usa ese
      * kilometraje exacto para los mantenimientos. Cambia despacio: se lee cada ~15 s.
      */
-    static final Sensor ODO = new Sensor("odo", "Odómetro", "km", 0xA6, false, 0, 2000000);
+    static final Sensor ODO = new Sensor("odo", "Odometer", "km", 0xA6, false, 0, 2000000);
     static final Sensor[] ALL = {COOLANT, VOLT, RPM, SPEED, LOAD, THROTTLE, INTAKE, FUEL, STFT, LTFT, MAF, MAP, CONSUMPTION, FUEL_H, OILT, AMBIENT, FUEL_RATE,
         TIMING, O2_1, O2_2, RUN_TIME, MIL_DIST, EGR, WARMUPS, CLEAR_DIST, BARO, CAT1, CAT2, ABS_LOAD, LAMBDA, THROTTLE_REL, THROTTLE_B, PEDAL_D, PEDAL_E,
         THROTTLE_CMD, MIL_TIME, CLEAR_TIME, O2_TRIM_1, O2_TRIM_2, ODO};
@@ -376,9 +376,9 @@ public class Obd {
             }});
             reportPath = saveReport(report);
             log("escaneo terminado" + (reportPath != null ? ": " + reportPath : ""));
-            say("scan", OK, I18n.t("Escaneo terminado."));
+            say("scan", OK, I18n.t("Scan finished."));
         } catch (Throwable t) {
-            report = I18n.t("El escaneo se cortó") + ": " + t.getMessage();
+            report = I18n.t("The scan was interrupted") + ": " + t.getMessage();
             reportPath = null;
             log("escaneo cortado: " + t);
         } finally {
@@ -411,7 +411,7 @@ public class Obd {
         boolean wasLive = false;
         while (running) {
             status = CONNECTING;
-            statusMsg = "Conectando con el escáner…";
+            statusMsg = "Connecting to the scanner…";
             changed();
             elm = new Elm();
             elm.protocol(prefs(app).getString("obd_protocol", "auto"));
@@ -431,9 +431,9 @@ public class Obd {
                     log("lectura de a un dato: este escáner no entiende varios datos por consulta");
                 }
                 status = LIVE;
-                statusMsg = "Conectado";
+                statusMsg = "Connected";
                 fails = 0;
-                if (!wasLive) say("obd", OK, I18n.t("Escáner conectado. Vigilando el motor."));
+                if (!wasLive) say("obd", OK, I18n.t("Scanner connected. Watching the engine."));
                 wasLive = true;
                 changed();
                 try { vin = elm.vin(); } catch (Throwable ignored) { }
@@ -445,7 +445,7 @@ public class Obd {
                 status = wasLive ? ERROR : fails > 1 ? ERROR : CONNECTING;
                 statusMsg = t.getMessage() != null ? t.getMessage() : t.toString();
                 if (wasLive) {
-                    say("lost", WARN, I18n.t("Se perdió la conexión con el escáner."));
+                    say("lost", WARN, I18n.t("Lost connection to the scanner."));
                     wasLive = false;
                 }
                 changed();
@@ -486,18 +486,18 @@ public class Obd {
             trackDistance();
             round++;
             if (got <= 1) {                       // solo responde el voltaje: contacto apagado
-                if (++empty == 3) { status = WAITING; statusMsg = "Esperando al auto (¿contacto apagado?)"; changed(); }
+                if (++empty == 3) { status = WAITING; statusMsg = "Waiting for the car (ignition off?)"; changed(); }
                 sleep(2000);
                 continue;
             }
-            if (empty >= 3) { status = LIVE; statusMsg = "Conectado"; }
+            if (empty >= 3) { status = LIVE; statusMsg = "Connected"; }
             empty = 0;
             evaluate();
             if (clearRequested) {
                 clearRequested = false;
                 boolean ok = elm.clear();
                 log(ok ? "códigos borrados" : "no se pudieron borrar los códigos");
-                say("clear", OK, I18n.t(ok ? "Códigos borrados." : "El auto no aceptó borrar los códigos."));
+                say("clear", OK, I18n.t(ok ? "Codes cleared." : "The car didn't accept clearing the codes."));
                 lastDtcCheck = 0;
             }
             if (System.currentTimeMillis() - lastDtcCheck > 30000) checkDtcs();
@@ -744,7 +744,7 @@ public class Obd {
             // desde 99 °C: el Sorento sano, detenido, sube de 90 a 96 °C a ~5 °C/min hasta que entra el ventilador
             if (perMin >= 4 && COOLANT.value >= 99 && COOLANT.level == OK && prefs(app).getBoolean("obd_alert_coolant_rise", true))
                 raise("coolant_rise", WARN, "El refrigerante sube rápido: " + I18n.integer(Math.round(COOLANT.value)) + " °C",
-                    "Baja la exigencia: usa una marcha más baja, apaga el aire acondicionado y vigila que el electroventilador encienda.");
+                    "Ease off: use a lower gear, turn off the A/C and check that the radiator fan turns on.");
         }
     }
 
@@ -765,19 +765,19 @@ public class Obd {
     /** Qué hacer, en español (se traduce al mostrarlo). */
     private static String advice(Sensor s, int lvl) {
         if (s == COOLANT) return lvl == CRIT
-            ? "Detente en un lugar seguro y apaga el motor. No abras la tapa del radiador en caliente. Espera que enfríe y revisa el nivel de refrigerante, el electroventilador y la correa."
-            : "Baja la exigencia: usa una marcha más baja, apaga el aire acondicionado y, si sigue subiendo, pon la calefacción al máximo y busca dónde parar.";
+            ? "Stop somewhere safe and turn off the engine. Don't open the radiator cap while hot. Let it cool, then check the coolant level, the radiator fan and the belt."
+            : "Ease off: use a lower gear, turn off the A/C and, if it keeps rising, set the heater to maximum and find a place to stop.";
         if (s == VOLT) return s.value > 14.9f
-            ? "El alternador está cargando de más y puede dañar la batería. Revísalo pronto."
-            : "El alternador no está cargando bien: apaga lo que no necesites (aire, luces extra) y ve a un taller antes de que se descargue la batería. Revisa la correa.";
-        if (s == RPM) return "Baja la velocidad o usa una marcha más alta. En bajadas, frena con motor sin pasar la zona roja.";
-        if (s == LOAD) return "El motor va al máximo hace rato. En cuestas largas usa una marcha más baja y deja descansar el motor y la caja.";
-        if (s == INTAKE) return "El aire que entra al motor está muy caliente: pierde potencia. Si estás detenido, avanza para que circule aire.";
-        if (s == FUEL) return "Carga combustible en la próxima estación. En la montaña puede no haber más adelante.";
+            ? "The alternator is overcharging and may damage the battery. Have it checked soon."
+            : "The alternator isn't charging properly: turn off what you don't need (A/C, extra lights) and get to a garage before the battery runs flat. Check the belt.";
+        if (s == RPM) return "Slow down or use a higher gear. On descents, engine-brake without entering the red zone.";
+        if (s == LOAD) return "The engine has been at full load for a while. On long climbs use a lower gear and let the engine and transmission rest.";
+        if (s == INTAKE) return "The air entering the engine is very hot, so it loses power. If you're stopped, move so air can flow.";
+        if (s == FUEL) return "Refuel at the next station. In the mountains there may be none further on.";
         if (s == STFT || s == LTFT) return s.value > 0
-            ? "El motor recibe menos combustible del que necesita: puede ser una fuga de vacío, el filtro de combustible o el sensor MAF. Puede perder fuerza en subidas."
-            : "El motor recibe más combustible del necesario: revisa el filtro de aire, el sensor MAF o un inyector que gotee.";
-        if (s == OILT) return "Baja la exigencia y revisa el nivel de aceite cuando puedas parar.";
+            ? "The engine is getting less fuel than it needs: it could be a vacuum leak, the fuel filter or the MAF sensor. It may lose power on climbs."
+            : "The engine is getting more fuel than it needs: check the air filter, the MAF sensor or a leaking injector.";
+        if (s == OILT) return "Ease off and check the oil level when you can stop.";
         return "";
     }
 
@@ -827,7 +827,7 @@ public class Obd {
             a.level = lvl;
             a.at = System.currentTimeMillis();
         }
-        say(a.key, lvl, a.title() + ". " + firstSentence(e.es != null ? e.es : I18n.t("revisa el detalle en la pantalla")));
+        say(a.key, lvl, a.title() + ". " + firstSentence(e.es != null ? e.es : I18n.t("check the details on the screen")));
         log((isPending ? "pendiente " : "código ") + code);
         if (!isPending) requestFreeze();      // la «foto» del motor de cuando se guardó el código
         DtcInfo.autoExplain(app, code);
@@ -891,7 +891,7 @@ public class Obd {
             if (b.length() > 0) b.append(" · ");
             b.append(s.text()).append(' ').append(s.unit);
         }
-        if (!dtcs.isEmpty()) b.append(" · ").append(dtcs.size()).append(' ').append(I18n.t(dtcs.size() == 1 ? "código" : "códigos"));
+        if (!dtcs.isEmpty()) b.append(" · ").append(dtcs.size()).append(' ').append(I18n.t(dtcs.size() == 1 ? "code" : "codes"));
         return b.toString();
     }
 }

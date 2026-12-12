@@ -166,7 +166,7 @@ final class VideoLog {
 
     /** Los decodificadores de video de la pantalla, con lo que declaran (H.264: nivel máximo por perfil). */
     static String decoders() {
-        if (!ensureDecoders()) return "(" + I18n.t("se leen con el video detenido") + ")\n";
+        if (!ensureDecoders()) return "(" + I18n.t("read with the video stopped") + ")\n";
         java.util.List<Dec> decs = VideoLog.decs;
         StringBuilder b = new StringBuilder();
         for (Dec d : decs) {
@@ -334,8 +334,8 @@ final class VideoLog {
         }
         in.ok = fits;
         if (maxLevel > 0) in.limit = in.codec + " " + levelName(maxLevel);
-        if (!any) in.why = I18n.t("la pantalla no tiene decodificador") + " " + in.codec;
-        else if (!fits) in.why = I18n.t("pide más de lo que decodifica la pantalla") + (in.limit.length() > 0 ? " (" + in.limit + ")" : "");
+        if (!any) in.why = I18n.t("the screen has no decoder for") + " " + in.codec;
+        else if (!fits) in.why = I18n.t("asks for more than the screen can decode") + (in.limit.length() > 0 ? " (" + in.limit + ")" : "");
     }
 
     /** Lo ya leído de cada archivo (ruta|tamaño|fecha), para el selector y para no volver a leerlo. */

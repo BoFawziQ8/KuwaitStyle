@@ -46,7 +46,7 @@ final class LinkView extends FrameLayout implements TextureView.SurfaceTextureLi
         box = new FrameLayout(c);
         box.setBackgroundColor(0xFF000000);
         waitTv = new TextView(c);
-        waitTv.setText(I18n.t("Conectando…"));
+        waitTv.setText(I18n.t("Connecting…"));
         waitTv.setTextColor(0xFFC5C8CE);
         waitTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 14 * k);
         waitTv.setGravity(Gravity.CENTER);
@@ -256,9 +256,9 @@ final class LinkView extends FrameLayout implements TextureView.SurfaceTextureLi
     }
 
     static String touchHint(LinkServer srv) {
-        if (!srv.touchCapable) return I18n.t("Actualiza StradaOS Link para tocar el celular desde aquí");
-        if (srv.control == Link.CTRL_NO) return I18n.t("Tu celular necesita Android 7 o más nuevo para tocarlo desde aquí");
-        return I18n.t("Para tocar el celular desde aquí, activa el control táctil en StradaOS Link");
+        if (!srv.touchCapable) return I18n.t("Update StradaOS Link to control your phone from here");
+        if (srv.control == Link.CTRL_NO) return I18n.t("Your phone needs Android 7 or newer to be controlled from here");
+        return I18n.t("To control your phone from here, turn on touch control in StradaOS Link");
     }
 
     void showHint(String text) {

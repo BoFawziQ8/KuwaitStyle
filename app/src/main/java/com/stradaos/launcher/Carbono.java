@@ -52,8 +52,8 @@ final class Carbono {
     static final int SILVER_DEEP = 0xFF6E747C, SILVER = 0xFFB9BEC6, SILVER_LIGHT = 0xFFF2F3F5;
 
     static final String[] CAR_COLORS = {"silver", "white", "black", "platinum", "graphite", "red", "blue", "beige"};
-    static final String[] CAR_NAMES = {"Gris magnético", "Blanco perla", "Negro profundo", "Gris platino", "Grafito",
-        "Rojo carrera", "Azul ártico", "Beige moderno"};
+    static final String[] CAR_NAMES = {"Magnetic gray", "Pearl white", "Deep black", "Platinum gray", "Graphite",
+        "Racing red", "Arctic blue", "Modern beige"};
     static String car(String pref) {
         for (String c : CAR_COLORS) if (c.equals(pref)) return c;
         return "silver";

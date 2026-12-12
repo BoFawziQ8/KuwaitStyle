@@ -34,7 +34,7 @@ final class Tw {
     static boolean present;
     static int asked, got;
     static long lastAt;
-    static String last = "ninguno", xt = "sin conectar";
+    static String last = "none", xt = "not connected";
 
     private static IBinder xtBinder;
     private static boolean binding;
@@ -71,18 +71,18 @@ final class Tw {
             Intent i = new Intent("com.tw.service.xt.CommandService.Bind");
             i.setClassName(XT_PKG, XT_CLS);
             if (!c.getApplicationContext().bindService(i, conn, Context.BIND_AUTO_CREATE)) {
-                xt = "no disponible";
+                xt = "not available";
                 binding = false;
             }
         } catch (Throwable e) {
-            xt = "sin permiso";
+            xt = "no permission";
             binding = false;
         }
     }
 
     private static final ServiceConnection conn = new ServiceConnection() {
-        public void onServiceConnected(ComponentName n, IBinder s) { xtBinder = s; binding = false; xt = "conectado"; }
-        public void onServiceDisconnected(ComponentName n) { xtBinder = null; binding = false; xt = "desconectado"; }
+        public void onServiceConnected(ComponentName n, IBinder s) { xtBinder = s; binding = false; xt = "connected"; }
+        public void onServiceDisconnected(ComponentName n) { xtBinder = null; binding = false; xt = "disconnected"; }
     };
 
     /** which: 1 siguiente, -1 anterior, 0 play/pausa. false = no se pudo (se usan las teclas multimedia). */
@@ -95,7 +95,7 @@ final class Tw {
             d.writeInterfaceToken(XT_IFACE);
             b.transact(which > 0 ? 25 : which < 0 ? 24 : 23, d, r, 0);
             r.readException();
-            BtBridge.log("TW: botón " + (which > 0 ? "siguiente" : which < 0 ? "anterior" : "play/pausa") + " por el servicio del equipo");
+            BtBridge.log("TW: botón " + (which > 0 ? "next" : which < 0 ? "previous" : "play/pause") + " por el servicio del equipo");
             return true;
         } catch (Throwable e) {
             xt = "error " + e.getClass().getSimpleName();
@@ -107,7 +107,7 @@ final class Tw {
     }
 
     static String report() {
-        if (!present) return "Pantalla TW (com.tw.bt): no aplica";
+        if (!present) return "TW screen (com.tw.bt): not applicable";
         return "Pantalla TW (com.tw.bt): pedidos " + asked + " · avisos " + got
             + (lastAt > 0 ? ", el último hace " + ((SystemClock.elapsedRealtime() - lastAt) / 1000) + " s: " + last : "")
             + "\n  botones por el servicio del equipo: " + xt;

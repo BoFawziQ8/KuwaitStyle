@@ -29,6 +29,6 @@ final class Projection {
     static void clear() { any.clear(); media.clear(); }
 
     static String describe(Set<String> s) {
-        synchronized (s) { return s.isEmpty() ? "ninguna" : s.toString(); }
+        synchronized (s) { return s.isEmpty() ? "none" : s.toString(); }
     }
 }

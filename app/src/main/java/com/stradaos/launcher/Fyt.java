@@ -91,7 +91,7 @@ final class Fyt implements ServiceConnection {
     volatile int tempDeci = Integer.MIN_VALUE;
     /** Tipo de caja CAN (0 = sin caja, -1 = no se sabe). */
     volatile int canType = -1;
-    volatile String state = "sin conectar";
+    volatile String state = "not connected";
 
     Fyt(Context c, Listener l) {
         ctx = c.getApplicationContext();
@@ -103,7 +103,7 @@ final class Fyt implements ServiceConnection {
 
     private final IBinder.DeathRecipient death = new IBinder.DeathRecipient() {
         public void binderDied() {
-            state = "com.syu.ms se reinició";
+            state = "com.syu.ms restarted";
             main.postDelayed(new Runnable() { public void run() { if (!closed) { stop(); start(); } } }, 3000);
         }
     };
@@ -125,7 +125,7 @@ final class Fyt implements ServiceConnection {
             } catch (Throwable ignored) { }
         }
         bound = ok;
-        state = ok ? "conectando" : "no se encontró com.syu.ms";
+        state = ok ? "connecting" : "com.syu.ms not found";
     }
 
     void stop() {
@@ -140,7 +140,7 @@ final class Fyt implements ServiceConnection {
             try { ctx.unbindService(this); } catch (Throwable ignored) { }
             bound = false;
         }
-        state = "sin conectar";
+        state = "not connected";
     }
 
     public void onServiceConnected(ComponentName name, IBinder service) {
@@ -150,13 +150,13 @@ final class Fyt implements ServiceConnection {
         synchronized (this) { modMain = mm; modCan = mc; }
         if (mm != null) { register(mm, cbMain, C_VOLT); register(mm, cbMain, C_TEMP); }
         if (mc != null) register(mc, cbCan, C_CANTYPE);
-        state = mm != null ? "conectado" : "com.syu.ms no respondió";
+        state = mm != null ? "connected" : "com.syu.ms didn't respond";
         post();
     }
 
     public void onServiceDisconnected(ComponentName name) {
         synchronized (this) { toolkit = modMain = modCan = null; }
-        state = "desconectado";
+        state = "disconnected";
         post();
     }
 

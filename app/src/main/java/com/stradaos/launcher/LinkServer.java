@@ -259,8 +259,8 @@ final class LinkServer {
                 System.arraycopy(a.data, pos[0] + 2, sig, 0, sl);
                 int at = pos[0] + 2 + sl;                     // 2.45: capacidades del celular (Link 1.1+)
                 int caps = a.data.length >= at + 4 ? Link.u32(a.data, at) : 0;
-                if (ver != Link.VERSION) { Link.write(out, Link.REJECT, new byte[]{Link.R_VERSION}); fail("Versión de StradaOS Link distinta: actualiza las dos apps"); return; }
-                if (!Link.verify(nonce, dev, sig, allowTest)) { Link.write(out, Link.REJECT, new byte[]{Link.R_SIGNATURE}); fail("Esa app no es StradaOS Link oficial"); return; }
+                if (ver != Link.VERSION) { Link.write(out, Link.REJECT, new byte[]{Link.R_VERSION}); fail("Different StradaOS Link version: update both apps"); return; }
+                if (!Link.verify(nonce, dev, sig, allowTest)) { Link.write(out, Link.REJECT, new byte[]{Link.R_SIGNATURE}); fail("That app is not the official StradaOS Link"); return; }
                 Link.write(out, Link.WELCOME, null);
                 device = dev.length() > 0 ? dev : "Android";
                 error = null;

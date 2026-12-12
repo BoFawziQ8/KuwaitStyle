@@ -44,7 +44,7 @@ final class FytBt implements ServiceConnection {
 
     // diagnóstico
     static boolean present;
-    static volatile String state = "sin conectar";
+    static volatile String state = "not connected";
     static volatile int got;
     static volatile long lastAt;
 
@@ -142,7 +142,7 @@ final class FytBt implements ServiceConnection {
 
     private final IBinder.DeathRecipient death = new IBinder.DeathRecipient() {
         public void binderDied() {
-            state = "com.syu.ms se reinició";
+            state = "com.syu.ms restarted";
             ui.postDelayed(new Runnable() { public void run() { if (!closed) { unbind(); bind(); } } }, 3000);
         }
     };
@@ -163,7 +163,7 @@ final class FytBt implements ServiceConnection {
             } catch (Throwable ignored) { }
         }
         bound = ok;
-        state = ok ? "conectando" : "no se encontró com.syu.ms";
+        state = ok ? "connecting" : "com.syu.ms not found";
     }
 
     private void unbind() {
@@ -178,7 +178,7 @@ final class FytBt implements ServiceConnection {
         closed = true;
         ui.removeCallbacksAndMessages(null);
         unbind();
-        state = "sin conectar";
+        state = "not connected";
     }
 
     public void onServiceConnected(ComponentName name, IBinder service) {
@@ -186,12 +186,12 @@ final class FytBt implements ServiceConnection {
         IBinder m = module(service);
         synchronized (this) { tk = service; mod = m; }
         if (m != null) for (int c : CODES) send(m, 3, c, true);
-        state = m != null ? "conectado" : "com.syu.ms no respondió";
+        state = m != null ? "connected" : "com.syu.ms didn't respond";
     }
 
     public void onServiceDisconnected(ComponentName name) {
         synchronized (this) { tk = mod = null; }
-        state = "desconectado";
+        state = "disconnected";
     }
 
     private static IBinder module(IBinder t) {

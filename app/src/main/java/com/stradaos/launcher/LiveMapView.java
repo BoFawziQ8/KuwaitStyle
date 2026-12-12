@@ -53,7 +53,7 @@ public class LiveMapView extends View {
     };
     static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null};
     static final boolean[] DARKEN = {true, true, true, true, true, false, true};
-    static final String[] NAMES = {"Personalizada", "OSM Alemania", "OSM Francia", "OSM Humanitario", "OpenTopoMap", "Esri gris oscuro", "OpenStreetMap"};
+    static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap"};
     static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18};
     static final String[] ERR = new String[7];
     static int rounds;      // vueltas completas sin éxito
@@ -659,23 +659,23 @@ public class LiveMapView extends View {
         if (fs != null) cached = fs.length;
         OfflineMap f = fileMap;
         String file = f != null
-                ? f.describe() + (usingFile() ? " · en uso" : " · fuera del área del archivo")
-                    + (f.rendered > 0 ? "\nTeselas dibujadas desde el archivo: " + f.rendered + " · " + (f.renderMs / f.rendered) + " ms cada una" : "")
-                : fileErr != null ? "error: " + fileErr + (fileTries > 0 && fileTries < 30 ? " · reintentando (" + fileTries + ")" : "") : "ninguno";
+                ? f.describe() + (usingFile() ? " · in use" : " · outside the file area")
+                    + (f.rendered > 0 ? "\nTiles drawn from the file: " + f.rendered + " · " + (f.renderMs / f.rendered) + " ms each" : "")
+                : fileErr != null ? "error: " + fileErr + (fileTries > 0 && fileTries < 30 ? " · retrying (" + fileTries + ")" : "") : "none";
         if (f != null && fileRetryInfo.length() > 0) file += " · " + fileRetryInfo;
-        if (f != null && fileBackup) file += "\nUsar el mapa de internet si hay conexión: sí" + (netFirst() ? " (ahora internet)" : " (ahora el archivo)");
-        return "Posición: " + (Double.isNaN(tLat) ? "sin GPS" : String.format(java.util.Locale.US, "%.5f, %.5f", tLat, tLon))
-                + "\nZoom: " + zoom + "\nMapa sin conexión: " + file
-                + "\nProveedor: " + NAMES[provider]
-                + (okCount == 0 && rounds > 0 ? " · ninguna fuente respondió (" + rounds + " vueltas)" : "")
-                + "\nTráfico en vivo: " + (trafficTpl() != null ? "activo" : "inactivo")
-                + "\nNombre de la calle: " + (roadLabel ? RoadName.info() : "apagado")
-                + "\nCalles que cruzan: " + (crossLabels ? CrossNames.lastInfo : "apagado")
-                + "\nVista: " + (tilt3d ? "3D" : "2D") + " · teselas en el último cuadro: " + lastTiles
+        if (f != null && fileBackup) file += "\nUse the internet map when connected: yes" + (netFirst() ? " (internet now)" : " (file now)");
+        return "Position: " + (Double.isNaN(tLat) ? "no GPS" : String.format(java.util.Locale.US, "%.5f, %.5f", tLat, tLon))
+                + "\nZoom: " + zoom + "\nOffline map: " + file
+                + "\nProvider: " + NAMES[provider]
+                + (okCount == 0 && rounds > 0 ? " · no source responded (" + rounds + " rounds)" : "")
+                + "\nLive traffic: " + (trafficTpl() != null ? "active" : "inactive")
+                + "\nStreet name: " + (roadLabel ? RoadName.info() : "off")
+                + "\nCross streets: " + (crossLabels ? CrossNames.lastInfo : "off")
+                + "\nView: " + (tilt3d ? "3D" : "2D") + " · tiles in the last frame: " + lastTiles
                 + fps(0, "2D") + fps(1, "3D")
-                + "\nTeselas descargadas: " + okCount + " · en caché: " + cached
-                + "\nErrores seguidos: " + netErrors + "\nÚltimo error: " + lastError
-                + "\n\nFuentes probadas:" + sources()
+                + "\nTiles downloaded: " + okCount + " · cached: " + cached
+                + "\nConsecutive errors: " + netErrors + "\nLast error: " + lastError
+                + "\n\nSources tried:" + sources()
                 + "\n" + Net.initInfo + "\nAndroid " + android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")";
     }
     static volatile boolean netOffline;
@@ -686,18 +686,18 @@ public class LiveMapView extends View {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < URLS.length; i++) {
             if (URLS[i].length() == 0) continue;
-            b.append("\n• ").append(NAMES[i]).append(": ").append(ERR[i] == null ? "sin probar" : ERR[i]);
+            b.append("\n• ").append(NAMES[i]).append(": ").append(ERR[i] == null ? "not tried" : ERR[i]);
         }
         return b.toString();
     }
 
     private static String shortErr(Throwable e) {
         String m = String.valueOf(e.getMessage());
-        if (m.contains("handshake") || m.contains("SSL")) return "cifrado no compatible";
+        if (m.contains("handshake") || m.contains("SSL")) return "incompatible encryption";
         if (m.startsWith("HTTP")) return m;
-        if (e instanceof java.net.UnknownHostException) return "sin internet / DNS";
-        if (e instanceof java.net.SocketTimeoutException) return "tiempo agotado";
-        if (e instanceof java.security.cert.CertificateException || m.contains("Certificate") || m.contains("Trust")) return "certificado";
+        if (e instanceof java.net.UnknownHostException) return "no internet / DNS";
+        if (e instanceof java.net.SocketTimeoutException) return "timed out";
+        if (e instanceof java.security.cert.CertificateException || m.contains("Certificate") || m.contains("Trust")) return "certificate";
         return e.getClass().getSimpleName();
     }
 
@@ -1400,8 +1400,8 @@ public class LiveMapView extends View {
             else if (!Double.isNaN(dLat)) drawMarker(c, mapX(dLon, fx, cx, ts, n), mapY(dLat, fy, cy, ts, n), false);
             if (ex && pinch != 1f) c.restore();
             if (bd) drawFade(c, w, h);
-            String attr = anyFile ? I18n.t("© colaboradores de OpenStreetMap") + " · mapsforge"
-                    : provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap" : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© colaboradores de OpenStreetMap");
+            String attr = anyFile ? I18n.t("© OpenStreetMap contributors") + " · mapsforge"
+                    : provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap" : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
             if (attrY >= 0 && (Nav.active == null || attrCenter)) { ax = attrCenter ? attrX - text.measureText(attr) / 2f : attrX + leftInset; ay = attrY; }
             if (bd && fadeEdge == 1 && fadeLen > 0) {

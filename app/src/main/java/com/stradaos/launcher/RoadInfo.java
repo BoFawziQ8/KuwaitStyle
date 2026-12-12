@@ -336,22 +336,22 @@ final class RoadInfo {
 
     static String label(int type) {
         switch (type) {
-            case CAM: return "Radar de velocidad";
-            case RAIL: return "Paso a nivel";
-            case BUMP: return "Reductor de velocidad";
-            case TOLL: return "Peaje";
-            case TUNNEL: return "Túnel";
+            case CAM: return "Speed camera";
+            case RAIL: return "Level crossing";
+            case BUMP: return "Speed bump";
+            case TOLL: return "Toll";
+            case TUNNEL: return "Tunnel";
         }
         return "";
     }
 
     private static String voice(int type) {
         switch (type) {
-            case CAM: return "Radar de velocidad adelante";
-            case RAIL: return "Paso a nivel adelante";
-            case BUMP: return "Reductor de velocidad adelante";
-            case TOLL: return "Peaje adelante";
-            case TUNNEL: return "Túnel adelante";
+            case CAM: return "Speed camera ahead";
+            case RAIL: return "Level crossing ahead";
+            case BUMP: return "Speed bump ahead";
+            case TOLL: return "Toll ahead";
+            case TUNNEL: return "Tunnel ahead";
         }
         return "";
     }

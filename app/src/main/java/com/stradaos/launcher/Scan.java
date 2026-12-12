@@ -20,36 +20,36 @@ public class Scan {
 
     /** Nombres de los PIDs del modo 01 (SAE J1979). */
     private static final String[][] NAMES = {
-        {"01", "Estado de la luz del motor y monitores"}, {"03", "Estado del sistema de combustible"},
-        {"04", "Carga del motor (%)"}, {"05", "Temperatura del refrigerante (°C)"},
-        {"06", "Corrección corta de mezcla, banco 1 (%)"}, {"07", "Corrección larga de mezcla, banco 1 (%)"},
-        {"08", "Corrección corta de mezcla, banco 2 (%)"}, {"09", "Corrección larga de mezcla, banco 2 (%)"},
-        {"0A", "Presión de combustible (kPa)"}, {"0B", "Presión del múltiple de admisión MAP (kPa)"},
-        {"0C", "RPM"}, {"0D", "Velocidad (km/h)"}, {"0E", "Avance del encendido (°)"},
-        {"0F", "Temperatura del aire de admisión (°C)"}, {"10", "Flujo de aire MAF (g/s)"},
-        {"11", "Posición del acelerador (%)"}, {"12", "Aire secundario"}, {"13", "Sensores de oxígeno presentes"},
-        {"14", "Sensor de oxígeno 1 (banco 1)"}, {"15", "Sensor de oxígeno 2 (banco 1)"},
-        {"16", "Sensor de oxígeno 3"}, {"17", "Sensor de oxígeno 4"}, {"1C", "Norma OBD del vehículo"},
-        {"1F", "Tiempo desde el arranque (s)"}, {"21", "Distancia con la luz del motor encendida (km)"},
-        {"23", "Presión del riel de combustible (kPa)"}, {"24", "Sensor de oxígeno de banda ancha 1"},
-        {"2C", "EGR comandada (%)"}, {"2E", "Purga EVAP comandada (%)"}, {"2F", "Nivel de combustible (%)"},
-        {"30", "Arranques desde que se borraron los códigos"}, {"31", "Distancia desde que se borraron los códigos (km)"},
-        {"32", "Presión de vapor EVAP (Pa)"}, {"33", "Presión barométrica (kPa)"},
-        {"34", "Sensor de oxígeno de banda ancha 1 (corriente)"}, {"3C", "Temperatura del catalizador, banco 1 (°C)"},
-        {"3E", "Temperatura del catalizador, banco 1 sensor 2 (°C)"}, {"41", "Estado de los monitores en este ciclo"},
-        {"42", "Voltaje del computador (V)"}, {"43", "Carga absoluta (%)"}, {"44", "Relación aire/combustible comandada"},
-        {"45", "Posición relativa del acelerador (%)"}, {"46", "Temperatura exterior (°C)"},
-        {"47", "Posición absoluta del acelerador B (%)"}, {"49", "Posición del pedal D (%)"},
-        {"4A", "Posición del pedal E (%)"}, {"4C", "Acelerador comandado (%)"},
-        {"4D", "Tiempo con la luz del motor encendida (min)"}, {"4E", "Tiempo desde que se borraron los códigos (min)"},
-        {"51", "Tipo de combustible"}, {"52", "Porcentaje de etanol (%)"},
-        {"55", "Corrección corta de la sonda O2 secundaria, banco 1 (%)"},
-        {"56", "Corrección larga de la sonda O2 secundaria, banco 1 (%)"},
-        {"5A", "Posición relativa del pedal (%)"},
-        {"5B", "Batería híbrida (%)"}, {"5C", "Temperatura del aceite del motor (°C)"},
-        {"5D", "Avance de inyección (°)"}, {"5E", "Consumo de combustible (L/h)"},
-        {"61", "Torque pedido (%)"}, {"62", "Torque real (%)"}, {"63", "Torque de referencia (Nm)"},
-        {"A6", "Odómetro (km)"},
+        {"01", "Check-engine light and monitor status"}, {"03", "Fuel system status"},
+        {"04", "Engine load (%)"}, {"05", "Coolant temperature (°C)"},
+        {"06", "Short-term fuel trim, bank 1 (%)"}, {"07", "Long-term fuel trim, bank 1 (%)"},
+        {"08", "Short-term fuel trim, bank 2 (%)"}, {"09", "Long-term fuel trim, bank 2 (%)"},
+        {"0A", "Fuel pressure (kPa)"}, {"0B", "Intake manifold pressure MAP (kPa)"},
+        {"0C", "RPM"}, {"0D", "Speed (km/h)"}, {"0E", "Ignition timing advance (°)"},
+        {"0F", "Intake air temperature (°C)"}, {"10", "MAF air flow (g/s)"},
+        {"11", "Throttle position (%)"}, {"12", "Secondary air"}, {"13", "Oxygen sensors present"},
+        {"14", "Oxygen sensor 1 (bank 1)"}, {"15", "Oxygen sensor 2 (bank 1)"},
+        {"16", "Oxygen sensor 3"}, {"17", "Oxygen sensor 4"}, {"1C", "Vehicle OBD standard"},
+        {"1F", "Time since engine start (s)"}, {"21", "Distance with check-engine light on (km)"},
+        {"23", "Fuel rail pressure (kPa)"}, {"24", "Wideband oxygen sensor 1"},
+        {"2C", "Commanded EGR (%)"}, {"2E", "Commanded EVAP purge (%)"}, {"2F", "Fuel level (%)"},
+        {"30", "Warm-ups since codes were cleared"}, {"31", "Distance since codes were cleared (km)"},
+        {"32", "EVAP vapor pressure (Pa)"}, {"33", "Barometric pressure (kPa)"},
+        {"34", "Wideband oxygen sensor 1 (current)"}, {"3C", "Catalyst temperature, bank 1 (°C)"},
+        {"3E", "Catalyst temperature, bank 1 sensor 2 (°C)"}, {"41", "Monitor status this drive cycle"},
+        {"42", "Control module voltage (V)"}, {"43", "Absolute load (%)"}, {"44", "Commanded air/fuel ratio"},
+        {"45", "Relative throttle position (%)"}, {"46", "Ambient air temperature (°C)"},
+        {"47", "Absolute throttle position B (%)"}, {"49", "Accelerator pedal position D (%)"},
+        {"4A", "Accelerator pedal position E (%)"}, {"4C", "Commanded throttle (%)"},
+        {"4D", "Time with check-engine light on (min)"}, {"4E", "Time since codes were cleared (min)"},
+        {"51", "Fuel type"}, {"52", "Ethanol percentage (%)"},
+        {"55", "Short-term secondary O2 sensor trim, bank 1 (%)"},
+        {"56", "Long-term secondary O2 sensor trim, bank 1 (%)"},
+        {"5A", "Relative pedal position (%)"},
+        {"5B", "Hybrid battery (%)"}, {"5C", "Engine oil temperature (°C)"},
+        {"5D", "Fuel injection timing (°)"}, {"5E", "Fuel consumption (L/h)"},
+        {"61", "Driver demand torque (%)"}, {"62", "Actual engine torque (%)"}, {"63", "Reference engine torque (Nm)"},
+        {"A6", "Odometer (km)"},
     };
 
     static String name(int pid) {
@@ -63,7 +63,7 @@ public class Scan {
         if (b == null || b.length == 0) return null;
         int a = b[0] & 0xFF, c = b.length > 1 ? b[1] & 0xFF : 0;
         switch (pid) {
-            case 0x01: return I18n.t((a & 0x80) != 0 ? "luz encendida" : "luz apagada") + ", " + ((a & 0x7F) == 1 ? I18n.t("1 código") : I18n.f("%d códigos", a & 0x7F));
+            case 0x01: return I18n.t((a & 0x80) != 0 ? "light on" : "light off") + ", " + ((a & 0x7F) == 1 ? I18n.t("1 code") : I18n.f("%d codes", a & 0x7F));
             case 0x04: case 0x11: case 0x2C: case 0x2E: case 0x2F: case 0x45: case 0x47: case 0x49: case 0x4A: case 0x4C: case 0x52: case 0x5A: case 0x5B:
                 return fmt(a * 100f / 255f) + " %";
             case 0x05: case 0x0F: case 0x46: case 0x5C: return (a - 40) + " °C";
@@ -85,11 +85,11 @@ public class Scan {
             case 0x4D: case 0x4E: return (a * 256 + c) + " min";
             case 0x55: case 0x56: return fmt((a - 128) * 100f / 128f) + " %";
             case 0x5E: return fmt((a * 256 + c) / 20f) + " L/h";
-            case 0x03: return a == 1 ? I18n.t("lazo abierto (motor frío)") : a == 2 ? I18n.t("lazo cerrado (normal)") : a == 4 ? I18n.t("lazo abierto (carga o freno motor)")
-                : a == 8 ? I18n.t("lazo abierto por falla") : a == 16 ? I18n.t("lazo cerrado con falla de sensor") : I18n.t("código") + " " + a;
+            case 0x03: return a == 1 ? I18n.t("open loop (cold engine)") : a == 2 ? I18n.t("closed loop (normal)") : a == 4 ? I18n.t("open loop (load or engine braking)")
+                : a == 8 ? I18n.t("open loop due to a fault") : a == 16 ? I18n.t("closed loop with a sensor fault") : I18n.t("code") + " " + a;
             case 0x14: case 0x15: case 0x16: case 0x17: return fmt(a / 200f) + " V";
-            case 0x1C: return a == 1 ? "OBD-II (California)" : a == 2 ? "OBD (EPA)" : a == 3 ? I18n.t("OBD y OBD-II") : a == 6 ? I18n.t("EOBD (Europa)")
-                : a == 7 ? I18n.t("EOBD y OBD-II") : a == 9 ? I18n.t("EOBD, OBD y OBD-II") : a == 13 ? I18n.t("JOBD (Japón)") : I18n.t("tipo") + " " + a;
+            case 0x1C: return a == 1 ? "OBD-II (California)" : a == 2 ? "OBD (EPA)" : a == 3 ? I18n.t("OBD and OBD-II") : a == 6 ? I18n.t("EOBD (Europe)")
+                : a == 7 ? I18n.t("EOBD and OBD-II") : a == 9 ? I18n.t("EOBD, OBD and OBD-II") : a == 13 ? I18n.t("JOBD (Japan)") : I18n.t("type") + " " + a;
             case 0x44: return fmt((a * 256 + c) / 32768f) + " λ";
             default: return null;
         }
@@ -103,11 +103,11 @@ public class Scan {
         if (st == null || st.length < 4) return null;
         int b = st[1] & 0xFF, c = st[2] & 0xFF, d = st[3] & 0xFF;
         StringBuilder r = new StringBuilder();
-        String[] cont = {"Fallas de encendido", "Sistema de combustible", "Componentes"};
+        String[] cont = {"Misfire", "Fuel system", "Components"};
         for (int i = 0; i < 3; i++) if ((b & (1 << i)) != 0)
             r.append((b & (0x10 << i)) != 0 ? "✗ " : "✓ ").append(I18n.t(cont[i])).append('\n');
-        String[] spark = {"Catalizador", "Catalizador calefaccionado", "Vapores de combustible (EVAP)", "Aire secundario",
-            "Aire acondicionado", "Sensores de oxígeno", "Calefactor de sensores de oxígeno", "Recirculación de gases (EGR)"};
+        String[] spark = {"Catalyst", "Heated catalyst", "Fuel vapor (EVAP)", "Secondary air",
+            "Air conditioning", "Oxygen sensors", "Oxygen sensor heater", "Exhaust gas recirculation (EGR)"};
         if ((b & 0x08) == 0) for (int i = 0; i < 8; i++) if ((c & (1 << i)) != 0)
             r.append((d & (1 << i)) != 0 ? "✗ " : "✓ ").append(I18n.t(spark[i])).append('\n');
         return r.toString().trim();
@@ -125,18 +125,18 @@ public class Scan {
     static String run(Elm elm, Progress p) throws java.io.IOException {
         StringBuilder r = new StringBuilder();
         // 2.47 (Reddit): el informe sale en el idioma elegido en StradaOS (antes, siempre en español)
-        r.append(I18n.t("Informe OBD-II de StradaOS")).append(" · ")
+        r.append(I18n.t("StradaOS OBD-II report")).append(" · ")
             .append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new java.util.Date())).append('\n');
-        r.append(I18n.t("Escáner")).append(": ").append(elm.version).append('\n');
-        r.append(I18n.t("Protocolo")).append(": ").append(elm.protocol).append(elm.can ? " (CAN)" : "").append('\n');
-        r.append(I18n.t("Voltaje en el conector")).append(": ").append(elm.cmd("ATRV", 1500)).append('\n');
+        r.append(I18n.t("Scanner")).append(": ").append(elm.version).append('\n');
+        r.append(I18n.t("Protocol")).append(": ").append(elm.protocol).append(elm.can ? " (CAN)" : "").append('\n');
+        r.append(I18n.t("Voltage at the connector")).append(": ").append(elm.cmd("ATRV", 1500)).append('\n');
         String vin = null;
         try { vin = elm.vin(); } catch (Throwable ignored) { }
-        r.append("VIN: ").append(vin != null ? vin : I18n.t("el auto no lo entrega")).append("\n\n");
+        r.append("VIN: ").append(vin != null ? vin : I18n.t("the car doesn't provide it")).append("\n\n");
 
         // ── modo 01: datos en vivo estándar ──
-        p.on("Datos estándar (modo 01)…");
-        r.append("== ").append(I18n.t("Datos estándar que entrega el auto (modo 01)")).append(" ==\n");
+        p.on("Standard data (mode 01)…");
+        r.append("== ").append(I18n.t("Standard data your car provides (mode 01)")).append(" ==\n");
         int n = 0;
         for (int pid = 1; pid <= 0xE0; pid++) {
             if (pid % 0x20 == 0 || !elm.supports(pid)) continue;    // 20, 40… solo dicen qué PIDs hay
@@ -144,25 +144,25 @@ public class Scan {
             byte[] b = elm.pid(pid);
             String v = value(pid, b);
             r.append(String.format(Locale.US, "01%02X  ", pid)).append(I18n.t(name(pid))).append(": ")
-                .append(b == null ? I18n.t("sin respuesta") : (v != null ? v + "   [" + hex(b) + "]" : "[" + hex(b) + "]")).append('\n');
+                .append(b == null ? I18n.t("no response") : (v != null ? v + "   [" + hex(b) + "]" : "[" + hex(b) + "]")).append('\n');
             n++;
         }
-        r.append(I18n.f("%d datos estándar.", n)).append("\n\n");
+        r.append(I18n.f("%d standard data items.", n)).append("\n\n");
         String rd = readiness(elm.pid(0x01));
-        if (rd != null) r.append("== ").append(I18n.t("Monitores de emisiones (✓ listo, ✗ incompleto)")).append(" ==\n").append(rd).append("\n\n");
+        if (rd != null) r.append("== ").append(I18n.t("Emission monitors (✓ ready, ✗ incomplete)")).append(" ==\n").append(rd).append("\n\n");
 
         // ── modo 09: información del vehículo ──
-        p.on("Información del vehículo (modo 09)…");
-        r.append("== ").append(I18n.t("Información (modo 09)")).append(" ==\n");
+        p.on("Vehicle information (mode 09)…");
+        r.append("== ").append(I18n.t("Information (mode 09)")).append(" ==\n");
         String m9 = clean(elm.cmd("0900", 3000));
-        r.append("0900 ").append(I18n.t("PIDs disponibles")).append(": ").append(m9.contains("NODATA") ? I18n.t("el auto no lo entrega") : m9).append('\n');
-        r.append("0904 ").append(I18n.t("Calibración")).append(": ").append(ascii(elm.cmd("0904", 4000))).append('\n');
-        r.append("090A ").append(I18n.t("Nombre del computador")).append(": ").append(ascii(elm.cmd("090A", 4000))).append("\n\n");
+        r.append("0900 ").append(I18n.t("Available PIDs")).append(": ").append(m9.contains("NODATA") ? I18n.t("the car doesn't provide it") : m9).append('\n');
+        r.append("0904 ").append(I18n.t("Calibration")).append(": ").append(ascii(elm.cmd("0904", 4000))).append('\n');
+        r.append("090A ").append(I18n.t("ECU name")).append(": ").append(ascii(elm.cmd("090A", 4000))).append("\n\n");
 
         // ── datos propios de la marca ──
-        r.append("== ").append(I18n.t("Datos propios de la marca (crudos)")).append(" ==\n");
-        r.append(I18n.t("Para encontrar un dato (por ejemplo la temperatura del aceite de la caja), compara estos bytes con lo que muestra Torque.")).append('\n');
-        String[][] heads = {{"7E0", "motor"}, {"7E1", "caja automática"}};
+        r.append("== ").append(I18n.t("Manufacturer-specific data (raw)")).append(" ==\n");
+        r.append(I18n.t("To find a value (for example the transmission oil temperature), compare these bytes with what Torque shows.")).append('\n');
+        String[][] heads = {{"7E0", "engine"}, {"7E1", "automatic transmission"}};
         if (elm.can) {
             for (String[] h : heads) {
                 elm.cmd("ATSH" + h[0], 1500);
@@ -171,7 +171,7 @@ public class Scan {
             }
             elm.cmd("ATSH7DF", 1500);             // de vuelta a la consulta general
         } else {
-            r.append(I18n.t("(El auto no usa CAN: estas lecturas no se prueban en este protocolo.)")).append('\n');
+            r.append(I18n.t("(The car doesn't use CAN: these readings aren't tried with this protocol.)")).append('\n');
         }
         return r.toString();
     }
@@ -188,7 +188,7 @@ public class Scan {
 
     /** Respuesta del modo 09 con texto (calibración, nombre): deja solo letras y números. */
     private static String ascii(String resp) {
-        if (resp.contains("NODATA")) return I18n.t("el auto no lo entrega");
+        if (resp.contains("NODATA")) return I18n.t("the car doesn't provide it");
         StringBuilder out = new StringBuilder();
         for (String line : resp.split("[\r\n]+")) {
             String l = (line.indexOf(':') > 0 ? line.substring(line.indexOf(':') + 1) : line).replaceAll("[^0-9A-F]", "");

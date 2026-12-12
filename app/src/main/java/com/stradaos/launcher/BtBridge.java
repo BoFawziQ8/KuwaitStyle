@@ -59,7 +59,7 @@ public class BtBridge {
     static String logText() {
         StringBuilder b = new StringBuilder();
         synchronized (LOG) { for (String l : LOG) b.append(l).append('\n'); }
-        return b.length() == 0 ? "(sin eventos)" : b.toString();
+        return b.length() == 0 ? "(no events)" : b.toString();
     }
 
     public BtBridge(Context c, Listener l) {
@@ -70,14 +70,14 @@ public class BtBridge {
     private final ServiceConnection conn = new ServiceConnection() {
         public void onServiceConnected(ComponentName n, IBinder b) {
             binder = b;
-            log("conectado a la app Bluetooth");
+            log("connected to the Bluetooth app");
             if (pendingActivate) { pendingActivate = false; activateAudio(); }
             refresh();
         }
         public void onServiceDisconnected(ComponentName n) {
             binder = null;
             wasPlaying = null;
-            log("la app Bluetooth se cerró");
+            log("the Bluetooth app closed");
             if (onLost != null) ui.post(onLost);
             if (!boundAuto) return;
             // si el servicio se cierra una y otra vez, deja de mantenerlo vivo un rato
@@ -87,7 +87,7 @@ public class BtBridge {
             for (long d : drops) if (d == 0 || now - d > 90000) loop = false;
             if (loop) {
                 pauseAutoUntil = now + 15 * 60000;
-                log("se reinicia muy seguido: pausa de 15 min");
+                log("it restarts too often: pausing for 15 min");
                 ui.post(new Runnable() { public void run() { disconnect(); } });
             }
         }
@@ -172,13 +172,13 @@ public class BtBridge {
         new Thread(new Runnable() {
             public void run() {
                 try {
-                    if (!bool(b, T_A2DP)) { log("activar audio: el celular no está conectado por Bluetooth"); return; }
+                    if (!bool(b, T_A2DP)) { log("enable audio: the phone isn't connected over Bluetooth"); return; }
                     // con el celular en pausa, setBTMusicMode() no envía play (rompía el botón play en 2.9.0)
-                    if (!bool(b, T_IS_PLAYING)) { log("activar audio: el celular está en pausa"); return; }
+                    if (!bool(b, T_IS_PLAYING)) { log("enable audio: the phone is paused"); return; }
                     call(b, T_BT_MODE);
                     lastActivate = SystemClock.elapsedRealtime();
                     activations++;
-                    log("modo de audio Bluetooth solicitado");
+                    log("Bluetooth audio mode requested");
                 } catch (Throwable e) { log("activar audio falló: " + e); }
             }
         }).start();
@@ -206,7 +206,7 @@ public class BtBridge {
                     // isAudioTmpLose() es true justo cuando la radio tiene el sonido: no se usa para descartar (bug de 2.9.0)
                     if (SystemClock.elapsedRealtime() - lastActivate < 8000) return;
                     lastActivate = SystemClock.elapsedRealtime();
-                    log("el celular empezó a sonar");
+                    log("the phone started playing");
                     // no se llama a setBTMusicMode() aquí: en 2.9.0 no pasaba el sonido y dañaba el play/pausa
                     if (onPhoneStarted != null) ui.post(onPhoneStarted);
                 } catch (Throwable e) {

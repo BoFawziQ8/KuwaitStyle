@@ -20,7 +20,7 @@ import java.util.HashSet;
 
 /**
  * Qué significa un código de falla (P0711, P0300…), en tres capas:
- * 1. Sin internet: la tabla en español de los códigos más comunes (assets/obd/dtc_es.tsv, con gravedad y qué hacer)
+ * 1. Sin internet: la tabla propia de los códigos más comunes (assets/obd/dtc_ui.tsv, ya en inglés: se traduce con i18n)
  *    y la lista genérica SAE en inglés (assets/obd/dtc_en.tsv, ~2100 códigos P0/P2/P3).
  * 2. Con internet y una API key (Ajustes del vehículo): una IA lo explica para ese auto en el idioma de StradaOS.
  * 3. La respuesta de la IA se guarda en el equipo: la próxima vez sale aunque no haya señal (en la montaña).
@@ -47,7 +47,7 @@ public class DtcInfo {
         if (es != null) return;
         es = new HashMap<String, String[]>();
         en = new HashMap<String, String>();
-        for (String line : lines(c, "obd/dtc_es.tsv")) {
+        for (String line : lines(c, "obd/dtc_ui.tsv")) {
             String[] p = line.split("\t");
             if (p.length >= 4) es.put(p[0], new String[]{p[1], p[2], p[3]});
         }
@@ -75,7 +75,7 @@ public class DtcInfo {
         String[] s = es.get(code);
         if (s != null) {
             e.severity = Integer.parseInt(s[0]);
-            // la tabla propia está escrita en español y traducida en assets/i18n; si un idioma no la tiene,
+            // la tabla propia está en inglés y se traduce con assets/i18n; si un idioma no la tiene,
             // se usa la descripción SAE en inglés (y la IA, si hay). «es» = la explicación en el idioma de ahora.
             if (I18n.has(s[1])) {
                 e.es = I18n.t(s[1]);
@@ -92,20 +92,20 @@ public class DtcInfo {
         if (code == null || code.length() < 5) return "";
         char k = code.charAt(0), d1 = code.charAt(1), d2 = code.charAt(2);
         boolean maker = d1 == '1' || (k == 'P' && d1 == '3');
-        String fam = k == 'B' ? "Carrocería (airbag, cinturones, luces, cierre…)" : k == 'C' ? "Chasis (frenos ABS, dirección, suspensión, 4x4)"
-            : k == 'U' ? "Comunicación entre computadores del auto" : null;
+        String fam = k == 'B' ? "Body (airbag, seat belts, lights, locks…)" : k == 'C' ? "Chassis (ABS brakes, steering, suspension, 4x4)"
+            : k == 'U' ? "Communication between the car's computers" : null;
         if (fam == null) {
             switch (d2) {
-                case '0': case '1': case '2': fam = "Motor: mezcla de aire y combustible"; break;
-                case '3': fam = "Motor: encendido y fallas de encendido"; break;
-                case '4': fam = "Control de emisiones"; break;
-                case '5': fam = "Velocidad, ralentí y entradas auxiliares"; break;
-                case '6': fam = "Computador del motor y sus salidas"; break;
-                case '7': case '8': case '9': fam = "Caja de cambios"; break;
-                default: fam = "Motor o caja (sistema híbrido u otro)";
+                case '0': case '1': case '2': fam = "Engine: air and fuel mixture"; break;
+                case '3': fam = "Engine: ignition and misfires"; break;
+                case '4': fam = "Emission control"; break;
+                case '5': fam = "Speed, idle and auxiliary inputs"; break;
+                case '6': fam = "Engine computer and its outputs"; break;
+                case '7': case '8': case '9': fam = "Transmission"; break;
+                default: fam = "Engine or transmission (hybrid or other)";
             }
         }
-        return I18n.t(fam) + (maker ? " · " + I18n.t("código propio de la marca") : "");
+        return I18n.t(fam) + (maker ? " · " + I18n.t("manufacturer-specific code") : "");
     }
 
     // ── IA ──
@@ -117,7 +117,7 @@ public class DtcInfo {
         {"openai", "OpenAI", "https://api.openai.com/v1", ""},
         {"gemini", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", ""},
         {"openrouter", "OpenRouter", "https://openrouter.ai/api/v1", ""},
-        {"custom", "Otra compatible con OpenAI", "", ""},
+        {"custom", "Other OpenAI-compatible", "", ""},
     };
 
     static String[] preset(Context c) {
@@ -215,7 +215,7 @@ public class DtcInfo {
         return "Vehículo: " + (vehicle.length() > 0 ? vehicle : "no indicado") + (sendVin && Obd.vin != null ? " (VIN " + Obd.vin + ")" : "") + "\n"
             + "Código de falla OBD-II: " + code + (Obd.pending.contains(code) && !Obd.dtcs.contains(code) ? " (pendiente, aún no confirmado)" : "") + "\n"
             + "Descripción genérica: " + (e.en != null ? e.en : e.es != null ? e.es : "desconocida (" + system(code) + ")") + "\n"
-            + "Luz del motor encendida: " + (Obd.mil ? "sí" : "no") + "\n"
+            + "Luz del motor encendida: " + (Obd.mil ? "yes" : "no") + "\n"
             + (live.length() > 0 ? "Datos del motor ahora: " + live + "\n" : "");
     }
 
@@ -248,7 +248,7 @@ public class DtcInfo {
 
     /** Códigos guardados con su descripción, para que la IA no los confunda. */
     private static String codesText(Context c) {
-        if (Obd.dtcs.isEmpty()) return "ninguno";
+        if (Obd.dtcs.isEmpty()) return "none";
         StringBuilder b = new StringBuilder();
         for (String code : Obd.dtcs) {
             Entry e = get(c, code);
@@ -288,7 +288,7 @@ public class DtcInfo {
             try {
                 int code = h.getResponseCode();
                 String resp = read(code >= 400 ? h.getErrorStream() : h.getInputStream());
-                if (code == 401 || code == 403) throw new Exception(I18n.t("La API key no es válida"));
+                if (code == 401 || code == 403) throw new Exception(I18n.t("The API key isn't valid"));
                 if (code >= 400) throw new Exception("HTTP " + code);
                 JSONArray data = new JSONObject(resp).getJSONArray("data");
                 java.util.List<String> ids = new java.util.ArrayList<String>();
@@ -339,8 +339,8 @@ public class DtcInfo {
         Net.init(c);                                   // TLS 1.2 y certificados actuales en Android 4.x
         boolean claude = anthropic(c);
         String model = model(c);
-        if (model.length() == 0) throw new Exception(I18n.t("Elige el modelo de la IA en los ajustes"));
-        if (baseUrl(c).length() == 0) throw new Exception(I18n.t("Escribe la dirección de la API en los ajustes"));
+        if (model.length() == 0) throw new Exception(I18n.t("Choose the AI model in the settings"));
+        if (baseUrl(c).length() == 0) throw new Exception(I18n.t("Enter the API address in the settings"));
         JSONObject body = new JSONObject();
         HttpURLConnection h;
         if (!claude) {
@@ -370,8 +370,8 @@ public class DtcInfo {
             o.close();
             int code = h.getResponseCode();
             String resp = read(code >= 400 ? h.getErrorStream() : h.getInputStream());
-            if (code == 401 || code == 403) throw new Exception(I18n.t("La API key no es válida"));
-            if (code == 429) throw new Exception(I18n.t("La IA está ocupada o sin saldo. Intenta más tarde."));
+            if (code == 401 || code == 403) throw new Exception(I18n.t("The API key isn't valid"));
+            if (code == 429) throw new Exception(I18n.t("The AI is busy or out of credit. Try again later."));
             if (code >= 400) {
                 String msg = resp;
                 try { msg = new JSONObject(resp).getJSONObject("error").optString("message", resp); } catch (Throwable ignored) { }
@@ -379,14 +379,14 @@ public class DtcInfo {
             }
             JSONObject r = new JSONObject(resp);
             if (!claude) return r.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content").trim();
-            if ("refusal".equals(r.optString("stop_reason"))) throw new Exception(I18n.t("La IA no quiso responder"));
+            if ("refusal".equals(r.optString("stop_reason"))) throw new Exception(I18n.t("The AI declined to answer"));
             StringBuilder out = new StringBuilder();
             JSONArray content = r.getJSONArray("content");
             for (int i = 0; i < content.length(); i++) {
                 JSONObject b = content.getJSONObject(i);
                 if ("text".equals(b.optString("type"))) out.append(b.optString("text"));
             }
-            if (out.length() == 0) throw new Exception(I18n.t("La IA respondió vacío"));
+            if (out.length() == 0) throw new Exception(I18n.t("The AI returned an empty answer"));
             return out.toString().trim();
         } finally {
             h.disconnect();

@@ -63,11 +63,11 @@ public class Updates {
 
     static String shortErr(Throwable e) {
         String m = String.valueOf(e);
-        if (m.contains("SSL") || m.contains("andshake")) return "cifrado no compatible";
-        if (m.contains("UnknownHost")) return "sin internet";
-        if (m.contains("imeout")) return "tiempo agotado";
+        if (m.contains("SSL") || m.contains("andshake")) return "incompatible encryption";
+        if (m.contains("UnknownHost")) return "no internet";
+        if (m.contains("imeout")) return "timed out";
         if (m.contains("HTTP ")) return m.substring(m.indexOf("HTTP "));
-        return "error de red";
+        return "network error";
     }
 
     public static String donateUrl(Context c) {
@@ -99,7 +99,7 @@ public class Updates {
     /** Nombre de la tienda para mostrarlo (por ejemplo «F-Droid / IzzyOnDroid»). */
     public static String storeName(Context c) {
         String i = installer(c);
-        if (i == null) return "tu tienda de apps";
+        if (i == null) return "your app store";
         if (i.contains("droidify")) return "Droid-ify";
         if (i.contains("neostore") || i.contains("machiav3lli")) return "Neo Store";
         return "F-Droid / IzzyOnDroid";
@@ -162,7 +162,7 @@ public class Updates {
     /** Solo números y puntos (p. ej. «2.11.1»); cualquier otra cosa se rechaza. */
     static String safeVersion(String tag) throws Exception {
         String v = clean(tag);
-        if (!v.matches("\\d{1,4}(\\.\\d{1,4}){0,3}")) throw new Exception("versión no válida");
+        if (!v.matches("\\d{1,4}(\\.\\d{1,4}){0,3}")) throw new Exception("invalid version");
         return v;
     }
 

@@ -348,9 +348,9 @@ public class Backup {
         try {
             root = new JSONObject(json);
             pr = root.optJSONObject("prefs");
-        } catch (Throwable e) { return "Este archivo no es una copia de seguridad de StradaOS"; }
-        if (!"KuwaitStyle".equals(root.optString("app")) || pr == null) return "Este archivo no es una copia de seguridad de StradaOS";
-        if (root.optInt("format", 1) > FORMAT) return "Esta copia se hizo con una versión más nueva de StradaOS. Actualiza StradaOS y vuelve a intentarlo";
+        } catch (Throwable e) { return "This file is not a StradaOS backup"; }
+        if (!"KuwaitStyle".equals(root.optString("app")) || pr == null) return "This file is not a StradaOS backup";
+        if (root.optInt("format", 1) > FORMAT) return "This backup was made with a newer version of StradaOS. Update StradaOS and try again";
         try {
             SharedPreferences p = c.getSharedPreferences("launcher", 0);
             SharedPreferences.Editor e = p.edit();
@@ -386,7 +386,7 @@ public class Backup {
                 Iterator<String> ik = ic.keys();
                 while (ik.hasNext()) { String n = ik.next(); icons.put(n, Base64.decode(ic.getString(n), Base64.DEFAULT)); }
             }
-            if (!e.commit()) return "No se pudo guardar la configuración";
+            if (!e.commit()) return "Couldn't save the settings";
             if (data != null && data.length > 0) {
                 FileOutputStream os = new FileOutputStream(new File(c.getFilesDir(), CarPhoto.FILE));
                 try { os.write(data); } finally { os.close(); }
@@ -395,7 +395,7 @@ public class Backup {
             return null;
         } catch (Throwable ex) {
             Guard.log("Restaurar copia: " + ex);
-            return "La copia está dañada o incompleta";
+            return "The backup is damaged or incomplete";
         }
     }
 }

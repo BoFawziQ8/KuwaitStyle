@@ -4,9 +4,16 @@ Detailed notes for each release are on the [Releases](https://github.com/BoFawzi
 
 ## KuwaitStyle 1.0.0
 - Free fork of [StradaOS](https://github.com/lordnordic-debug/StradaOS) 2.9.4 (GPL-3.0): no purchases, no premium locks, no ads.
-- Prayer times on the home card and on the screensaver, with calculation method, Asr and location settings.
+- Prayer times on the home card and on the screensaver, with calculation method, Asr and location settings, the place name and live countdowns to the next prayer and the next iqama.
+- Optional Hijri date (Umm al-Qura) under the prayer times and on the screensaver, each switchable in **Settings → Prayer times → On screen**.
+- The prayer card swipes to the nearest mosque and its iqama times; tap the mosque name to open it in the maps app. The center card accepts several widgets and swipes between them.
+- Quran recitation: a top-bar bar opens a player with play/pause, previous/next surah, seek slider, 114 surahs and 18 reciters, streamed from mp3quran.net (not stored). It keeps playing with the screen off and moves to the next surah automatically; a **Corán** page in Settings hides the bar and shows the source and credits.
+- Adhan sound, on by default: a bundled full adhan (voice of Salah Al-Ruwaili Al-Anzi) and short adhan (CC0), a bundled Fajr adhan (voice of Muhammad Sultan Al Zaabi) or the spoken «حان وقت الصلاة», playing with the screen off. Fajr can use its own audio file; *No sound* turns it off.
+- Official Kuwait data: the Ministry of Awqaf adhan table is built in and works offline; pick the nearest mosque from the official «Kuwait Mosques» app to show its iqama next to each prayer. The mosque data updates daily by default, with weekly, monthly or manual options and an *Update now* button.
+- A dedicated **Prayer times** page in Settings, with today's table, mosque and iqama.
+- Fixed the Asr calculation and time-zone handling, and the prayer card now follows the chosen location.
 - The live map can be replaced with any installed Android widget.
-- Full Arabic (right-to-left) and English; English is the default. Islamic greeting at startup, with an optional voice greeting and dua.
+- Full Arabic (right-to-left) and English, with English as the base language so untranslated text never falls back to Spanish; Portuguese, Italian, German, Malay, Turkish, French, Chinese, Hungarian, Polish and Russian are also included. Spanish is available only as an explicit choice in Settings → Language. Islamic greeting at startup, with an optional voice greeting and dua.
 - Branded as KuwaitStyle, with the update channel pointing at this repository's Releases.
 
 ## StradaOS history (original project)

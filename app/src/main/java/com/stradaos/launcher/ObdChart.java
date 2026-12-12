@@ -120,7 +120,7 @@ public class ObdChart extends View implements Obd.Listener {
             headH = px(84);
         }
         if (n > 0) {
-            String st = I18n.t("mín") + " " + fmt(min) + "   " + I18n.t("máx") + " " + fmt(max) + "   " + I18n.t("prom") + " " + fmt(sum / n);
+            String st = I18n.t("min") + " " + fmt(min) + "   " + I18n.t("max") + " " + fmt(max) + "   " + I18n.t("avg") + " " + fmt(sum / n);
             txt.setTextSize(px(small ? 13 : 15)); txt.setColor(Main.SOFT);
             // tarjeta angosta (inicio): las estadísticas van en su propia línea, debajo del valor
             boolean narrow = txt.measureText(st) + txt.measureText(I18n.t(s.label)) + px(small ? 160 : 40) > w - pad * 2;
@@ -182,7 +182,7 @@ public class ObdChart extends View implements Obd.Listener {
             c.drawLine(x, top, x, bottom, grid);
             if (fewTicks && i % 2 == 1) continue;
             long ago = win * (4 - i) / 4;
-            String t = i == 4 ? I18n.t("ahora") : ago >= 60000 ? "-" + (ago / 60000) + " min" : "-" + (ago / 1000) + " s";
+            String t = i == 4 ? I18n.t("now") : ago >= 60000 ? "-" + (ago / 60000) + " min" : "-" + (ago / 1000) + " s";
             c.drawText(t, Math.max(left + px(16), Math.min(right - px(16), x)), bottom + px(20), txt);
         }
         // umbrales con su nombre
@@ -194,13 +194,13 @@ public class ObdChart extends View implements Obd.Listener {
             lim.setColor(t[1] == 2 ? ObdActivity.DANGER : ObdActivity.AMBER);
             c.drawLine(left, y, right, y, lim);
             txt.setColor(t[1] == 2 ? ObdActivity.DANGER : ObdActivity.AMBER);
-            c.drawText(I18n.t(t[1] == 2 ? "alerta" : "aviso") + " " + fmt(t[0]), left + px(6), y - px(4), txt);
+            c.drawText(I18n.t(t[1] == 2 ? "alert" : "warning") + " " + fmt(t[0]), left + px(6), y - px(4), txt);
         }
 
         if (n < 2) {
             txt.setTextAlign(Paint.Align.CENTER); txt.setTextSize(px(14)); txt.setColor(Main.MUTED);
-            String msg = I18n.t(Obd.running() ? "Esperando datos…" : "Monitor apagado · toca para conectar");
-            if (txt.measureText(msg) > right - left - px(8)) msg = I18n.t(Obd.running() ? "Esperando datos…" : "Monitor apagado");
+            String msg = I18n.t(Obd.running() ? "Waiting for data…" : "Monitor off · tap to connect");
+            if (txt.measureText(msg) > right - left - px(8)) msg = I18n.t(Obd.running() ? "Waiting for data…" : "Monitor off");
             c.drawText(msg, (left + right) / 2, (top + bottom) / 2, txt);
             return;
         }
@@ -244,7 +244,7 @@ public class ObdChart extends View implements Obd.Listener {
                 dot.setColor(Main.TEXT);
                 c.drawCircle(x, y, px(6), dot);
                 String a = fmt(vs[best]) + " " + s.unit, b = new java.text.SimpleDateFormat("HH:mm:ss", Locale.US).format(new java.util.Date(ts[best]))
-                    + " · " + I18n.t("hace") + " " + ((now - ts[best]) >= 60000 ? ((now - ts[best]) / 60000) + " min" : ((now - ts[best]) / 1000) + " s");
+                    + " · " + I18n.t("ago") + " " + ((now - ts[best]) >= 60000 ? ((now - ts[best]) / 60000) + " min" : ((now - ts[best]) / 1000) + " s");
                 txt.setTypeface(Typeface.DEFAULT_BOLD); txt.setTextSize(px(16));
                 float bw = Math.max(txt.measureText(a), txt.measureText(b) * 0.85f) + px(20), bh = px(48);
                 float bx = Math.max(left, Math.min(right - bw, x - bw / 2)), by = Math.max(top, y - bh - px(14));

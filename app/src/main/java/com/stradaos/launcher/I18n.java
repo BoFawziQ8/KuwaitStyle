@@ -13,16 +13,17 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Idiomas de KuwaitStyle (inglés, árabe, portugués, italiano, alemán, malayo, turco, francés, chino, húngaro, polaco, ruso). El código se escribe en español y cada texto se traduce al
- * mostrarse (tv(), toast(), ventanas TB, etc.) buscándolo en assets/i18n/LANG.txt.
+ * KuwaitStyle languages (English base, Arabic, Portuguese, Italian, German, Malay, Turkish, French, Chinese,
+ * Hungarian, Polish, Russian; Spanish only as an explicit choice). Text is written in English in the code and
+ * translated when shown (tv(), toast(), TB windows, etc.) looking it up in assets/i18n/LANG.txt.
  *
- * Formato del archivo: una línea por texto, «español<TAB>traducción». «\n» representa un salto de línea.
- * Un texto con {} es un patrón: «Guardado: {}<TAB>Saved: {}». Lo que va en {} también se traduce si está en la
- * tabla. En la traducción, {1}, {2}… permiten cambiar el orden. Si un texto no está en la tabla queda en español.
+ * File format: one text per line, «English<TAB>translation». «\n» is a line break.
+ * A text with {} is a pattern: «Saved: {}<TAB>Guardado: {}». The part in {} is translated too if it is in the
+ * table. In the translation, {1}, {2}… reorder the parts. If a text is not in the table it stays as written.
  */
 public class I18n {
-    static final String[] CODES = {"en", "ar", "pt", "it", "de", "ms", "tr", "fr", "zh", "hu", "pl", "ru"};
-    static final String[] NAMES = {"English", "العربية", "Português", "Italiano", "Deutsch", "Melayu", "Türkçe", "Français", "中文", "Magyar", "Polski", "Русский"};
+    static final String[] CODES = {"en", "ar", "pt", "it", "de", "ms", "tr", "fr", "zh", "hu", "pl", "ru", "es"};
+    static final String[] NAMES = {"English", "العربية", "Português", "Italiano", "Deutsch", "Melayu", "Türkçe", "Français", "中文", "Magyar", "Polski", "Русский", "Español"};
 
     static String lang = "en";
     static Locale loc = Locale.US;
@@ -42,14 +43,20 @@ public class I18n {
         int lit;   // letras fijas: se prueban primero los patrones más específicos
     }
 
-    /** Idioma guardado («auto», «en», «ar», «pt», «it», «de», «ms», «tr», «fr», «zh», «hu», «pl», «ru»). Por defecto inglés; no hay español. */
+    /**
+     * Saved language («auto», «en», …, «ru», «es»). English by default. Old installs that had Spanish from the
+     * original project move to English; Spanish is used only when the user picks it (lang_es_ok).
+     */
     static String pref(SharedPreferences p) {
         String v = p.getString("lang", null);
         if (v == null) {
             v = p.getBoolean("setup_done", false) ? "en" : "auto";
             p.edit().putString("lang", v).apply();
+        } else if ("es".equals(v) && !p.getBoolean("lang_es_ok", false)) {
+            v = "en";
+            p.edit().putString("lang", v).apply();
         } else if (!"auto".equals(v) && !isCode(v)) {
-            v = "en";   // KuwaitStyle no tiene español: instalaciones viejas pasan a inglés
+            v = "en";
             p.edit().putString("lang", v).apply();
         }
         return v;
@@ -60,9 +67,10 @@ public class I18n {
         return false;
     }
 
-    /** Idioma del sistema si es uno de los disponibles; si no, inglés. */
+    /** System language if it is one of the available ones; Spanish only when the user picks it; else English. */
     static String system() {
         String l = Locale.getDefault().getLanguage();
+        if ("es".equals(l)) return "en";
         for (String c : CODES) if (c.equals(l)) return l;
         return "en";
     }
@@ -83,12 +91,12 @@ public class I18n {
             : "tr".equals(code) ? new Locale("tr", "TR") : "fr".equals(code) ? Locale.FRANCE
             : "zh".equals(code) ? Locale.SIMPLIFIED_CHINESE : "hu".equals(code) ? new Locale("hu", "HU")
             : "pl".equals(code) ? new Locale("pl", "PL") : "ru".equals(code) ? new Locale("ru", "RU")
+            : "es".equals(code) ? new Locale("es", "ES")
             : Locale.US;
         num = "ar".equals(code) ? Locale.US : loc;
         map.clear();
         pats.clear();
         cache.clear();
-        if ("es".equals(code)) return;
         try {
             BufferedReader r = new BufferedReader(new InputStreamReader(c.getAssets().open("i18n/" + code + ".txt"), "UTF-8"));
             String line;
@@ -131,14 +139,14 @@ public class I18n {
         if (cs == null) return null;
         String key = cs.toString();
         if (key.length() == 0) return key;
-        String out = "es".equals(lang) ? key : tr(key, 0);
+        String out = tr(key, 0);
         return credit(key) ? out : brand(out);
     }
 
-    /** Textos de crédito al proyecto original: ahí «StradaOS» se queda como está. */
+    /** Credits to the original project: there «StradaOS» stays as it is. */
     private static boolean credit(String s) {
-        return s.contains("Basado en StradaOS") || s.startsWith("Proyecto original de lordnordic-debug")
-                || s.startsWith("KuwaitStyle es un fork de StradaOS") || s.startsWith("StradaOS (proyecto original");
+        return s.contains("Based on StradaOS") || s.startsWith("Original project by lordnordic-debug")
+                || s.startsWith("KuwaitStyle is a fork of StradaOS") || s.startsWith("StradaOS (original project");
     }
 
     /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork (StradaOS Link no). */
@@ -149,15 +157,15 @@ public class I18n {
         return s.replace("\u0000LINK\u0000", "StradaOS Link");
     }
 
-    /** ¿Hay traducción exacta de este texto en el idioma de ahora? (en español, siempre) */
+    /** Is there a translation for this text in the current language? */
     static synchronized boolean has(String s) {
-        if ("es".equals(lang) || s != null && map.containsKey(s)) return true;
-        return s != null && !tr(s, 0).equals(s);              // con patrón («… del cilindro {}.»)
+        if (s == null) return false;
+        return map.containsKey(s) || !tr(s, 0).equals(s);      // exact entry or pattern («… {}.»)
     }
 
-    /** Texto de varias líneas (diagnósticos): se traduce cada línea por separado. */
+    /** Multi-line text (diagnostics): each line is translated on its own. */
     static String lines(String s) {
-        if (s == null || "es".equals(lang)) return s;
+        if (s == null) return s;
         String[] ls = s.split("\n", -1);
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < ls.length; i++) {
@@ -252,6 +260,7 @@ public class I18n {
         if ("ar".equals(lang)) return "EEEE، d MMMM";
         if ("zh".equals(lang)) return "EEEE, M月d日";
         if ("hu".equals(lang)) return "MMMM d., EEEE";
+        if ("es".equals(lang)) return "EEEE, d 'de' MMMM";
         return "EEEE, d MMMM";
     }
 }

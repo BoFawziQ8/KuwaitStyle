@@ -259,29 +259,29 @@ public class Nav {
             p.offline = true;
             String kind = translateTag(h.tag);
             String d = Double.isNaN(lat) || Double.isNaN(lon) ? "" : fmtStepDist(h.distM, mph);
-            p.sub = kind + (d.length() > 0 ? " · " + d : "") + " · " + I18n.t("Mapa local");
+            p.sub = kind + (d.length() > 0 ? " · " + d : "") + " · " + I18n.t("Local map");
             out.add(p);
         }
         return out;
     }
 
     private static String translateTag(String tag) {
-        if ("city".equals(tag)) return I18n.t("Ciudad");
-        if ("town".equals(tag) || "village".equals(tag) || "hamlet".equals(tag)) return I18n.t("Pueblo");
-        if ("suburb".equals(tag) || "neighbourhood".equals(tag) || "quarter".equals(tag)) return I18n.t("Barrio");
-        if ("street".equals(tag)) return I18n.t("Calle");
-        if ("fuel".equals(tag)) return I18n.t("Estación de servicio");
+        if ("city".equals(tag)) return I18n.t("City");
+        if ("town".equals(tag) || "village".equals(tag) || "hamlet".equals(tag)) return I18n.t("Town");
+        if ("suburb".equals(tag) || "neighbourhood".equals(tag) || "quarter".equals(tag)) return I18n.t("Neighborhood");
+        if ("street".equals(tag)) return I18n.t("Street");
+        if ("fuel".equals(tag)) return I18n.t("Gas station");
         if ("hospital".equals(tag)) return I18n.t("Hospital");
-        if ("clinic".equals(tag) || "doctors".equals(tag)) return I18n.t("Clínica");
-        if ("pharmacy".equals(tag)) return I18n.t("Farmacia");
-        if ("parking".equals(tag)) return I18n.t("Parqueadero");
-        if ("restaurant".equals(tag) || "fast_food".equals(tag)) return I18n.t("Restaurante");
-        if ("cafe".equals(tag)) return I18n.t("Cafetería");
-        if ("supermarket".equals(tag) || "convenience".equals(tag)) return I18n.t("Supermercado");
+        if ("clinic".equals(tag) || "doctors".equals(tag)) return I18n.t("Clinic");
+        if ("pharmacy".equals(tag)) return I18n.t("Pharmacy");
+        if ("parking".equals(tag)) return I18n.t("Parking");
+        if ("restaurant".equals(tag) || "fast_food".equals(tag)) return I18n.t("Restaurant");
+        if ("cafe".equals(tag)) return I18n.t("Cafe");
+        if ("supermarket".equals(tag) || "convenience".equals(tag)) return I18n.t("Supermarket");
         if ("hotel".equals(tag)) return I18n.t("Hotel");
-        if ("aerodrome".equals(tag) || "airport".equals(tag)) return I18n.t("Aeropuerto");
-        if ("station".equals(tag)) return I18n.t("Estación");
-        return I18n.t("Lugar");
+        if ("aerodrome".equals(tag) || "airport".equals(tag)) return I18n.t("Airport");
+        if ("station".equals(tag)) return I18n.t("Station");
+        return I18n.t("Place");
     }
 
     private static Place parseCoords(String q) {
@@ -296,7 +296,7 @@ public class Nav {
             p.lat = la;
             p.lon = lo;
             p.name = String.format(Locale.US, "%.5f, %.5f", la, lo);
-            p.sub = I18n.t("Coordenadas");
+            p.sub = I18n.t("Coordinates");
             return p;
         } catch (Throwable e) {
             return null;
@@ -309,7 +309,7 @@ public class Nav {
         p.lat = lat;
         p.lon = lon;
         p.name = String.format(Locale.US, "%.5f, %.5f", lat, lon);
-        p.sub = I18n.t("Coordenadas");
+        p.sub = I18n.t("Coordinates");
         return p;
     }
 
@@ -731,7 +731,7 @@ public class Nav {
                                    final List<Place> stops, final boolean wantAlternatives, final RoutesCb cb) {
         final Context app = c != null ? c.getApplicationContext() : null;
         if (stops == null || stops.isEmpty()) {
-            UI.post(new Runnable() { public void run() { cb.onRoutes(null, I18n.t("No se encontró ruta")); } });
+            UI.post(new Runnable() { public void run() { cb.onRoutes(null, I18n.t("No route found")); } });
             return;
         }
         final List<Place> stopsCopy = new ArrayList<Place>(stops);
@@ -789,9 +789,9 @@ public class Nav {
                     }
                 }
                 final List<Route> fr = routes != null && !routes.isEmpty() ? routes : null;
-                String fallbackErr = err != null ? err : I18n.t("No se encontró ruta");
+                String fallbackErr = err != null ? err : I18n.t("No route found");
                 if (fr == null && offlineMode && LiveMapView.fileMap == null) {
-                    fallbackErr = I18n.t("Para rutas largas o sin mapa local hace falta internet");
+                    fallbackErr = I18n.t("Internet is required for long routes or without a local map");
                 }
                 final String fe = fr == null ? fallbackErr : null;
                 UI.post(new Runnable() {
@@ -845,7 +845,7 @@ public class Nav {
     }
 
     private static String tomtomLang() {
-        String lang = I18n.lang != null ? I18n.lang : "es";
+        String lang = I18n.lang != null ? I18n.lang : "en";
         String country = I18n.loc != null ? I18n.loc.getCountry() : "";
         if ("es".equals(lang)) return "ES".equalsIgnoreCase(country) ? "es-ES" : "es-419";
         if ("en".equals(lang)) return "GB".equalsIgnoreCase(country) ? "en-GB" : "en-US";
@@ -1137,7 +1137,7 @@ public class Nav {
         depart.lon = rr.startLon;
         depart.street = firstSt;
         depart.icon = 0;
-        depart.instruction = firstSt.length() > 0 ? "Sal por " + firstSt : "Inicia el recorrido";
+        depart.instruction = firstSt.length() > 0 ? "Sal por " + firstSt : "Start driving";
         r.steps.add(depart);
         ptIndices.add(0);
 
@@ -1156,7 +1156,7 @@ public class Nav {
                 st.lon = r.pts[vIdx * 2 + 1];
                 st.icon = 8;
                 st.street = exitSt;
-                st.instruction = exitSt.length() > 0 ? "En la rotonda, sigue hacia " + exitSt : "En la rotonda, toma la salida";
+                st.instruction = exitSt.length() > 0 ? "En la rotonda, sigue hacia " + exitSt : "At the roundabout, take the exit";
                 r.steps.add(st);
                 ptIndices.add(vIdx);
                 curStreet = exitSt;
@@ -1199,7 +1199,7 @@ public class Nav {
         arr.lon = r.pts[(nPts - 1) * 2 + 1];
         arr.icon = 9;
         arr.street = destName != null ? destName : "";
-        arr.instruction = "Llegaste a tu destino";
+        arr.instruction = "You have arrived at your destination";
         r.steps.add(arr);
         ptIndices.add(nPts - 1);
 
@@ -1256,16 +1256,16 @@ public class Nav {
 
     private static String offlineTurnText(int icon, String street) {
         boolean hasSt = street != null && street.length() > 0;
-        if (icon == 9) return "Llegaste a tu destino";
-        if (icon == 8) return hasSt ? "En la rotonda, sigue hacia " + street : "En la rotonda, toma la salida";
-        if (icon == 4) return hasSt ? "Haz un giro en U en " + street : "Haz un giro en U";
-        if (icon == 1) return hasSt ? "Gira levemente a la derecha en " + street : "Gira levemente a la derecha";
-        if (icon == 2) return hasSt ? "Gira a la derecha en " + street : "Gira a la derecha";
-        if (icon == 3) return hasSt ? "Gira fuerte a la derecha en " + street : "Gira fuerte a la derecha";
-        if (icon == 7) return hasSt ? "Gira levemente a la izquierda en " + street : "Gira levemente a la izquierda";
-        if (icon == 6) return hasSt ? "Gira a la izquierda en " + street : "Gira a la izquierda";
-        if (icon == 5) return hasSt ? "Gira fuerte a la izquierda en " + street : "Gira fuerte a la izquierda";
-        return hasSt ? "Continúa por " + street : "Sigue recto";
+        if (icon == 9) return "You have arrived at your destination";
+        if (icon == 8) return hasSt ? "En la rotonda, sigue hacia " + street : "At the roundabout, take the exit";
+        if (icon == 4) return hasSt ? "Haz un giro en U en " + street : "Make a U-turn";
+        if (icon == 1) return hasSt ? "Gira levemente a la derecha en " + street : "Turn slight right";
+        if (icon == 2) return hasSt ? "Gira a la derecha en " + street : "Turn right";
+        if (icon == 3) return hasSt ? "Gira fuerte a la derecha en " + street : "Turn sharp right";
+        if (icon == 7) return hasSt ? "Gira levemente a la izquierda en " + street : "Turn slight left";
+        if (icon == 6) return hasSt ? "Gira a la izquierda en " + street : "Turn left";
+        if (icon == 5) return hasSt ? "Gira fuerte a la izquierda en " + street : "Turn sharp left";
+        return hasSt ? "Continúa por " + street : "Go straight";
     }
 
     private static void saveActiveFile(Context c, Route r) {
@@ -1601,7 +1601,7 @@ public class Nav {
                                 Place wp = li < stops.size() ? stops.get(li) : null;
                                 st.icon = 9;
                                 st.street = wp != null && wp.name != null ? wp.name : "";
-                                st.instruction = st.street.length() > 0 ? "Parada: " + st.street : "Parada intermedia";
+                                st.instruction = st.street.length() > 0 ? "Parada: " + st.street : "Stopover";
                             } else {
                                 st.icon = maneuverIcon(type, mod);
                                 st.instruction = maneuverText(type, mod, exit, st.street);
@@ -1629,7 +1629,7 @@ public class Nav {
                 arr.distM = r.totalDistM; arr.durS = r.totalDurS;
                 arr.icon = 9;
                 arr.street = last.name != null ? last.name : "";
-                arr.instruction = "Llegaste a tu destino";
+                arr.instruction = "You have arrived at your destination";
                 r.steps.add(arr);
             }
 
@@ -1869,7 +1869,7 @@ public class Nav {
             arr.distM = r.totalDistM; arr.durS = r.totalDurS;
             arr.icon = 9;
             arr.street = destName != null ? destName : "";
-            arr.instruction = "Llegaste a tu destino";
+            arr.instruction = "You have arrived at your destination";
             r.steps.add(arr);
             stepPts.add(nPts - 1);
         }
@@ -1968,12 +1968,12 @@ public class Nav {
     }
 
     public static String incidentLabel(int category) {
-        if (category == 8) return I18n.t("Vía cerrada");
-        if (category == 7) return I18n.t("Carril cerrado");
-        if (category == 1) return I18n.t("Accidente");
-        if (category == 9) return I18n.t("Obras en la vía");
-        if (category == 6) return I18n.t("Tráfico detenido");
-        return I18n.t("Incidente en la vía");
+        if (category == 8) return I18n.t("Road closed");
+        if (category == 7) return I18n.t("Lane closed");
+        if (category == 1) return I18n.t("Accident");
+        if (category == 9) return I18n.t("Roadworks");
+        if (category == 6) return I18n.t("Stopped traffic");
+        return I18n.t("Road incident");
     }
 
     /** Escanea radares fijos de velocidad en el mapa .map cerca de las rutas calculadas. */
@@ -2041,23 +2041,23 @@ public class Nav {
 
     private static String maneuverText(String type, String mod, int exit, String street) {
         boolean hasSt = street != null && street.length() > 0;
-        if ("arrive".equals(type)) return "Llegaste a tu destino";
-        if ("depart".equals(type)) return hasSt ? "Sal por " + street : "Inicia el recorrido";
+        if ("arrive".equals(type)) return "You have arrived at your destination";
+        if ("depart".equals(type)) return hasSt ? "Sal por " + street : "Start driving";
         if ("roundabout".equals(type) || "rotary".equals(type)) {
             if (exit > 0) return hasSt ? "En la rotonda, salida " + exit + " hacia " + street : "En la rotonda, toma la salida " + exit;
-            return hasSt ? "En la rotonda, sigue hacia " + street : "En la rotonda, toma la salida";
+            return hasSt ? "En la rotonda, sigue hacia " + street : "At the roundabout, take the exit";
         }
-        if ("uturn".equals(mod)) return hasSt ? "Haz un giro en U en " + street : "Haz un giro en U";
-        if ("slight right".equals(mod)) return hasSt ? "Gira levemente a la derecha en " + street : "Gira levemente a la derecha";
-        if ("right".equals(mod)) return hasSt ? "Gira a la derecha en " + street : "Gira a la derecha";
-        if ("sharp right".equals(mod)) return hasSt ? "Gira fuerte a la derecha en " + street : "Gira fuerte a la derecha";
-        if ("slight left".equals(mod)) return hasSt ? "Gira levemente a la izquierda en " + street : "Gira levemente a la izquierda";
-        if ("left".equals(mod)) return hasSt ? "Gira a la izquierda en " + street : "Gira a la izquierda";
-        if ("sharp left".equals(mod)) return hasSt ? "Gira fuerte a la izquierda en " + street : "Gira fuerte a la izquierda";
+        if ("uturn".equals(mod)) return hasSt ? "Haz un giro en U en " + street : "Make a U-turn";
+        if ("slight right".equals(mod)) return hasSt ? "Gira levemente a la derecha en " + street : "Turn slight right";
+        if ("right".equals(mod)) return hasSt ? "Gira a la derecha en " + street : "Turn right";
+        if ("sharp right".equals(mod)) return hasSt ? "Gira fuerte a la derecha en " + street : "Turn sharp right";
+        if ("slight left".equals(mod)) return hasSt ? "Gira levemente a la izquierda en " + street : "Turn slight left";
+        if ("left".equals(mod)) return hasSt ? "Gira a la izquierda en " + street : "Turn left";
+        if ("sharp left".equals(mod)) return hasSt ? "Gira fuerte a la izquierda en " + street : "Turn sharp left";
         if ("merge".equals(type) || "on ramp".equals(type) || "off ramp".equals(type)) {
-            return hasSt ? "Incorpórate a " + street : "Toma el desvío";
+            return hasSt ? "Incorpórate a " + street : "Take the ramp";
         }
-        return hasSt ? "Continúa por " + street : "Sigue recto";
+        return hasSt ? "Continúa por " + street : "Go straight";
     }
 
     private static double[] decodePolyline(String encoded) {
@@ -2234,7 +2234,7 @@ public class Nav {
             lastCamIdx = foundCamIdx;
             lastCamChimeAt = nowSp;
             playAlertTone(c, Beep.UP, 260);
-            if (c != null) speakRaw(c, I18n.t("Radar de velocidad adelante"));
+            if (c != null) speakRaw(c, I18n.t("Speed camera ahead"));
         }
 
         // desvío de ruta -> recalcular (conservando paradas aún pendientes)
@@ -2272,7 +2272,7 @@ public class Nav {
                         Route nr = routes != null && !routes.isEmpty() ? routes.get(0) : null;
                         if (nr != null) {
                             activate(c, nr);
-                            speakRaw(c, I18n.t("Ruta recalculada"));
+                            speakRaw(c, I18n.t("Route recalculated"));
                         } else {
                             offlineOffRoute = true;
                             offRouteM = curCross;
@@ -2463,8 +2463,8 @@ public class Nav {
 
     private static String shortErr(Throwable e) {
         String m = String.valueOf(e.getMessage());
-        if (e instanceof java.net.UnknownHostException) return I18n.t("sin internet / DNS");
-        if (e instanceof java.net.SocketTimeoutException) return I18n.t("tiempo agotado");
+        if (e instanceof java.net.UnknownHostException) return I18n.t("no internet / DNS");
+        if (e instanceof java.net.SocketTimeoutException) return I18n.t("timed out");
         if (m.startsWith("HTTP")) return m;
         return e.getClass().getSimpleName();
     }

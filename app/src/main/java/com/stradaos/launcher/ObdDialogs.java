@@ -68,8 +68,8 @@ class ObdDialogs {
     static String deviceName(Context c) {
         SharedPreferences p = Obd.prefs(c);
         String addr = p.getString("obd_addr", null);
-        if (addr == null) return I18n.t("Sin elegir");
-        return "demo".equals(addr) ? I18n.t("Auto simulado") : p.getString("obd_name", addr);
+        if (addr == null) return I18n.t("Not chosen");
+        return "demo".equals(addr) ? I18n.t("Simulated car") : p.getString("obd_name", addr);
     }
 
     void pickAdapter() {
@@ -91,12 +91,12 @@ class ObdDialogs {
         for (int i = 0; i < nBt; i++) labels[i] = "Bluetooth · " + opts.get(i)[1];
         for (int i = 0; i < nUsb; i++) labels[nBt + i] = "USB · " + UsbSerial.label(usbs.get(i));
         final int base = nBt + nUsb;
-        labels[base] = I18n.t("Buscar escáneres Bluetooth cercanos");
-        labels[base + 1] = I18n.t("Escáner por cable USB");
-        labels[base + 2] = I18n.t("Escáner Wi-Fi (escribir IP y puerto)");
-        labels[base + 3] = I18n.t("Auto simulado (para probar)");
+        labels[base] = I18n.t("Search for nearby Bluetooth scanners");
+        labels[base + 1] = I18n.t("USB cable scanner");
+        labels[base + 2] = I18n.t("Wi-Fi scanner (enter IP and port)");
+        labels[base + 3] = I18n.t("Simulated car (for testing)");
         tb().raw().wide()
-            .setTitle(I18n.t(nBt == 0 && nUsb == 0 ? "No hay escáneres Bluetooth emparejados: emparéjalo en los ajustes del equipo" : "Elige tu escáner"))
+            .setTitle(I18n.t(nBt == 0 && nUsb == 0 ? "No paired Bluetooth scanners: pair it in the head unit's settings" : "Choose your scanner"))
             .setItems(labels, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 if (w < nBt) choose(opts.get(w)[0], opts.get(w)[1]);
                 else if (w < base) chooseUsb(usbs.get(w - nBt));
@@ -104,15 +104,15 @@ class ObdDialogs {
                 else if (w == base) discover();
                 else if (w == base + 2) {
                     String cur = prefs.getString("obd_addr", "");
-                    askText(I18n.t("IP y puerto del escáner Wi-Fi"), cur.startsWith("tcp:") ? cur.substring(4) : "192.168.0.10:35000",
+                    askText(I18n.t("Wi-Fi scanner IP and port"), cur.startsWith("tcp:") ? cur.substring(4) : "192.168.0.10:35000",
                         "192.168.0.10:35000", new TextCb() { public void on(String v) {
                             v = v.trim();
-                            if (!v.matches("[^:\\s]+:\\d{1,5}")) { toast("Escribe IP:puerto, por ejemplo 192.168.0.10:35000"); return; }
+                            if (!v.matches("[^:\\s]+:\\d{1,5}")) { toast("Enter IP:port, for example 192.168.0.10:35000"); return; }
                             choose("tcp:" + v, "Wi-Fi " + v);
                         }});
-                } else choose("demo", I18n.t("Auto simulado"));
+                } else choose("demo", I18n.t("Simulated car"));
             }})
-            .setNegativeButton(I18n.t("Cancelar"), null).show();
+            .setNegativeButton(I18n.t("Cancel"), null).show();
     }
 
     /** 2.31 (#51): cable USB elegido. Android pide permiso para usarlo (una ventana); StradaOS espera la respuesta. */
@@ -126,9 +126,9 @@ class ObdDialogs {
         List<android.hardware.usb.UsbDevice> usbs = UsbSerial.find(a);
         if (usbs.size() == 1) { chooseUsb(usbs.get(0)); return; }
         if (usbs.isEmpty()) {
-            tb().setTitle(I18n.t("Escáner por cable USB"))
-                .setMessage(I18n.t("No veo ningún escáner USB conectado. Conecta el cable ELM327 USB a la pantalla (si hace falta, con un adaptador OTG), enchúfalo en el conector OBD con el contacto puesto y vuelve a intentar. Sirven los cables con chip CH340, FTDI, PL2303 o CP2102."))
-                .setNegativeButton(I18n.t("Cerrar"), null).show();
+            tb().setTitle(I18n.t("USB cable scanner"))
+                .setMessage(I18n.t("I can't see any USB scanner connected. Plug the ELM327 USB cable into the screen (with an OTG adapter if needed), plug it into the OBD port with the ignition on and try again. Cables with a CH340, FTDI, PL2303 or CP2102 chip work."))
+                .setNegativeButton(I18n.t("Close"), null).show();
             return;
         }
         pickAdapter();
@@ -154,9 +154,9 @@ class ObdDialogs {
 
     void discover() {
         final BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
-        if (ad == null) { toast("Este equipo no tiene Bluetooth"); return; }
+        if (ad == null) { toast("This device has no Bluetooth"); return; }
         if (!ad.isEnabled()) {
-            try { a.startActivity(new android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)); } catch (Throwable e) { toast("El Bluetooth está apagado"); }
+            try { a.startActivity(new android.content.Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)); } catch (Throwable e) { toast("Bluetooth is off"); }
             return;
         }
         // Android 6+: buscar equipos Bluetooth pide el permiso de ubicación (versión Play en Android 12+: «Dispositivos cercanos»)
@@ -178,13 +178,13 @@ class ObdDialogs {
                 showFound(true);
             } else if (BluetoothDevice.ACTION_BOND_STATE_CHANGED.equals(act) && d != null && pairing != null && d.getAddress().equals(pairing.getAddress())) {
                 if (d.getBondState() == BluetoothDevice.BOND_BONDED) {
-                    toast(I18n.t("Emparejado") + ": " + name(d));
+                    toast(I18n.t("Paired") + ": " + name(d));
                     pairing = null;
                     stopDiscovery();
                     choose("bt:" + d.getAddress(), name(d));
                 } else if (d.getBondState() == BluetoothDevice.BOND_NONE) {
                     pairing = null;
-                    toast("No se pudo emparejar. Prueba con la clave 1234 o 0000.");
+                    toast("Couldn't pair. Try PIN 1234 or 0000.");
                 }
             }
         }};
@@ -198,7 +198,7 @@ class ObdDialogs {
 
     void onPermission(boolean granted) {
         if (granted) discover();
-        else toast("Sin el permiso de ubicación Android no deja buscar equipos Bluetooth");
+        else toast("Without location permission Android won't allow searching for Bluetooth devices");
     }
 
     private static String name(BluetoothDevice d) {
@@ -218,11 +218,11 @@ class ObdDialogs {
         String[] labels = new String[list.size()];
         for (int i = 0; i < list.size(); i++) {
             BluetoothDevice d = list.get(i);
-            labels[i] = (looksObd(name(d)) ? "★ " : "") + name(d) + (d.getBondState() == BluetoothDevice.BOND_BONDED ? "  · " + I18n.t("emparejado") : "");
+            labels[i] = (looksObd(name(d)) ? "★ " : "") + name(d) + (d.getBondState() == BluetoothDevice.BOND_BONDED ? "  · " + I18n.t("paired") : "");
         }
         TB b = (TB) tb().raw().wide()
-            .setTitle(I18n.t(finished ? (list.isEmpty() ? "No se encontraron equipos. ¿Está el escáner enchufado y el contacto puesto?" : "Elige tu escáner")
-                : "Buscando… (enchufa el escáner y pon el contacto)"));
+            .setTitle(I18n.t(finished ? (list.isEmpty() ? "No devices found. Is the scanner plugged in and the ignition on?" : "Choose your scanner")
+                : "Searching… (plug in the scanner and turn the ignition on)"));
         if (labels.length > 0) b.setItems(labels, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
             BluetoothDevice dev = list.get(w);
             if (dev.getBondState() == BluetoothDevice.BOND_BONDED) { stopDiscovery(); choose("bt:" + dev.getAddress(), name(dev)); return; }
@@ -230,16 +230,16 @@ class ObdDialogs {
             try { BluetoothAdapter.getDefaultAdapter().cancelDiscovery(); } catch (Throwable ignored) { }
             boolean ok = false;
             try { ok = (Boolean) dev.getClass().getMethod("createBond").invoke(dev); } catch (Throwable ignored) { }   // API 19 (en 4.x por reflexión)
-            if (ok) toast("Emparejando… si pide clave, escribe 1234 o 0000");
+            if (ok) toast("Pairing… if asked for a PIN, enter 1234 or 0000");
             else {
                 pairing = null;
-                toast("Emparéjalo en los ajustes de Bluetooth del equipo");
+                toast("Pair it in the head unit's Bluetooth settings");
                 try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)); } catch (Throwable ignored) { }
             }
         }});
-        else b.setMessage(I18n.t("Los escáneres suelen llamarse OBDII, OBD2, V-LINK o Vgate."));
-        if (finished) b.setPositiveButton(I18n.t("Buscar de nuevo"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { discover(); } });
-        b.setNegativeButton(I18n.t("Cerrar"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { if (pairing == null) stopDiscovery(); } });
+        else b.setMessage(I18n.t("Scanners are usually called OBDII, OBD2, V-LINK or Vgate."));
+        if (finished) b.setPositiveButton(I18n.t("Search again"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { discover(); } });
+        b.setNegativeButton(I18n.t("Close"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { if (pairing == null) stopDiscovery(); } });
         btDlg = b.show();
     }
 
@@ -271,25 +271,25 @@ class ObdDialogs {
         if (al.key.startsWith("dtc_")) { showCode(al.key.substring(4)); return; }
         final Obd.Sensor sensor = sensorOf(al.key);
         TB b = (TB) tb().raw().wide().setTitle(al.title()).setMessage(al.advice());
-        b.setPositiveButton(I18n.t("Preguntar a la IA"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { askAiAlert(al); } });
-        if (sensor != null) b.setNeutralButton(I18n.t("Ajustar esta alerta"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { editAlert(sensor); } });
-        b.setNegativeButton(I18n.t("Cerrar"), null);
+        b.setPositiveButton(I18n.t("Ask the AI"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { askAiAlert(al); } });
+        if (sensor != null) b.setNeutralButton(I18n.t("Adjust this alert"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { editAlert(sensor); } });
+        b.setNegativeButton(I18n.t("Close"), null);
         b.show();
     }
 
     private void askAiAlert(final Obd.Alert al) {
         if (!DtcInfo.aiReady(a)) { askAi(null); return; }
-        final AlertDialog wait = tb().setTitle(al.title()).setMessage("Preguntando a la IA…").setNegativeButton("Cerrar", null).show();
+        final AlertDialog wait = tb().setTitle(al.title()).setMessage("Asking the AI…").setNegativeButton("Close", null).show();
         DtcInfo.explainAlert(a, al.title(), new DtcInfo.AiCb() { public void on(String text, String error) {
             try { wait.dismiss(); } catch (Throwable ignored) { }
             if (a.isFinishing()) return;
-            tb().raw().wide().setTitle(text != null ? al.title() : I18n.t("No se pudo consultar la IA"))
-                .setMessage(text != null ? text : I18n.t(error)).setNegativeButton(I18n.t("Cerrar"), null).show();
+            tb().raw().wide().setTitle(text != null ? al.title() : I18n.t("Couldn't reach the AI"))
+                .setMessage(text != null ? text : I18n.t(error)).setNegativeButton(I18n.t("Close"), null).show();
         }});
     }
 
     static String limits(Obd.Sensor s) {
-        if (!s.enabled) return I18n.t("Apagada");
+        if (!s.enabled) return I18n.t("Off");
         StringBuilder b = new StringBuilder();
         if (!Float.isNaN(s.hi1)) b.append(num(s.hi1)).append(" / ").append(num(s.hi2)).append(' ').append(s.unit);
         if (!Float.isNaN(s.lo1)) { if (b.length() > 0) b.append(" · "); b.append("< ").append(num(s.lo1)).append(" / ").append(num(s.lo2)).append(' ').append(s.unit); }
@@ -303,15 +303,15 @@ class ObdDialogs {
     void editAlert(final Obd.Sensor s) {
         if (s.def == null) s.load(prefs);
         final List<String[]> fields = new ArrayList<String[]>();   // sufijo, nombre
-        if (!Float.isNaN(s.def[0])) { fields.add(new String[]{"hi1", "Aviso sobre"}); fields.add(new String[]{"hi2", "Alerta sobre"}); }
-        if (!Float.isNaN(s.def[2])) { fields.add(new String[]{"lo1", "Aviso bajo"}); fields.add(new String[]{"lo2", "Alerta bajo"}); }
-        if (!Float.isNaN(s.def[4])) { fields.add(new String[]{"abs1", "Aviso sobre ±"}); fields.add(new String[]{"abs2", "Alerta sobre ±"}); }
+        if (!Float.isNaN(s.def[0])) { fields.add(new String[]{"hi1", "Warning above"}); fields.add(new String[]{"hi2", "Alert above"}); }
+        if (!Float.isNaN(s.def[2])) { fields.add(new String[]{"lo1", "Warning below"}); fields.add(new String[]{"lo2", "Alert below"}); }
+        if (!Float.isNaN(s.def[4])) { fields.add(new String[]{"abs1", "Warning above ±"}); fields.add(new String[]{"abs2", "Alert above ±"}); }
         final float[] cur = {s.hi1, s.hi2, s.lo1, s.lo2, s.abs1, s.abs2};
         final String[] sufs = {"hi1", "hi2", "lo1", "lo2", "abs1", "abs2"};
         List<String> labels = new ArrayList<String>();
-        labels.add(I18n.t("Vigilar") + ": " + I18n.t(s.enabled ? "Sí" : "No"));
+        labels.add(I18n.t("Watch") + ": " + I18n.t(s.enabled ? "Yes" : "No"));
         for (String[] f : fields) labels.add(I18n.t(f[1]) + ": " + num(cur[java.util.Arrays.asList(sufs).indexOf(f[0])]) + " " + s.unit);
-        labels.add(I18n.t("Valores de fábrica"));
+        labels.add(I18n.t("Factory values"));
         tb().raw().wide().setTitle(I18n.t(s.label))
             .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 if (w == 0) { prefs.edit().putBoolean("obd_alert_" + s.key, !s.enabled).apply(); applyAlerts(); editAlert(s); }
@@ -323,7 +323,7 @@ class ObdDialogs {
                             float nv = Float.parseFloat(t.trim().replace(',', '.'));
                             prefs.edit().putFloat("obd_thr_" + s.key + "_" + f[0], nv).apply();
                             applyAlerts();
-                        } catch (Throwable e) { toast("Escribe un número"); }
+                        } catch (Throwable e) { toast("Enter a number"); }
                         editAlert(s);
                     }});
                 } else {
@@ -334,7 +334,7 @@ class ObdDialogs {
                     editAlert(s);
                 }
             }})
-            .setNegativeButton(I18n.t("Listo"), null)
+            .setNegativeButton(I18n.t("Done"), null)
             .show();
     }
 
@@ -349,23 +349,23 @@ class ObdDialogs {
         final DtcInfo.Entry e = DtcInfo.get(a, code);
         StringBuilder m = new StringBuilder();
         m.append(DtcInfo.system(code)).append("\n\n");
-        if (e.es != null) m.append(e.es).append("\n\n").append(I18n.t("Qué hacer")).append(": ").append(e.advice).append("\n\n");
+        if (e.es != null) m.append(e.es).append("\n\n").append(I18n.t("What to do")).append(": ").append(e.advice).append("\n\n");
         if (e.en != null) m.append("SAE: ").append(e.en).append("\n\n");
         if (Obd.freezeDone && code.equals(Obd.freezeCode) && Obd.freeze != null && !Obd.freeze.isEmpty()) {
-            m.append(I18n.t("Datos del motor cuando se registró la falla")).append(":\n");
+            m.append(I18n.t("Engine data when the fault was recorded")).append(":\n");
             for (java.util.Map.Entry<Integer, byte[]> f : Obd.freeze.entrySet()) {
                 String v = Scan.value(f.getKey(), f.getValue());
                 if (v != null) m.append("· ").append(I18n.t(Scan.name(f.getKey()))).append(": ").append(v).append('\n');
             }
             m.append('\n');
         } else if (Obd.running() && !Obd.freezeDone) Obd.requestFreeze();
-        if (e.ai != null) m.append(I18n.t("Explicación de la IA")).append(":\n").append(e.ai);
-        else if (e.es == null && e.en == null) m.append(I18n.t("Este código no está en la tabla sin conexión: suele ser un código propio de la marca. La IA puede explicarlo."));
+        if (e.ai != null) m.append(I18n.t("AI explanation")).append(":\n").append(e.ai);
+        else if (e.es == null && e.en == null) m.append(I18n.t("This code isn't in the offline table: it's usually a manufacturer-specific code. The AI can explain it."));
         if (code.charAt(0) == 'B' || code.charAt(0) == 'C')
-            m.append("\n\n").append(I18n.t("Ojo: los códigos de airbag, ABS y carrocería normalmente no se leen con OBD-II genérico; si aparece aquí es porque el auto lo reporta al computador del motor."));
+            m.append("\n\n").append(I18n.t("Note: airbag, ABS and body codes usually can't be read with generic OBD-II; if it shows here, the car reports it to the engine computer."));
         TB b = (TB) tb().raw().wide().setTitle(code).setMessage(m.toString().trim());
-        b.setNegativeButton(I18n.t("Cerrar"), null);
-        b.setPositiveButton(I18n.t(e.ai != null ? "Volver a preguntar a la IA" : "Explicar con IA"), new DialogInterface.OnClickListener() {
+        b.setNegativeButton(I18n.t("Close"), null);
+        b.setPositiveButton(I18n.t(e.ai != null ? "Ask the AI again" : "Explain with AI"), new DialogInterface.OnClickListener() {
             public void onClick(DialogInterface d, int w) { askAi(code); }
         });
         b.show();
@@ -373,18 +373,18 @@ class ObdDialogs {
 
     void askAi(final String code) {
         if (!DtcInfo.aiReady(a)) {
-            tb().setTitle("Explicar con IA")
-                .setMessage("Para que una IA explique los códigos, pon tu API key (Claude, Groq, Gemini u otra) en Ajustes → Tu vehículo → Escáner OBD-II → Inteligencia artificial. Las explicaciones se guardan en el equipo y después funcionan sin internet.")
-                .setNegativeButton("Cerrar", null).show();
+            tb().setTitle("Explain with AI")
+                .setMessage("For an AI to explain the codes, enter your API key (Claude, Groq, Gemini or another) in Settings → Your vehicle → OBD-II scanner → Artificial intelligence. Explanations are saved on the device and then work offline.")
+                .setNegativeButton("Close", null).show();
             return;
         }
         if (code == null) return;
-        final AlertDialog wait = tb().setTitle(code).setMessage("Preguntando a la IA…").setNegativeButton("Cerrar", null).show();
+        final AlertDialog wait = tb().setTitle(code).setMessage("Asking the AI…").setNegativeButton("Close", null).show();
         DtcInfo.explain(a, code, new DtcInfo.AiCb() { public void on(String text, String error) {
             try { wait.dismiss(); } catch (Throwable ignored) { }
             if (a.isFinishing()) return;
             if (text == null) {
-                tb().setTitle("No se pudo consultar la IA").setMessage(I18n.t(error)).setNegativeButton("Cerrar", null).show();
+                tb().setTitle("Couldn't reach the AI").setMessage(I18n.t(error)).setNegativeButton("Close", null).show();
                 return;
             }
             done();
@@ -394,36 +394,36 @@ class ObdDialogs {
 
     void confirmClear() {
         if (Obd.RPM.has() && Obd.RPM.value > 400) {
-            tb().setTitle("Borrar códigos").setMessage("Apaga el motor y deja solo el contacto puesto para borrar los códigos.")
-                .setNegativeButton("Cerrar", null).show();
+            tb().setTitle("Clear codes").setMessage("Turn off the engine and leave only the ignition on to clear the codes.")
+                .setNegativeButton("Close", null).show();
             return;
         }
-        tb().setTitle("¿Borrar los códigos de falla?")
-            .setMessage("Se apaga la luz del motor y se borran los datos que usa el taller para diagnosticar; también se reinician los monitores de emisiones. No se puede deshacer y, si la falla sigue, el código volverá a aparecer. Anota los códigos antes.")
-            .setPositiveButton("Borrar", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { Obd.requestClear(); } })
-            .setNegativeButton("Cancelar", null).show();
+        tb().setTitle("Clear the trouble codes?")
+            .setMessage("The check engine light turns off and the data the garage uses for diagnosis is erased; emission monitors are reset too. It can't be undone and, if the fault persists, the code will come back. Write the codes down first.")
+            .setPositiveButton("Clear", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { Obd.requestClear(); } })
+            .setNegativeButton("Cancel", null).show();
     }
 
     // ───────────────────────── motor y protocolo ─────────────────────────
 
     static String protocolName(String p) {
-        if ("6".equals(p)) return I18n.t("CAN 11 bits · 500 kbps");
-        if ("7".equals(p)) return I18n.t("CAN 29 bits · 500 kbps");
-        if ("8".equals(p)) return I18n.t("CAN 11 bits · 250 kbps");
-        if ("9".equals(p)) return I18n.t("CAN 29 bits · 250 kbps");
-        return I18n.t("Automático");
+        if ("6".equals(p)) return I18n.t("CAN 11-bit · 500 kbps");
+        if ("7".equals(p)) return I18n.t("CAN 29-bit · 500 kbps");
+        if ("8".equals(p)) return I18n.t("CAN 11-bit · 250 kbps");
+        if ("9".equals(p)) return I18n.t("CAN 29-bit · 250 kbps");
+        return I18n.t("Automatic");
     }
 
     /** Cilindrada para calcular el consumo con el MAP en motores que no traen MAF. */
     void askDisplacement() {
-        askText(I18n.t("Cilindrada del motor (litros)"),
+        askText(I18n.t("Engine displacement (liters)"),
             String.format(Locale.US, "%.1f", prefs.getFloat("obd_displacement", 2.4f)), "2.4", new TextCb() { public void on(String v) {
                 try {
                     float n = Float.parseFloat(v.trim().replace(',', '.'));
-                    if (n < 0.5f || n > 8f) { toast("Escribe un número entre 0,5 y 8"); return; }
+                    if (n < 0.5f || n > 8f) { toast("Enter a number between 0.5 and 8"); return; }
                     prefs.edit().putFloat("obd_displacement", n).apply();
                     done();
-                } catch (Throwable e) { toast("Escribe un número"); }
+                } catch (Throwable e) { toast("Enter a number"); }
             }});
     }
 
@@ -433,18 +433,18 @@ class ObdDialogs {
         int cur = 0;
         String v = prefs.getString("obd_protocol", "auto");
         for (int i = 0; i < keys.length; i++) { labels[i] = protocolName(keys[i]); if (keys[i].equals(v)) cur = i; }
-        tb().raw().wide().setTitle(I18n.t("Protocolo"))
+        tb().raw().wide().setTitle(I18n.t("Protocol"))
             .setSingleChoiceItems(labels, cur, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 d.dismiss();
                 prefs.edit().putString("obd_protocol", keys[w]).apply();
                 reconnect();
             }})
-            .setNegativeButton(I18n.t("Cancelar"), null).show();
+            .setNegativeButton(I18n.t("Cancel"), null).show();
     }
 
     void askVehicle() {
-        askText(I18n.t("Tu vehículo: marca, modelo, año, motor y caja"), prefs.getString("obd_vehicle", ""),
-            "Ej.: Kia Picanto 2019 1.2 gasolina mecánico", new TextCb() { public void on(String v) {
+        askText(I18n.t("Your vehicle: make, model, year, engine and transmission"), prefs.getString("obd_vehicle", ""),
+            "E.g.: Kia Picanto 2019 1.2 petrol manual", new TextCb() { public void on(String v) {
                 prefs.edit().putString("obd_vehicle", v.trim()).apply(); done(); }});
     }
 
@@ -457,7 +457,7 @@ class ObdDialogs {
     }
 
     void askUrl() {
-        askText(I18n.t("Dirección de la API"), DtcInfo.baseUrl(a), "https://…/v1", new TextCb() { public void on(String v) {
+        askText(I18n.t("API address"), DtcInfo.baseUrl(a), "https://…/v1", new TextCb() { public void on(String v) {
             prefs.edit().putString("ai_url", v.trim()).apply(); done(); }});
     }
 
@@ -468,7 +468,7 @@ class ObdDialogs {
             names[i] = I18n.t(DtcInfo.PRESETS[i][1]);
             if (DtcInfo.PRESETS[i][0].equals(DtcInfo.preset(a)[0])) cur = i;
         }
-        tb().raw().setTitle(I18n.t("Proveedor"))
+        tb().raw().setTitle(I18n.t("Provider"))
             .setSingleChoiceItems(names, cur, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 d.dismiss();
                 // otro proveedor: el modelo y la key del anterior no sirven
@@ -476,13 +476,13 @@ class ObdDialogs {
                     prefs.edit().putString("ai_preset", DtcInfo.PRESETS[w][0]).remove("ai_model").remove("ai_key").apply();
                 done();
             }})
-            .setNegativeButton(I18n.t("Cancelar"), null).show();
+            .setNegativeButton(I18n.t("Cancel"), null).show();
     }
 
     /** Lista de modelos que ofrece el proveedor (pide la API key primero); siempre se puede escribir otro a mano. */
     void pickModel() {
-        if (!DtcInfo.aiReady(a)) { toast("Primero escribe la API key"); return; }
-        final AlertDialog wait = tb().setTitle("Modelo").setMessage("Buscando los modelos del proveedor…").setNegativeButton("Cerrar", null).show();
+        if (!DtcInfo.aiReady(a)) { toast("Enter the API key first"); return; }
+        final AlertDialog wait = tb().setTitle("Model").setMessage("Fetching the provider's models…").setNegativeButton("Close", null).show();
         DtcInfo.models(a, new DtcInfo.AiCb() { public void on(String text, String error) {
             try { wait.dismiss(); } catch (Throwable ignored) { }
             if (a.isFinishing()) return;
@@ -493,37 +493,37 @@ class ObdDialogs {
             String[] labels = new String[ids.size() + 1];
             int cur = -1;
             for (int i = 0; i < ids.size(); i++) {
-                labels[i] = ids.get(i) + (ids.get(i).equals(rec) ? "  · " + I18n.t("recomendado") : "");
+                labels[i] = ids.get(i) + (ids.get(i).equals(rec) ? "  · " + I18n.t("recommended") : "");
                 if (ids.get(i).equals(DtcInfo.model(a))) cur = i;
             }
-            labels[ids.size()] = I18n.t("Escribir otro…");
-            tb().raw().wide().setTitle(I18n.t("Modelo"))
+            labels[ids.size()] = I18n.t("Type another…");
+            tb().raw().wide().setTitle(I18n.t("Model"))
                 .setSingleChoiceItems(labels, cur, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                     d.dismiss();
                     if (w < ids.size()) { prefs.edit().putString("ai_model", ids.get(w)).apply(); done(); }
-                    else askText(I18n.t("Modelo"), DtcInfo.model(a), "", new TextCb() { public void on(String v) {
+                    else askText(I18n.t("Model"), DtcInfo.model(a), "", new TextCb() { public void on(String v) {
                         prefs.edit().putString("ai_model", v.trim()).apply(); done(); }});
                 }})
-                .setNegativeButton(I18n.t("Cancelar"), null).show();
+                .setNegativeButton(I18n.t("Cancel"), null).show();
         }});
     }
 
     void testAi() {
-        if (!DtcInfo.aiReady(a)) { toast("Primero escribe la API key"); return; }
-        final AlertDialog wait = tb().setTitle("Probar la IA").setMessage("Preguntando por el código de ejemplo P0711…").setNegativeButton("Cerrar", null).show();
+        if (!DtcInfo.aiReady(a)) { toast("Enter the API key first"); return; }
+        final AlertDialog wait = tb().setTitle("Test the AI").setMessage("Asking about sample code P0711…").setNegativeButton("Close", null).show();
         DtcInfo.test(a, new DtcInfo.AiCb() { public void on(String text, String error) {
             try { wait.dismiss(); } catch (Throwable ignored) { }
             if (a.isFinishing()) return;
             tb().raw().wide()
-                .setTitle(I18n.t(text != null ? "La IA funciona · P0711 de ejemplo" : "No se pudo consultar la IA"))
+                .setTitle(I18n.t(text != null ? "The AI works · sample P0711" : "Couldn't reach the AI"))
                 .setMessage(text != null ? text : I18n.t(error))
-                .setNegativeButton(I18n.t("Cerrar"), null).show();
+                .setNegativeButton(I18n.t("Close"), null).show();
         }});
     }
 
     static String mask(String k) {
         k = k == null ? "" : k.trim();
-        if (k.length() == 0) return I18n.t("Sin poner");
+        if (k.length() == 0) return I18n.t("Not set");
         return k.length() <= 8 ? "••••" : k.substring(0, 4) + "••••" + k.substring(k.length() - 4);
     }
 
@@ -533,20 +533,20 @@ class ObdDialogs {
 
     void scanAll() {
         if (Obd.status != Obd.LIVE) {
-            tb().setTitle("Escanear todo lo que entrega el auto")
-                .setMessage("Conecta el escáner con el contacto puesto (mejor con el motor en marcha) y vuelve a intentarlo.")
-                .setNegativeButton("Cerrar", null).show();
+            tb().setTitle("Scan everything the car provides")
+                .setMessage("Connect the scanner with the ignition on (ideally with the engine running) and try again.")
+                .setNegativeButton("Close", null).show();
             return;
         }
-        tb().setTitle("Escanear todo lo que entrega el auto")
-            .setMessage("Pregunta al auto por cada dato estándar y por los datos propios de la marca del motor y la caja. Tarda hasta 2 minutos y mientras tanto las alertas se pausan: hazlo detenido. Solo lee, no cambia nada en el auto.")
-            .setPositiveButton("Escanear", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+        tb().setTitle("Scan everything the car provides")
+            .setMessage("Asks the car for every standard value and for the manufacturer's own engine and transmission data. Takes up to 2 minutes and alerts pause meanwhile, so do it while stopped. It only reads; it changes nothing in the car.")
+            .setPositiveButton("Scan", new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 Obd.report = null;
                 waitingScan = true;
                 Obd.requestScan();
-                toast("Escaneando… el avance se ve en el estado del escáner");
+                toast("Scanning… progress shows in the scanner status");
             }})
-            .setNegativeButton("Cancelar", null).show();
+            .setNegativeButton("Cancel", null).show();
     }
 
     /** Lo llama quien escucha a {@link Obd}: muestra el informe en cuanto termina el escaneo pedido aquí. */
@@ -556,18 +556,18 @@ class ObdDialogs {
 
     void showReport() {
         waitingScan = false;
-        if (Obd.report == null) { toast("Todavía no hay un informe"); return; }
-        String text = Obd.report + (Obd.reportPath != null ? "\n\n" + I18n.t("Guardado en") + ":\n" + Obd.reportPath : "");
-        tb().raw().wide().setTitle(I18n.t("Lo que entrega tu auto")).setMessage(text)
-            .setNegativeButton(I18n.t("Cerrar"), null).show();
+        if (Obd.report == null) { toast("There's no report yet"); return; }
+        String text = Obd.report + (Obd.reportPath != null ? "\n\n" + I18n.t("Saved to") + ":\n" + Obd.reportPath : "");
+        tb().raw().wide().setTitle(I18n.t("What your car provides")).setMessage(text)
+            .setNegativeButton(I18n.t("Close"), null).show();
     }
 
     void showLog() {
         StringBuilder b = new StringBuilder();
-        b.append(I18n.t("Escáner")).append(": ").append(Obd.adapterInfo.length() > 0 ? Obd.adapterInfo : "—").append('\n');
+        b.append(I18n.t("Scanner")).append(": ").append(Obd.adapterInfo.length() > 0 ? Obd.adapterInfo : "—").append('\n');
         synchronized (Obd.LOG) { for (String l : Obd.LOG) b.append(l).append('\n'); }
-        tb().raw().wide().setTitle(I18n.t("Registro de la conexión")).setMessage(b.toString().trim())
-            .setNegativeButton(I18n.t("Cerrar"), null).show();
+        tb().raw().wide().setTitle(I18n.t("Connection log")).setMessage(b.toString().trim())
+            .setNegativeButton(I18n.t("Close"), null).show();
     }
 
     interface TextCb { void on(String v); }
@@ -586,7 +586,7 @@ class ObdDialogs {
         box.setPadding(p / 2, p, p / 2, 0);
         box.addView(et);
         tb().raw().wide().setTitle(title).setView(box)
-            .setPositiveButton(I18n.t("Guardar"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { cb.on(et.getText().toString()); } })
-            .setNegativeButton(I18n.t("Cancelar"), null).show();
+            .setPositiveButton(I18n.t("Save"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) { cb.on(et.getText().toString()); } })
+            .setNegativeButton(I18n.t("Cancel"), null).show();
     }
 }

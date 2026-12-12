@@ -59,7 +59,7 @@ public class ObdService extends Service implements Obd.Listener {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
             if (nm.getNotificationChannel(CHANNEL) == null)
-                nm.createNotificationChannel(new NotificationChannel(CHANNEL, I18n.t("Monitor del vehículo"), NotificationManager.IMPORTANCE_LOW));
+                nm.createNotificationChannel(new NotificationChannel(CHANNEL, I18n.t("Vehicle monitor"), NotificationManager.IMPORTANCE_LOW));
             b = new Notification.Builder(this, CHANNEL);
         } else {
             b = new Notification.Builder(this);
@@ -67,7 +67,7 @@ public class ObdService extends Service implements Obd.Listener {
         Intent open = new Intent(this, Main.class).putExtra("vehiculo", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);   // abre el panel del vehículo
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         b.setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle(I18n.t("Monitor del vehículo"))
+            .setContentTitle(I18n.t("Vehicle monitor"))
             .setContentText(Obd.summary())
             .setContentIntent(pi)
             .setOngoing(true);

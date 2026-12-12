@@ -1,0 +1,83 @@
+# DTC explanations, English source text. Format: code<TAB>severity<TAB>description<TAB>advice
+P0011	2	Intake camshaft more advanced than expected (CVVT phaser).	Check the oil level and condition: the phaser works on oil pressure. If the oil is fine, check the OCV solenoid valve.
+P0012	2	Intake camshaft more retarded than expected (CVVT phaser).	Check the oil level and condition. If it persists, check the OCV valve and the timing chain.
+P0014	2	Exhaust camshaft more advanced than expected.	Check the oil level and condition. If it persists, check the exhaust OCV valve.
+P0016	3	Crankshaft and camshaft positions don't match.	The timing chain may be stretched or have jumped a tooth. Avoid pushing the engine and take it to a shop soon.
+P0101	2	The mass air flow sensor (MAF) reads out of range.	Check the air filter and look for loose hoses after the sensor. Clean the MAF with a dedicated cleaner.
+P0102	2	Mass air flow sensor (MAF) signal low.	Check the MAF connector and wiring.
+P0103	2	Mass air flow sensor (MAF) signal high.	Check the MAF connector and wiring.
+P0106	2	The manifold pressure sensor (MAP) reads out of range.	Check the vacuum hoses and the MAP sensor connector.
+P0111	1	The intake air temperature sensor reads out of range.	Check the sensor connector. It rarely leaves you stranded.
+P0112	1	Intake air temperature sensor signal low.	Check the sensor connector and wiring.
+P0113	1	Intake air temperature sensor signal high.	Check the sensor connector and wiring.
+P0116	2	The coolant temperature sensor reads out of range.	Don't trust the temperature gauge until it's checked. Make sure the radiator fan turns on.
+P0117	3	Coolant temperature sensor signal low.	Without this reading the engine can overheat without warning. Check the coolant level and the sensor connector.
+P0118	3	Coolant temperature sensor signal high.	Without this reading the engine can overheat without warning. Check the coolant level and the sensor connector.
+P0121	2	The throttle position sensor reads out of range.	The engine may go into limp mode (low power). Check the throttle body and its connector.
+P0122	2	Throttle position sensor signal low.	It may go into limp mode. Check the throttle body connector.
+P0123	2	Throttle position sensor signal high.	It may go into limp mode. Check the throttle body connector.
+P0125	1	The engine takes too long to warm up for fuel control.	Usually a thermostat stuck open or the temperature sensor. Have it checked at a shop.
+P0128	1	The coolant doesn't reach thermostat temperature.	Almost always a thermostat stuck open. It uses more fuel and heats the cabin poorly; replace it when you can.
+P0130	1	Front oxygen sensor circuit fault (bank 1).	Check the sensor connector. Fuel use will be a bit higher.
+P0133	1	The front oxygen sensor responds slowly.	The sensor is worn out. Replace it when you can.
+P0135	1	Front oxygen sensor heater fault.	Check the fuse and the sensor connector. You can keep driving.
+P0141	1	Rear oxygen sensor heater fault.	Check the fuse and the sensor connector. You can keep driving.
+P0171	2	Lean mixture: more air is getting in or less fuel is arriving than it should.	Look for vacuum leaks (hoses, intake gasket), check the MAF, fuel pressure and filter. It may lose power on long climbs.
+P0172	2	Rich mixture: more fuel is arriving than it should.	Check the air filter, the MAF, leaking injectors and the pressure regulator.
+P0217	3	Engine temperature too high.	Stop in a safe place and turn off the engine. Don't open the radiator cap while hot. Check the coolant, fan and belt.
+P0230	2	Fuel pump relay circuit fault.	The engine may stall without warning. Check the pump relay and fuse.
+P0261	2	Cylinder 1 injector fault.	Cylinder 1 may misfire. Check the injector connector.
+P0264	2	Cylinder 2 injector fault.	Cylinder 2 may misfire. Check the injector connector.
+P0267	2	Cylinder 3 injector fault.	Cylinder 3 may misfire. Check the injector connector.
+P0270	2	Cylinder 4 injector fault.	Cylinder 4 may misfire. Check the injector connector.
+P0300	3	Misfires in several cylinders.	If the engine light is flashing, slow down and don't push the engine: the catalytic converter can be damaged. Check spark plugs, coils, fuel and vacuum leaks.
+P0301	3	Misfire in cylinder 1.	If the light is flashing, don't push the engine. Swap the cylinder 1 coil with another to see if the misfire moves; check the spark plug.
+P0302	3	Misfire in cylinder 2.	If the light is flashing, don't push the engine. Swap the cylinder 2 coil with another to see if the misfire moves; check the spark plug.
+P0303	3	Misfire in cylinder 3.	If the light is flashing, don't push the engine. Swap the cylinder 3 coil with another to see if the misfire moves; check the spark plug.
+P0304	3	Misfire in cylinder 4.	If the light is flashing, don't push the engine. Swap the cylinder 4 coil with another to see if the misfire moves; check the spark plug.
+P0325	2	Knock sensor circuit fault.	The engine protects itself by retarding ignition: it will have less power. Use the recommended fuel and check the sensor connector.
+P0335	3	Crankshaft position sensor fault.	The engine may stall or not restart. Avoid isolated places and check the sensor and its connector.
+P0336	3	The crankshaft position sensor reads out of range.	The engine may stall or not restart. Check the sensor and its connector.
+P0340	3	Camshaft position sensor fault.	It may be hard to start or may stall. Check the sensor and its connector.
+P0341	2	The camshaft sensor reads out of range.	Check the sensor, its connector and the timing.
+P0351	2	Cylinder 1 ignition coil circuit fault.	Cylinder 1 may misfire. Check the coil and its connector.
+P0352	2	Cylinder 2 ignition coil circuit fault.	Cylinder 2 may misfire. Check the coil and its connector.
+P0353	2	Cylinder 3 ignition coil circuit fault.	Cylinder 3 may misfire. Check the coil and its connector.
+P0354	2	Cylinder 4 ignition coil circuit fault.	Cylinder 4 may misfire. Check the coil and its connector.
+P0420	1	The catalytic converter (bank 1) no longer cleans the exhaust as it should.	You can keep driving. Before replacing it, rule out misfires, exhaust leaks and oxygen sensors.
+P0441	1	Incorrect flow in the fuel vapor system (EVAP).	It doesn't affect how the car drives. Check the purge valve.
+P0442	1	Small leak in the fuel vapor system (EVAP).	Make sure the fuel cap closes properly. It doesn't affect how the car drives.
+P0455	1	Large leak in the fuel vapor system (EVAP).	Make sure the fuel cap is on and properly closed.
+P0456	1	Very small leak in the fuel vapor system (EVAP).	Check the fuel cap. It doesn't affect how the car drives.
+P0500	2	Vehicle speed sensor fault.	The automatic transmission may shift badly and the speedometer may fail. Check the sensor and its connector.
+P0505	1	Idle control fault.	The engine may idle high or stall at idle. Clean the throttle body.
+P0506	1	Idle lower than expected.	Clean the throttle body and check for vacuum leaks.
+P0507	1	Idle higher than expected.	Usually a vacuum leak or a dirty throttle body.
+P0562	2	System voltage low.	The alternator may not be charging. Check the belt, the battery terminals and the alternator before a long trip.
+P0563	2	System voltage high.	The alternator regulator may be failing and could damage the battery. Have it checked soon.
+P0600	2	Engine computer internal communication fault.	Check the computer grounds and connectors.
+P0601	3	Engine computer memory fault.	Take it to a shop.
+P0700	2	The automatic transmission logged a fault (read the transmission computer).	There is another code stored in the transmission computer. If it stays in one gear (limp mode), drive gently to a shop.
+P0705	2	Gear selector position sensor fault.	It may not start in P or N or may show the wrong gear. Check the range switch.
+P0710	2	Automatic transmission fluid temperature sensor circuit fault.	Shifts may be harsh. Check the transmission fluid level and color and the sensor connector. Avoid towing or long steep climbs that strain the transmission.
+P0711	2	The automatic transmission fluid temperature sensor reads out of range.	Shifts may be harsh or it may go into limp mode. Check the transmission fluid level and color (dark or a burnt smell is a bad sign) and the sensor connector. On long climbs use a low gear and let the transmission rest.
+P0712	2	Automatic transmission fluid temperature sensor signal low.	Check the sensor connector and wiring. Shifts may be harsh.
+P0713	2	Automatic transmission fluid temperature sensor signal high.	Check the sensor connector and wiring. Shifts may be harsh.
+P0715	2	Transmission input speed sensor fault.	Shifts may be harsh or it may go into limp mode. Check the sensor and its connector.
+P0720	2	Transmission output speed sensor fault.	Shifts may be harsh and the speedometer may fail. Check the sensor and its connector.
+P0730	3	Incorrect gear ratio (the transmission is slipping).	Check the transmission fluid level right away. Drive gently: pushing it further can damage it.
+P0731	3	Incorrect ratio in 1st gear: the transmission slips in first.	Check the transmission fluid level. Drive gently to a shop.
+P0732	3	Incorrect ratio in 2nd gear: the transmission slips in second.	Check the transmission fluid level. Drive gently to a shop.
+P0733	3	Incorrect ratio in 3rd gear: the transmission slips in third.	Check the transmission fluid level. Drive gently to a shop.
+P0734	3	Incorrect ratio in 4th gear: the transmission slips in fourth.	Check the transmission fluid level. Drive gently to a shop.
+P0740	2	Torque converter clutch circuit fault.	It will use more fuel and the transmission will run hotter. Check the transmission fluid.
+P0741	2	The torque converter clutch doesn't engage or slips.	The transmission runs hotter: avoid long demanding climbs and check the transmission fluid.
+P0743	2	Torque converter clutch electrical fault.	Check the transmission connector. It will use more fuel.
+P0750	2	Shift solenoid A fault.	The transmission may stay in one gear. Drive gently to a shop.
+P0755	2	Shift solenoid B fault.	The transmission may stay in one gear. Drive gently to a shop.
+P0760	2	Shift solenoid C fault.	The transmission may stay in one gear. Drive gently to a shop.
+P0765	2	Shift solenoid D fault.	The transmission may stay in one gear. Drive gently to a shop.
+P2096	1	The rear oxygen sensor sees a lean mixture after the catalytic converter.	Check for exhaust leaks before the sensor.
+P2097	1	The rear oxygen sensor sees a rich mixture after the catalytic converter.	Check the oxygen sensors and the catalytic converter.
+P2187	2	Lean mixture at idle.	Usually a vacuum leak. Check the hoses and the PCV valve.
+P2188	2	Rich mixture at idle.	Check the injectors and the EVAP purge valve.

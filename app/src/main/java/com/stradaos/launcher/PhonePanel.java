@@ -161,7 +161,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         LinearLayout titles = new LinearLayout(c);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setPadding(px(10), 0, px(6), 0);
-        title = tv(I18n.t("Celular"), 16, Main.TEXT, true);
+        title = tv(I18n.t("Phone"), 16, Main.TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         titles.addView(title);
@@ -173,12 +173,12 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1));
         expandBtn = new Glyph(c, Glyph.EXPAND, Main.TEXT);
         expandBtn.setBackground(round(Main.BTN, 12));
-        expandBtn.setContentDescription(I18n.t("Ampliar"));
+        expandBtn.setContentDescription(I18n.t("Enlarge"));
         expandBtn.setOnClickListener(new OnClickListener() { public void onClick(View v) { setExpanded(!expanded); } });
         head.addView(expandBtn, lp(px(36), px(36), px(6), 0));
         Glyph x = new Glyph(c, Glyph.CLOSE, Main.TEXT);
         x.setBackground(round(Main.BTN, 12));
-        x.setContentDescription(I18n.t("Cerrar"));
+        x.setContentDescription(I18n.t("Close"));
         x.setOnClickListener(new OnClickListener() { public void onClick(View v) { close(); } });
         head.addView(x, lp(px(36), px(36), px(6), 0));
         col.addView(head, new LinearLayout.LayoutParams(-1, px(40)));
@@ -279,8 +279,8 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         String sh = (conn ? "c" + vw + "x" + vh : "i") + expanded + Main.LIGHT + host.cardsOn() + nav;
         if (!sh.equals(shape)) { shape = sh; layoutFor(conn, vw, vh); }
         if (conn) {
-            title.setText(I18n.t("Celular"));
-            String st = I18n.t("Conectado") + " · " + srv.device;
+            title.setText(I18n.t("Phone"));
+            String st = I18n.t("Connected") + " · " + srv.device;
             if (srv.rttMs >= 0) st += " · " + srv.rttMs + " ms";
             if (host.testBuild()) {
                 int dm = srv.decoderDelayMs();
@@ -312,9 +312,9 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
             }
         } else {
             removeSurface();
-            title.setText(I18n.t("Pantalla del celular"));
+            title.setText(I18n.t("Phone screen"));
             String err = srv != null ? srv.error : null;
-            status.setText(err != null ? I18n.t(err) : srv == null ? I18n.t("Apagada en Ajustes → Conexión") : I18n.t("Buscando celulares en la red…"));
+            status.setText(err != null ? I18n.t(err) : srv == null ? I18n.t("Off in Settings → Connection") : I18n.t("Looking for phones on the network…"));
             status.setTextColor(err != null ? ObdDialogs.DANGER : Main.MUTED);
         }
         expandBtn.setVisibility(conn ? VISIBLE : GONE);
@@ -378,7 +378,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
             }
             videoBox = new FrameLayout(getContext());
             videoBox.setBackgroundColor(0xFF000000);
-            waitTv = tv(I18n.t("Conectando…"), 14, 0xFFC5C8CE, false);
+            waitTv = tv(I18n.t("Connecting…"), 14, 0xFFC5C8CE, false);
             waitTv.setGravity(Gravity.CENTER);
             videoBox.addView(waitTv, new LayoutParams(-1, -1));
             // esquinas redondeadas: se tapan con el color del panel (encima del video)
@@ -575,9 +575,9 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
     }
 
     private String touchHint(LinkServer srv) {
-        if (!srv.touchCapable) return I18n.t("Actualiza StradaOS Link para tocar el celular desde aquí");
-        if (srv.control == Link.CTRL_NO) return I18n.t("Tu celular necesita Android 7 o más nuevo para tocarlo desde aquí");
-        return I18n.t("Para tocar el celular desde aquí, activa el control táctil en StradaOS Link");
+        if (!srv.touchCapable) return I18n.t("Update StradaOS Link to control your phone from here");
+        if (srv.control == Link.CTRL_NO) return I18n.t("Your phone needs Android 7 or newer to be controlled from here");
+        return I18n.t("To control your phone from here, turn on touch control in StradaOS Link");
     }
 
     private void showHint(String text) {
@@ -607,7 +607,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         int col = expanded ? 0xFFF2F3F5 : Main.TEXT;
         int[] types = {Glyph.BACK, Glyph.HOME, Glyph.RECENTS};
         final int[] keys = {Link.K_BACK, Link.K_HOME, Link.K_RECENTS};
-        String[] names = {"Atrás", "Inicio", "Recientes"};
+        String[] names = {"Back", "Home", "Recents"};
         for (int i = 0; keysOn && i < 3; i++) {
             final int key = keys[i];
             Glyph g = new Glyph(c, types[i], col);
@@ -621,7 +621,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         if (rotOn) {
             rotBtn = new Glyph(c, Glyph.ROTATE, col);
             rotBtn.setBackground(round(expanded ? 0xFF2A2E37 : Main.BTN, 12));
-            rotBtn.setContentDescription(I18n.t("Girar el celular"));
+            rotBtn.setContentDescription(I18n.t("Rotate phone"));
             rotBtn.setOnClickListener(new OnClickListener() { public void onClick(View v) { rotateTap(); } });
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(px(bw), px(NAV_H));
             if (row.getChildCount() > 0) l.leftMargin = px(gap);
@@ -635,12 +635,12 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         LinkServer srv = LinkServer.get();
         if (srv == null || srv.state != LinkServer.CONNECTED) return;
         if (!srv.canRotate()) {
-            showHint(I18n.t("Para girar el celular desde aquí, permite «Mostrar sobre otras apps» en StradaOS Link"));
+            showHint(I18n.t("To rotate your phone from here, allow “Display over other apps” in StradaOS Link"));
             return;
         }
         boolean land = !srv.landscape();
         srv.rotate(land);
-        showHint(I18n.t(land ? "Celular en horizontal: las apps que solo funcionan en vertical pueden verse raras" : "Celular como estaba"));
+        showHint(I18n.t(land ? "Phone in landscape: apps that only work in portrait may look odd" : "Phone back to normal"));
     }
 
     private void navKey(int key) {
@@ -779,7 +779,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         t.setSingleLine(true);
         card.addView(t, at(p + is + 4, p - 2, lw - p * 2 - is - 4, Math.max(is, ts * 1.15f)));
         float y = p + Math.max(is, ts * 1.15f) + 4;
-        TextView d = tv(n != null ? I18n.t(Weather.describe(n.code)) : I18n.t("Cargando…"), 12, Main.MUTED, false);
+        TextView d = tv(n != null ? I18n.t(Weather.describe(n.code)) : I18n.t("Loading…"), 12, Main.MUTED, false);
         d.setSingleLine(true);
         d.setEllipsize(TextUtils.TruncateAt.END);
         card.addView(d, at(p, y, lw - p * 2, 16));
@@ -848,7 +848,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
                 tile.setOnLongClickListener(new OnLongClickListener() { public boolean onLongClick(View v) { host.slotMenu(slot); return true; } });
             } else {
                 iv = new Faro.Icon(c, Faro.I_PLUS, Main.MUTED);
-                tile.setContentDescription(I18n.t("Acceso directo"));
+                tile.setContentDescription(I18n.t("Shortcut"));
                 tile.setOnClickListener(new OnClickListener() { public void onClick(View v) { host.pickSlot(slot); } });
             }
             LayoutParams il = new LayoutParams(px(isz), px(isz));
@@ -864,7 +864,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         Context c = getContext();
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        TextView sub = tv(I18n.t("Mira y usa tu celular aquí: mapas, música o la app que quieras"), 13, Main.MUTED, false);
+        TextView sub = tv(I18n.t("See and use your phone here: maps, music or any app you like"), 13, Main.MUTED, false);
         sub.setSingleLine(false);
         box.addView(sub);
         LinearLayout row = new LinearLayout(c);
@@ -872,10 +872,10 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         LinearLayout steps = new LinearLayout(c);
         steps.setOrientation(LinearLayout.VERTICAL);
         String[][] st = {
-            {"Instala StradaOS Link", Canal.PLAY ? "En tu celular Android (5 o más nuevo): escanea el código o búscala en Google Play."
-                : "En tu celular Android (5 o más nuevo): escanea el código o entra a la página de StradaOS."},
-            {"Conecta los dos a la misma red", "Lo más fácil: la pantalla se conecta al punto de acceso (hotspot) del celular."},
-            {"Toca «Transmitir» en el celular", "Android te pide permiso cada vez. El sonido sigue por el Bluetooth del carro."},
+            {"Install StradaOS Link", Canal.PLAY ? "On your Android phone (5 or newer): scan the code or search for it on Google Play."
+                : "On your Android phone (5 or newer): scan the code or go to the StradaOS website."},
+            {"Connect both to the same network", "Easiest: the screen connects to the phone's hotspot."},
+            {"Tap “Cast” on the phone", "Android asks for permission every time. Sound keeps going through the car's Bluetooth."},
         };
         for (int i = 0; i < st.length; i++) {
             LinearLayout card = new LinearLayout(c);
@@ -913,7 +913,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         qr.setPadding(px(6), px(6), px(6), px(6));
         qrCol.addView(qr, new LinearLayout.LayoutParams(q + px(12), q + px(12)));
         List<String> ips = Link.localIps();
-        TextView ip = tv(ips.isEmpty() ? I18n.t("Sin red: conecta la pantalla al Wi-Fi") : I18n.f("Esta pantalla: %s", TextUtils.join(", ", ips)), 12, Main.MUTED, false);
+        TextView ip = tv(ips.isEmpty() ? I18n.t("No network: connect the screen to Wi-Fi") : I18n.f("This screen: %s", TextUtils.join(", ", ips)), 12, Main.MUTED, false);
         ip.setSingleLine(false);
         ip.setGravity(Gravity.CENTER);
         ip.setPadding(0, px(8), 0, 0);
@@ -925,21 +925,21 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
         rl.topMargin = px(12);
         box.addView(row, rl);
 
-        TextView note = tv(I18n.t("iPhone: por ahora no. Con iPhone usa CarPlay (adaptador); con Android también puedes usar Android Auto."), 12, Main.MUTED, false);
+        TextView note = tv(I18n.t("iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto."), 12, Main.MUTED, false);
         note.setSingleLine(false);
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-1, -2);
         nl.topMargin = px(12);
         box.addView(note, nl);
         LinkServer ls = LinkServer.get();
         if (host.testBuild() && ls != null && ls.decError != null) {      // StradaOS Prueba: por qué no se vio el video
-            TextView de = tv("Decodificador: " + ls.decError + " · Android " + android.os.Build.VERSION.SDK_INT + " · "
+            TextView de = tv("Decoder: " + ls.decError + " · Android " + android.os.Build.VERSION.SDK_INT + " · "
                     + android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL, 11, ObdDialogs.DANGER, false);
             de.setSingleLine(false);
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
             dl.topMargin = px(10);
             box.addView(de, dl);
         }
-        TextView set = tv(I18n.t("Ajustes de la pantalla del celular") + "  ›", 13, Main.RED, true);
+        TextView set = tv(I18n.t("Phone screen settings") + "  ›", 13, Main.RED, true);
         set.setPadding(0, px(10), 0, px(4));
         set.setOnClickListener(new OnClickListener() { public void onClick(View v) { closeNow(); host.openSettings(); } });
         box.addView(set);
@@ -1102,7 +1102,7 @@ class PhonePanel extends FrameLayout implements TextureView.SurfaceTextureListen
             this.left = left;
             line.setStyle(Paint.Style.STROKE);
             line.setStrokeWidth(1.6f * scale);
-            setContentDescription(I18n.t("Pantalla del celular"));
+            setContentDescription(I18n.t("Phone screen"));
             setOnTouchListener(new OnTouchListener() {
                 float x0; boolean fired;
                 public boolean onTouch(View v, MotionEvent e) {

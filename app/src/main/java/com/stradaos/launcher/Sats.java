@@ -61,7 +61,7 @@ final class Sats {
 
     /** Línea del diagnóstico, en español (Main.mapDiag la traduce con I18n.lines). */
     static String line() {
-        if (seen < 0) return "Satélites: el GPS no ha informado ninguno";
+        if (seen < 0) return "Satellites: the GPS hasn't reported any";
         long ago = (SystemClock.elapsedRealtime() - at) / 1000;
         return "Satélites: " + seen + " a la vista · " + used + " en uso" + (ago > 30 ? " (hace " + ago + " s)" : "");
     }

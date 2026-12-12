@@ -84,7 +84,7 @@ public class ObdActivity extends Activity implements Obd.Listener {
         TextView back = pill("←", Main.BTN, Main.TEXT);
         back.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { finish(); } });
         head.addView(back, new LinearLayout.LayoutParams(px(56), px(44)));
-        TextView title = tv(I18n.t("Gráficos en vivo"), 20, Main.TEXT, true);
+        TextView title = tv(I18n.t("Live charts"), 20, Main.TEXT, true);
         title.setPadding(px(14), 0, 0, 0);
         head.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         String[] wl = {"15 s", "1 min", "5 min", "15 min", "30 min"};
@@ -127,7 +127,7 @@ public class ObdActivity extends Activity implements Obd.Listener {
             if (i > 0) l.topMargin = px(10);
             d.addView(c, l);
         }
-        TextView hint = tv(I18n.t("Desliza el dedo sobre un gráfico para ver el valor de cada momento. Toca los datos de arriba para comparar hasta 3."), 12, Main.MUTED, false);
+        TextView hint = tv(I18n.t("Slide your finger over a chart to see the value at each moment. Tap the items above to compare up to 3."), 12, Main.MUTED, false);
         hint.setPadding(px(4), px(6), 0, 0);
         d.addView(hint);
         frame.addView(d, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

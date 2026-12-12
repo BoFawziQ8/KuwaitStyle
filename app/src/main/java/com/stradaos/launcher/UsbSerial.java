@@ -138,11 +138,11 @@ final class UsbSerial {
 
     static UsbSerial open(Context c, UsbDevice d) throws IOException {
         int t = chip(d);
-        if (t == 0) throw new IOException("Este cable USB no parece un escáner");
+        if (t == 0) throw new IOException("This USB cable doesn't look like a scanner");
         UsbManager m = (UsbManager) c.getSystemService(Context.USB_SERVICE);
-        if (m == null) throw new IOException("Este equipo no tiene USB para accesorios");
+        if (m == null) throw new IOException("This device has no USB for accessories");
         UsbDeviceConnection cn = m.openDevice(d);
-        if (cn == null) throw new IOException("Android no dejó abrir el cable USB");
+        if (cn == null) throw new IOException("Android didn't allow opening the USB cable");
         UsbSerial s = new UsbSerial(t);
         s.conn = cn;
         try {
@@ -153,7 +153,7 @@ final class UsbSerial {
             throw e;
         } catch (Throwable e) {
             s.close();
-            throw new IOException("No se pudo preparar el cable USB");
+            throw new IOException("Couldn't set up the USB cable");
         }
         return s;
     }
@@ -183,8 +183,8 @@ final class UsbSerial {
                 if (bulkPair(f) != null) data = f;
             }
         }
-        if (data == null) throw new IOException("El cable USB no tiene canal de datos");
-        if (!conn.claimInterface(data, true)) throw new IOException("Otra app está usando el cable USB");
+        if (data == null) throw new IOException("The USB cable has no data channel");
+        if (!conn.claimInterface(data, true)) throw new IOException("Another app is using the USB cable");
         UsbEndpoint[] p = bulkPair(data);
         epIn = p[0];
         epOut = p[1];
@@ -256,7 +256,7 @@ final class UsbSerial {
                 factor = 1532620800L / baud;
                 divisor = 3;
                 while (factor > 0xFFF0 && divisor > 0) { factor >>= 3; divisor--; }
-                if (factor > 0xFFF0) throw new IOException("El cable USB no aceptó la velocidad");
+                if (factor > 0xFFF0) throw new IOException("The USB cable didn't accept the speed");
                 factor = 0x10000 - factor;
                 divisor |= 0x0080;
                 ctrl(0x40, 0x9A, 0x1312, (int) ((factor & 0xFF00) | divisor), null, 0);
@@ -294,7 +294,7 @@ final class UsbSerial {
                 break;
             }
         }
-        if (r < 0) throw new IOException("El cable USB no aceptó la velocidad");
+        if (r < 0) throw new IOException("The USB cable didn't accept the speed");
         pos = len = 0;
     }
 
@@ -328,7 +328,7 @@ final class UsbSerial {
             long end = SystemClock.elapsedRealtime() + 8000;
             while (pos >= len) {
                 if (conn == null) return -1;
-                if (SystemClock.elapsedRealtime() > end) throw new IOException("El escáner no responde");
+                if (SystemClock.elapsedRealtime() > end) throw new IOException("The scanner isn't responding");
                 fill(200);
             }
             return buf[pos++] & 0xFF;
@@ -338,10 +338,10 @@ final class UsbSerial {
     final OutputStream out = new OutputStream() {
         @Override public void write(int b) throws IOException { write(new byte[]{(byte) b}, 0, 1); }
         @Override public void write(byte[] b, int off, int n) throws IOException {
-            if (conn == null) throw new IOException("Sin conexión");
+            if (conn == null) throw new IOException("Not connected");
             byte[] chunk = off == 0 ? b : java.util.Arrays.copyOfRange(b, off, off + n);
             int done = conn.bulkTransfer(epOut, chunk, n, TIMEOUT);
-            if (done < 0) throw new IOException("Se desconectó el cable USB");
+            if (done < 0) throw new IOException("The USB cable was disconnected");
         }
     };
 

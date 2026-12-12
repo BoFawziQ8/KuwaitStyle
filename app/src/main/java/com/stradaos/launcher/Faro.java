@@ -98,7 +98,7 @@ final class Faro {
     }
 
     static final String[] CAR_COLORS = {"silver", "white", "black", "red", "blue"};
-    static final String[] CAR_NAMES = {"Plata", "Blanco", "Negro", "Rojo", "Azul"};
+    static final String[] CAR_NAMES = {"Silver", "White", "Black", "Red", "Blue"};
     static String car(String pref) {
         for (String c : CAR_COLORS) if (c.equals(pref)) return c;
         return "silver";
