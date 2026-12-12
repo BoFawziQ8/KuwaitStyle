@@ -112,6 +112,8 @@ class Dlg extends AlertDialog {
     private View card(int maxH) {
         Context c = getContext();
         Card card = new Card(c, maxH);
+        if (android.os.Build.VERSION.SDK_INT >= 17 && "ar".equals(I18n.lang))
+            card.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         GradientDrawable bg = round(Main.CARD, 28);
         bg.setStroke(Math.max(1, px(1)), Main.LIGHT ? 0x1A000000 : 0x26FFFFFF);
         card.setBackground(bg);
@@ -155,7 +157,7 @@ class Dlg extends AlertDialog {
             boolean brief = !p.diag && msg.length() <= 160 && msg.toString().indexOf('\n') < 0;
             TextView m = text(msg, p.diag ? 14.5f : 16, p.diag ? Main.TEXT : Main.SOFT, false);
             m.setLineSpacing(0, 1.22f);
-            m.setGravity(brief ? Gravity.CENTER_HORIZONTAL : Gravity.LEFT);
+            m.setGravity(brief ? Gravity.CENTER_HORIZONTAL : Gravity.START);
             m.setPadding(px(28), px(4), px(28), px(hasList || p.view != null ? 8 : 12));
             if (!hasList && p.view == null) {
                 ScrollView sv = new ScrollView(c);
