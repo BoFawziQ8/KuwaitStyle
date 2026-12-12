@@ -205,7 +205,7 @@ public class Updates {
     public static String localNotes(String md) {
         if (md == null) return "";
         java.util.Map<String, StringBuilder> secs = new java.util.LinkedHashMap<String, StringBuilder>();
-        String cur = "es";
+        String cur = "en";
         secs.put(cur, new StringBuilder());
         boolean cut = false;
         for (String line : md.replace("\r", "").split("\n")) {
@@ -219,11 +219,10 @@ public class Updates {
             if (line.trim().equals("---")) cut = true;
             if (!cut) secs.get(cur).append(line).append('\n');
         }
-        String lang = I18n.lang != null ? I18n.lang : "es";
+        String lang = I18n.lang != null ? I18n.lang : "en";
         StringBuilder pick = secs.get(lang);
-        if ((pick == null || pick.toString().trim().length() == 0) && !"es".equals(lang)) pick = secs.get("en");
-        if (pick == null || pick.toString().trim().length() == 0) pick = secs.get("es");
-        return pick.toString().trim();
+        if (pick == null || pick.toString().trim().length() == 0) pick = secs.get("en");
+        return pick == null ? "" : pick.toString().trim();
     }
 
     private static final java.util.regex.Pattern LANG_MARK =

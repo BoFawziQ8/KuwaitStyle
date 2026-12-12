@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Capturas del README desde un emulador con la versión de prueba (prueba=saltar/ajustes).
+set -euo pipefail
+
+PKG=com.kuwaitstyle.launcher.debug
+APK=apk/KuwaitStyle-debug.apk
+
+adb wait-for-device
+adb shell wm size 1280x600
+adb shell wm density 160
+adb install -r "$APK"
+adb shell pm grant "$PKG" android.permission.ACCESS_FINE_LOCATION || true
+adb shell pm grant "$PKG" android.permission.ACCESS_COARSE_LOCATION || true
+
+write_prefs() {
+  cat > /tmp/launcher.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <boolean name="home_never" value="true" />
+    <boolean name="music_prayer" value="true" />
+    <boolean name="welcome_on" value="false" />
+    <string name="lang">$1</string>
+</map>
+XML
+  adb shell am force-stop "$PKG" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
+}
+
+shot() {
+  adb exec-out screencap -p > "docs/media/$1"
+}
+
+home() {
+  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" >/dev/null
+  sleep 20
+}
+
+settings() {
+  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba ajustes:9 >/dev/null
+  sleep 8
+}
+
+write_prefs en
+home
+shot home-en.png
+settings
+shot settings-en.png
+
+write_prefs ar
+home
+shot home-ar.png
+settings
+for i in 1 2 3 4; do adb shell input swipe 640 520 640 120 250; sleep 1; done
+sleep 2
+shot settings-ar.png
+
+ls -l docs/media

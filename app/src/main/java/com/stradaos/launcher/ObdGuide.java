@@ -41,7 +41,6 @@ class ObdGuide {
         if (cached != null && lang.equals(cachedLang)) return cached;
         List<Section> out = read(c, lang);
         if (out.isEmpty() && !"en".equals(lang)) out = read(c, "en");
-        if (out.isEmpty()) out = read(c, "es");
         cached = out;
         cachedLang = lang;
         return out;

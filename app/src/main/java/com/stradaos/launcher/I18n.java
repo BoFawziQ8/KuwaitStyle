@@ -13,7 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Idiomas de StradaOS (español, inglés, portugués, italiano, alemán, malayo, árabe, turco, francés, chino, húngaro, polaco, ruso). El código se escribe en español y cada texto se traduce al
+ * Idiomas de KuwaitStyle (inglés, árabe, portugués, italiano, alemán, malayo, turco, francés, chino, húngaro, polaco, ruso). El código se escribe en español y cada texto se traduce al
  * mostrarse (tv(), toast(), ventanas TB, etc.) buscándolo en assets/i18n/LANG.txt.
  *
  * Formato del archivo: una línea por texto, «español<TAB>traducción». «\n» representa un salto de línea.
@@ -21,11 +21,11 @@ import java.util.regex.Pattern;
  * tabla. En la traducción, {1}, {2}… permiten cambiar el orden. Si un texto no está en la tabla queda en español.
  */
 public class I18n {
-    static final String[] CODES = {"es", "en", "pt", "it", "de", "ms", "ar", "tr", "fr", "zh", "hu", "pl", "ru"};
-    static final String[] NAMES = {"Español", "English", "Português", "Italiano", "Deutsch", "Melayu", "العربية", "Türkçe", "Français", "中文", "Magyar", "Polski", "Русский"};
+    static final String[] CODES = {"en", "ar", "pt", "it", "de", "ms", "tr", "fr", "zh", "hu", "pl", "ru"};
+    static final String[] NAMES = {"English", "العربية", "Português", "Italiano", "Deutsch", "Melayu", "Türkçe", "Français", "中文", "Magyar", "Polski", "Русский"};
 
-    static String lang = "es";
-    static Locale loc = new Locale("es", "CO");
+    static String lang = "en";
+    static Locale loc = Locale.US;
     /** Locale de los números: en árabe se usan dígitos latinos (0-9), no ٠-٩. */
     static Locale num = loc;
     private static final HashMap<String, String> map = new HashMap<String, String>();
@@ -42,14 +42,22 @@ public class I18n {
         int lit;   // letras fijas: se prueban primero los patrones más específicos
     }
 
-    /** Idioma guardado («auto», «es», «en», «pt», «it», «de», «ms», «ar», «tr», «fr», «zh», «hu»). Instalaciones anteriores a los idiomas siguen en español. */
+    /** Idioma guardado («auto», «en», «ar», «pt», «it», «de», «ms», «tr», «fr», «zh», «hu», «pl», «ru»). Por defecto inglés; no hay español. */
     static String pref(SharedPreferences p) {
         String v = p.getString("lang", null);
         if (v == null) {
-            v = p.getBoolean("setup_done", false) ? "es" : "auto";
+            v = p.getBoolean("setup_done", false) ? "en" : "auto";
+            p.edit().putString("lang", v).apply();
+        } else if (!"auto".equals(v) && !isCode(v)) {
+            v = "en";   // KuwaitStyle no tiene español: instalaciones viejas pasan a inglés
             p.edit().putString("lang", v).apply();
         }
         return v;
+    }
+
+    private static boolean isCode(String v) {
+        for (String c : CODES) if (c.equals(v)) return true;
+        return false;
     }
 
     /** Idioma del sistema si es uno de los disponibles; si no, inglés. */
@@ -65,7 +73,7 @@ public class I18n {
     }
 
     static synchronized void set(Context c, String code) {
-        if (code == null) code = "es";
+        if (code == null) code = "en";
         lang = code;
         audit = c != null && c.getPackageName().endsWith(".debug");
         missed.clear();
@@ -75,7 +83,7 @@ public class I18n {
             : "tr".equals(code) ? new Locale("tr", "TR") : "fr".equals(code) ? Locale.FRANCE
             : "zh".equals(code) ? Locale.SIMPLIFIED_CHINESE : "hu".equals(code) ? new Locale("hu", "HU")
             : "pl".equals(code) ? new Locale("pl", "PL") : "ru".equals(code) ? new Locale("ru", "RU")
-            : new Locale("es", "CO");
+            : Locale.US;
         num = "ar".equals(code) ? Locale.US : loc;
         map.clear();
         pats.clear();
@@ -244,7 +252,6 @@ public class I18n {
         if ("ar".equals(lang)) return "EEEE، d MMMM";
         if ("zh".equals(lang)) return "EEEE, M月d日";
         if ("hu".equals(lang)) return "MMMM d., EEEE";
-        if ("pl".equals(lang) || "ru".equals(lang)) return "EEEE, d MMMM";
-        return "EEEE, d 'de' MMMM";
+        return "EEEE, d MMMM";
     }
 }
