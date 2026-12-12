@@ -897,6 +897,7 @@ public class Main extends Activity {
                 if (settingsView != null) closeSettings();
                 closeDrawer();
                 if (v.startsWith("ajustes:")) showSettings(Integer.parseInt(v.substring(8)));
+                else if ("oracion".equals(v)) { showSettings(C_SYS); scrollSettingsTo(I18n.t("Oraciones")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
@@ -17426,6 +17427,30 @@ public class Main extends Activity {
             ViewGroup g = (ViewGroup) v;
             for (int i = 0; i < g.getChildCount(); i++) dumpViewsAt(g.getChildAt(i), x, y, depth + 1);
         }
+    }
+
+    /** Solo pruebas: deja a la vista el bloque de la página de Ajustes que empieza con esa etiqueta. */
+    private void scrollSettingsTo(final String label) {
+        h.postDelayed(new Runnable() { public void run() {
+            if (settingsScroll == null) return;
+            View t = findLabel(settingsScroll, label);
+            if (t == null) return;
+            int[] a = new int[2]; t.getLocationInWindow(a);
+            int[] b = new int[2]; settingsScroll.getLocationInWindow(b);
+            settingsScroll.scrollBy(0, a[1] - b[1] - (int) (70 * s));
+        }}, 1500);
+    }
+
+    private View findLabel(View v, String label) {
+        if (v instanceof android.widget.TextView && label.contentEquals(((android.widget.TextView) v).getText())) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View r = findLabel(g.getChildAt(i), label);
+                if (r != null) return r;
+            }
+        }
+        return null;
     }
 
     /** Abre el panel del celular; con el ajuste apagado lleva a Ajustes → Conexión. */

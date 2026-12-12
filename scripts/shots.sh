@@ -64,8 +64,8 @@ home() {
 }
 
 settings() {
-  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba ajustes:9 >/dev/null
-  sleep 12
+  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba oracion >/dev/null
+  sleep 14
   dismiss_anr
 }
 
@@ -79,8 +79,6 @@ write_prefs ar
 home
 shot home-ar.png
 settings
-for i in 1 2 3 4; do adb shell input swipe 640 520 640 120 250; sleep 1; done
-sleep 2
 shot settings-ar.png
 
 ls -l docs/media
