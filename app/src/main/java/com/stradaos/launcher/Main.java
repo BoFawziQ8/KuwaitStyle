@@ -958,7 +958,7 @@ public class Main extends Activity {
         LinearLayout iqBody = new LinearLayout(this);
         iqBody.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         iqBody.setGravity(Gravity.CENTER_VERTICAL);
-        float ringD = Math.max(74f, Math.min(122f, Math.min(w * (narrow ? 0.52f : 0.48f), hh * 0.34f)));
+        float ringD = Math.max(74f, Math.min(122f, Math.min(w * (narrow ? 0.44f : 0.48f), hh * (narrow ? 0.26f : 0.34f))));
         ringIqama = new RingView(this);
         ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
         ringIqama.setTextColor(TEXT);
@@ -975,6 +975,8 @@ public class Main extends Activity {
         autoShrink(prayerIqamaTv, fs * 0.8f, fs * 1.05f);
         iqSide.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
         TextView iqHint = tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false);
+        iqHint.setSingleLine(false);
+        iqHint.setEllipsize(null);
         iqHint.setMaxLines(narrow ? 2 : 3);
         iqSide.addView(iqHint);
         iqBody.addView(iqSide, new LinearLayout.LayoutParams(narrow ? -1 : 0, -2, 1f));
