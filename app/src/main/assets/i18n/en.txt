@@ -2698,3 +2698,5 @@ No internet connection on this screen: connect it or load a .map file	No interne
 Open the destination in Google Maps instead?	Open the destination in Google Maps instead?
 Could not play the recitation. Try another reciter or check the connection	Could not play the recitation. Try another reciter or check the connection
 No internet connection on this screen: connect it to listen to the Quran	No internet connection on this screen: connect it to listen to the Quran
+Midnight	Midnight
+Last third	Last third

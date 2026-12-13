@@ -2699,3 +2699,5 @@ No internet connection on this screen: connect it or load a .map file	لا يو�
 Open the destination in Google Maps instead?	أأفتح الوجهة في خرائط Google بدلًا من ذلك؟
 Could not play the recitation. Try another reciter or check the connection	تعذّر تشغيل التلاوة. جرّب قارئًا آخر أو تحقّق من الاتصال
 No internet connection on this screen: connect it to listen to the Quran	لا يوجد اتصال إنترنت في هذه الشاشة: وصِّلها للاستماع إلى القرآن
+Midnight	منتصف الليل
+Last third	الثلث الأخير

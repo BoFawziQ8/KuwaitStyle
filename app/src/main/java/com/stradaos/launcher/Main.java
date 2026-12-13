@@ -708,7 +708,7 @@ public class Main extends Activity {
 
     private boolean arabic() { return "ar".equals(I18n.lang); }
 
-    /** Las seis oraciones en columna, con la próxima resaltada. */
+    /** Las seis oraciones en columna, con la próxima resaltada, y el tercio final y la medianoche. */
     private LinearLayout prayerTable(float fs, int fg, int muted, int accent, float maxH) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -718,7 +718,12 @@ public class Main extends Activity {
         int nx = Prayer.next(t, now, prayerOffset());
         boolean h24 = hour24();
         double[] iq = iqamaTimes(t);
-        float rowH = Math.max(14f, Math.min(38f, maxH / 6f));
+        double[] night = nightMarks(now, t);
+        // 1.0.8: la tabla lleva borde redondeado del color de acento y crece o encoge con sus filas
+        int padX = (int) (10 * s), padY = (int) (6 * s);
+        float divH = night != null ? 7f : 0f;
+        int rows = 6 + (night != null ? 2 : 0);
+        float rowH = Math.max(12f, Math.min(34f, (maxH - 12f - divH) / rows));
         for (int i = 0; i < 6; i++) {
             boolean hi = i == nx;
             LinearLayout r = new LinearLayout(this);
@@ -740,8 +745,47 @@ public class Main extends Activity {
             r.addView(tw, new LinearLayout.LayoutParams(-2, -2));
             col.addView(r, new LinearLayout.LayoutParams(-1, (int) (rowH * s)));
         }
+        if (night != null) {
+            View div = new View(this);
+            div.setBackgroundColor((muted & 0x00FFFFFF) | 0x33000000);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-1, Math.max(1, (int) s));
+            dlp.topMargin = (int) (3 * s);
+            dlp.bottomMargin = (int) (3 * s);
+            col.addView(div, dlp);
+            col.addView(nightRow("Midnight", night[0], fs * 0.85f, muted, rowH));
+            col.addView(nightRow("Last third", night[1], fs * 0.85f, muted, rowH));
+        }
         if (SDK >= 17 && arabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        GradientDrawable g = new GradientDrawable();
+        g.setCornerRadius(14 * s);
+        g.setStroke(Math.max(1, (int) (1.2f * s)), (accent & 0x00FFFFFF) | 0x5A000000);
+        col.setBackground(g);
+        col.setPadding(padX, padY, padX, padY);
         return col;
+    }
+
+    /** Medianoche islámica y comienzo del tercio final de la noche (entre Maghrib y el Fajr siguiente). */
+    private double[] nightMarks(Date day, double[] t) {
+        if (t == null || Double.isNaN(t[Prayer.MAGHRIB]) || Double.isNaN(t[Prayer.FAJR])) return null;
+        double[] next = prayerTimes(new Date(day.getTime() + 86400000L));
+        if (next == null || Double.isNaN(next[Prayer.FAJR])) return null;
+        double night = 1440.0 - t[Prayer.MAGHRIB] + next[Prayer.FAJR];
+        if (night <= 0 || night >= 1440) return null;
+        return new double[]{t[Prayer.MAGHRIB] + night / 2.0, t[Prayer.MAGHRIB] + night * 2.0 / 3.0};
+    }
+
+    private LinearLayout nightRow(String label, double minutes, float fs, int muted, float rowH) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(tv(label, fs, muted, false), new LinearLayout.LayoutParams(-2, -2));
+        r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        LinearLayout tw = new LinearLayout(this);
+        tw.setGravity(Gravity.CENTER_VERTICAL);
+        if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        tw.addView(tv(Prayer.hm(minutes, hour24()), fs, muted, false), new LinearLayout.LayoutParams(-2, -2));
+        r.addView(tw, new LinearLayout.LayoutParams(-2, -2));
+        r.setLayoutParams(new LinearLayout.LayoutParams(-1, (int) (rowH * s)));
+        return r;
     }
 
     /** KuwaitStyle: la tarjeta de música se convierte en la tabla de oración (Ajustes → Oraciones). */
@@ -907,11 +951,13 @@ public class Main extends Activity {
         updatePrayerLive();
     }
 
-    /** Nombre del lugar donde están las oraciones: la ciudad del clima, Kuwait o las coordenadas. */
+    /** Nombre del lugar donde están las oraciones: la ciudad escrita, el área del GPS, la del clima o las coordenadas. */
     private String prayerPlace() {
-        if (weatherNow != null && weatherNow.city != null && weatherNow.city.length() > 0) return weatherNow.city;
-        String m = prefs.getString("city_manual", "");
+        String m = prefs.getString("city_manual", "").trim();
         if (m.length() > 0) return m;
+        String area = AreaName.cached(this, prayerLat(), prayerLon());
+        if (area != null && area.length() > 0) return area;
+        if (weatherNow != null && weatherNow.city != null && weatherNow.city.length() > 0) return weatherNow.city;
         if (inKuwait()) return I18n.t("Kuwait");
         return String.format(Locale.US, "%.2f, %.2f", prayerLat(), prayerLon());
     }
@@ -1024,8 +1070,13 @@ public class Main extends Activity {
 
     /** Actualiza las cuentas atrás de la tarjeta y de la pantalla en reposo (cada 2 s). */
     private void updatePrayerLive() {
-        if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null
-                && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null) return;
+        if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
+                && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
+        AreaName.ensure(this, prayerLat(), prayerLon(), new Runnable() { public void run() {
+            String a = prayerPlace();
+            if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
+            if (idlePlaceTv != null) idlePlaceTv.setText(a);
+        }});
         int[] np = new int[1];
         long pms = nextPrayerMs(np);
         String pc = leftClock(pms);
@@ -1919,6 +1970,7 @@ public class Main extends Activity {
                 if (settingsView != null) closeSettings();
                 closeDrawer();
                 if (v.startsWith("ajustes:")) showSettings(Integer.parseInt(v.substring(8)));
+                else if ("acerca".equals(v)) showSettings(C_ABOUT);
                 else if ("oracion".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Prayer times")); }
                 else if ("oracion-azan".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Sound alert")); }
                 else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
@@ -16980,6 +17032,22 @@ public class Main extends Activity {
 
     private void catAbout(LinearLayout body) {
         LinearLayout c = section(body, "KuwaitStyle");
+        try {
+            java.io.InputStream in = getAssets().open("logos.png");
+            Bitmap bm = BitmapFactory.decodeStream(in);
+            in.close();
+            if (bm != null) {
+                ImageView iv = new ImageView(this);
+                iv.setImageBitmap(bm);
+                iv.setAdjustViewBounds(true);
+                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (150 * s), -2);
+                lp.gravity = Gravity.CENTER_HORIZONTAL;
+                lp.topMargin = (int) (10 * s);
+                lp.bottomMargin = (int) (8 * s);
+                c.addView(iv, 0, lp);
+            }
+        } catch (Throwable ignored) { }
         rowBase(c, "KuwaitStyle · Auto Head Unit UI", "Free and open source. Based on StradaOS, with prayers, widgets and Arabic.");
         row(c, "Version", null, Updates.currentVersion(this), null);
         row(c, "Screen's Android", "Real: " + androidName(SDK) + " · ver qué funciona aquí", android.os.Build.VERSION.RELEASE + " (API " + SDK + ")", new Runnable() { public void run() { showCompat(); } });
@@ -17028,7 +17096,7 @@ public class Main extends Activity {
         row(l, "Based on StradaOS", "Original project by lordnordic-debug · GPL-3.0", null,
             new Runnable() { public void run() { linkDialog("StradaOS (original project)", "KuwaitStyle is a fork of StradaOS by lordnordic-debug, under GNU GPL v3.0. All credit for the original work is theirs.", "https://github.com/lordnordic-debug/StradaOS"); } });
         row(l, "License", "GNU General Public License v3.0", null, null);
-        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri", null,
+        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri · Nominatim area names", null,
             new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.", "https://www.openstreetmap.org/copyright"); } });
         row(l, "Weather", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);

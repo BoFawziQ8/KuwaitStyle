@@ -5,7 +5,10 @@ Detailed notes for each release are on the [Releases](https://github.com/BoFawzi
 ## KuwaitStyle 1.0.8
 - Fixed the **riding du'a** not appearing after the 1.0.7 update: **Settings → At startup** now always shows the «Riding dua at startup» choice, even with the master switch off; it is enabled by default, and the master switch turns the du'a on and off together with the welcome.
 - **Prayer times** table and next-prayer highlight refresh by themselves; new **Refresh rate** in **Settings → Prayer times** (every minute, 5, 15 minutes or hour).
+- The place on the prayer card is now the **area name** (السالمية، الجابرية…) read from OpenStreetMap area data, instead of «Kuwait»; it follows the prayer-times location and is cached per area.
+- The prayer table now includes the **Islamic midnight** and the **last third of the night**, has a decorated rounded frame in the accent color, and its rows adapt to the available height.
 - If no mosque is chosen, the nearest one is chosen **automatically** once a day (using the prayer-times location) and its iqama appears without opening the list.
+- **About the program** now shows the **BoFawzi** logo.
 - **Quran** and **map**: a clear message when the screen has no internet; if the built-in route cannot be calculated, the destination is offered in **Google Maps**.
 - **Google account**: the option now shows the accounts already on the screen; if Android says the account is already on the device, it is signed in. Google Maps opens its own screen for the destination.
 

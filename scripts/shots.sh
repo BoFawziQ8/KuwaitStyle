@@ -116,6 +116,8 @@ settings_at mapa-estilo
 shot map-en.png
 settings_at mapa-nav
 shot nav-en.png
+settings_at acerca
+shot about-en.png
 
 write_prefs_dua en
 adb shell run-as "$PKG" cat shared_prefs/launcher.xml || true
@@ -140,6 +142,8 @@ settings_at mapa-estilo
 shot map-ar.png
 settings_at mapa-nav
 shot nav-ar.png
+settings_at acerca
+shot about-ar.png
 
 write_prefs_dua ar
 welcome
