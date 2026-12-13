@@ -5605,6 +5605,9 @@ public class Main extends Activity {
     private Drawable appIcon(String component) {
         Drawable own = customIcon(AppIcons.key(component));
         if (own != null) return own;
+        if (!component.contains("/")) {
+            try { return getPackageManager().getApplicationIcon(component); } catch (Throwable ignored) { }
+        }
         try {
             IconPack ip = iconPack();
             if (ip != null) {
