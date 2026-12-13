@@ -984,7 +984,7 @@ public class Main extends Activity {
         prayerIqamaCountTv = null;   // la cuenta atrás va dentro del anillo
         double[] iqToday = iqamaTimes(prayerTimes(new Date()));
         if (iqToday != null) {
-            p2.addView(iqamaTable(fs * 0.9f, TEXT, MUTED, RED,
+            p2.addView(iqamaTable(fs * (narrow ? 0.78f : 0.9f), TEXT, MUTED, RED,
                     Math.max(58f, avail - ringD - fs * (narrow ? 5.0f : 2.4f))),
                 new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
@@ -1155,14 +1155,18 @@ public class Main extends Activity {
             LinearLayout cell = new LinearLayout(this);
             cell.setGravity(Gravity.CENTER_VERTICAL);
             cell.setBackground(round(hi ? (accent & 0x00FFFFFF) | 0x2E000000 : (fg & 0x00FFFFFF) | 0x12000000, 12));
-            int px = (int) (8 * s);
+            int px = (int) ((fs < 11f ? 5 : 8) * s);
             cell.setPadding(px, 0, px, 0);
-            cell.addView(tv(pLabel(i), fs * 0.92f, hi ? accent : muted, hi));
+            TextView lbl = tv(pLabel(i), fs * 0.92f, hi ? accent : muted, hi);
+            autoShrink(lbl, fs * 0.7f, fs * 0.92f);
+            cell.addView(lbl);
             cell.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             LinearLayout tw = new LinearLayout(this);
             tw.setGravity(Gravity.CENTER_VERTICAL);
             if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            tw.addView(tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.08f : 1f), hi ? accent : fg, hi));
+            TextView val = tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.08f : 1f), hi ? accent : fg, hi);
+            autoShrink(val, fs * 0.8f, fs * (hi ? 1.08f : 1f));
+            tw.addView(val);
             cell.addView(tw, new LinearLayout.LayoutParams(-2, -2));
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
             if (placed % cols != cols - 1) clp.rightMargin = (int) (5 * s);
