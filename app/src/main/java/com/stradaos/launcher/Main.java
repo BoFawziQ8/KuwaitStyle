@@ -17460,7 +17460,7 @@ public class Main extends Activity {
         extra.add(new String[]{"auto", "↺  Automatic (default)", "restart_alt"});
         if ("nav_app".equals(key)) extra.add(new String[]{"internal", "★ Built-in map (KuwaitStyle)", "navigation"});
         String[] pin = "nav_app".equals(key) ? NAV_PKGS : "music_app".equals(key) ? MUSIC_PKGS : null;
-        pickApp("¿Qué app abre «" + name + "»?", extra, pin, true, new TargetCb() { public void on(String target) {
+        pickApp(I18n.t("¿Qué app abre «" + name + "»?"), extra, pin, true, new TargetCb() { public void on(String target) {
             if ("auto".equals(target)) {
                 prefs.edit().remove(key).apply();
                 toast("Reset");
