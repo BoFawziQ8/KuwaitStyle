@@ -2643,3 +2643,6 @@ Sign in to Google	Sign in to Google
 Navigate with Google Maps	Navigate with Google Maps
 Google Maps not installed	Google Maps not installed
 Android settings not found	Android settings not found
+Theme style	Theme style
+OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors	OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors
+OTIS	OTIS

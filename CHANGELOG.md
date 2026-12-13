@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.4
+- Optional **«OTIS» theme style** in **Settings → Appearance**: deep dark cockpit colors with mint accents, in dark and light mode. «Classic» keeps the previous colors; switching back restores your accent color.
+- The OTIS style is only a look: name, icon, package and update channel stay the same.
+
 ## KuwaitStyle 1.0.3
 - **Google account** option in **Settings → Map & weather**: opens Android's own sign-in screen for a Google account, used only by Google Maps. KuwaitStyle never sees the password and stores no credentials.
 - **«Navigate with Google Maps»** in the route menu sends the current destination straight to Google Maps turn-by-turn from the home screen, then ends the built-in route.

@@ -2644,3 +2644,6 @@ Sign in to Google	تسجيل الدخول إلى Google
 Navigate with Google Maps	الملاحة بخريطة Google
 Google Maps not installed	تطبيق Google Maps غير مثبت
 Android settings not found	إعدادات أندرويد غير متاحة
+Theme style	قالب المظهر
+OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors	OTIS: ألوان قمرة داكنة عميقة بلمسات نعناعية، وتناسبه خريطة «ليلي». «كلاسيكي» يحفظ الألوان الحالية.
+OTIS	OTIS

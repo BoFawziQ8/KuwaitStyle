@@ -13052,7 +13052,7 @@ public class Main extends Activity {
     // ───────────────────────── universal: asistente, color, foto, CarPlay ─────────────────────────
 
     static final String[] ACCENT_NAMES = {"KuwaitStyle", "Red", "Orange", "Yellow", "Green", "Teal", "Blue", "Purple", "Pink", "Silver"};
-    static final int[] ACCENT_COLORS = {0xFFFE3211, 0xFFE3262F, 0xFFFF7A1A, 0xFFF5B800, 0xFF2DBE6C, 0xFF14B8B0, 0xFF2F7CF6, 0xFF8E5CF7, 0xFFE8457C, 0xFF9AA3AF};
+    static final int[] ACCENT_COLORS = {0xFFFE3211, 0xFFE3262F, 0xFFFF7A1A, 0xFFF5B800, 0xFF2DBE6C, 0xFF14B8B0, 0xFF17C3A2, 0xFF2F7CF6, 0xFF8E5CF7, 0xFFE8457C, 0xFF9AA3AF};
     static final String[] CARPLAY_PKGS = {"com.zjinnova.zlink", "com.zjinnova.zlink5", "com.autokit", "cn.manstep.phonemirrorBox",
             "cn.manstep.phonemirrorBox.nomap", "com.suding.speedplay", "com.tlink.carplay", "com.syu.carlink", "com.carlinkit.autokit"};
 
@@ -13619,6 +13619,15 @@ public class Main extends Activity {
         } else {
             BG = 0xFF15171C; CARD = 0xFF1E2128; INNER = 0xFF262A33; BTN = 0xFF2A2E37; DOCK = 0xFF0D0E11;
             TEXT = 0xFFF2F3F5; MUTED = 0xFF8B9099; SOFT = 0xFFC5C8CE; CIRCLE = 0xFF23262E; ICON = 0xFFFFFFFF;
+        }
+        if ("otis".equals(prefs.getString("skin", "classic"))) {
+            if (LIGHT) {
+                BG = 0xFFE7EFED; CARD = 0xFFFFFFFF; INNER = 0xFFF0F6F4; BTN = 0xFFDCE9E6; DOCK = 0xFFD3E1DE;
+                TEXT = 0xFF0E1614; MUTED = 0xFF5D6E69; SOFT = 0xFF35423E; CIRCLE = 0xFFFFFFFF; ICON = 0xFF13201C;
+            } else {
+                BG = 0xFF0A0E10; CARD = 0xFF11181A; INNER = 0xFF172023; BTN = 0xFF1C272A; DOCK = 0xFF06090A;
+                TEXT = 0xFFEAF5F1; MUTED = 0xFF7E8F8A; SOFT = 0xFFBFCEC9; CIRCLE = 0xFF121A1C; ICON = 0xFFEAF5F1;
+            }
         }
     }
 
@@ -14829,6 +14838,21 @@ public class Main extends Activity {
 
     private void catLook(LinearLayout body) {
         LinearLayout c = section(body, "Theme");
+        final boolean otisSkin = "otis".equals(prefs.getString("skin", "classic"));
+        choice(c, "Theme style", "OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors",
+            new String[]{"Classic", "OTIS"}, otisSkin ? 1 : 0, new IntCb() { public void on(int i) {
+                SharedPreferences.Editor e = prefs.edit();
+                if (i == 1) {
+                    if (!otisSkin) e.putInt("accent_before_otis", prefs.getInt("accent", 0xFFFE3211));
+                    e.putString("skin", "otis").putInt("accent", 0xFF17C3A2);
+                } else {
+                    e.putString("skin", "classic");
+                    if (prefs.contains("accent_before_otis"))
+                        e.putInt("accent", prefs.getInt("accent_before_otis", 0xFFFE3211)).remove("accent_before_otis");
+                }
+                e.apply();
+                applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
+            }});
         String t = prefs.getString("theme", "dark");
         final String[] themes = {"dark", "light", "auto", "system"};
         final boolean fy = fytOn();

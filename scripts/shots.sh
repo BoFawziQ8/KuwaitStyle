@@ -35,6 +35,7 @@ write_prefs() {
     <boolean name="music_prayer" value="true" />
     <boolean name="welcome_on" value="false" />
     <string name="lang">$1</string>
+$([ "$2" = "otis" ] && echo "    <string name=\"skin\">otis</string>" && echo "    <int name=\"accent\" value=\"$3\" />")
 </map>
 XML
   adb shell am force-stop "$PKG" || true
@@ -98,5 +99,12 @@ settings_at oracion-hoy
 shot prayer-ar.png
 settings_at mapa-estilo
 shot map-ar.png
+
+write_prefs en otis -15219806
+home
+shot home-otis-en.png
+write_prefs ar otis -15219806
+home
+shot home-otis-ar.png
 
 ls -l docs/media
