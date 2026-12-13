@@ -2424,7 +2424,7 @@ Hijri date on the card	Hijri date on the card
 The Hijri calendar date below the prayer times	The Hijri calendar date below the prayer times
 Hijri date on the screensaver	Hijri date on the screensaver
 The Hijri date below the clock and date	The Hijri date below the clock and date
-Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi	Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi
+Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)
 No se pudo abrir «{}». Déjalo presionado para elegir otra app.	Couldn't open “{}”. Long-press it to choose another app.
 Botón {} · {}	Button {} · {}
 Restablecer ({})	Reset ({})
@@ -2659,3 +2659,28 @@ install Google Maps from Play	install Google Maps from Play
 Adhan and alerts notifications	Adhan and alerts notifications
 Android 4.1+ · on Android 13 you allow them once	Android 4.1+ · on Android 13 you allow them once
 blocked in Android settings	blocked in Android settings
+
+The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip	The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip
+Riding dua at startup	Riding dua at startup
+Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip	Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip
+Included: voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud. Tap to choose your own file	Included: voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud. Tap to choose your own file
+Your chosen file plays at startup. Tap to change it; the included recording plays if it can't	Your chosen file plays at startup. Tap to change it; the included recording plays if it can't
+Included	Included
+Use the included recording	Use the included recording
+Voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud	Voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud
+Shows the riding dua screen and plays the audio	Shows the riding dua screen and plays the audio
+Riding dua	Riding dua
+Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil	Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil
+Amiri font	Amiri font
+Arabic typeface · SIL Open Font License 1.1	Arabic typeface · SIL Open Font License 1.1
+Amiri is a classical Arabic typeface by the Amiri Project, under the SIL Open Font License 1.1.	Amiri is a classical Arabic typeface by the Amiri Project, under the SIL Open Font License 1.1.
+The riding dua choice below decides what appears at startup	The riding dua choice below decides what appears at startup
+No dua, the recorded dua only, the hadith screen only, or both	No dua, the recorded dua only, the hadith screen only, or both
+No dua	No dua
+Sound only	Sound only
+Screen only	Screen only
+Sound and screen	Sound and screen
+Shows the riding dua screen without audio	Shows the riding dua screen without audio
+Plays the audio without showing a screen	Plays the audio without showing a screen
+Preview the riding dua	Preview the riding dua
+Playing the riding dua audio	Playing the riding dua audio

@@ -8,6 +8,7 @@ import android.graphics.Color;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
+import android.graphics.RectF;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.media.AudioManager;
@@ -15,6 +16,9 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
+import android.text.Layout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -48,14 +52,46 @@ final class Welcome extends View {
     Runnable onEnd;
     /** La voz, si hay: el final la espera. */
     Voice voice;
+    /** Al saltar: quien la puso calla el audio del dua. */
+    Runnable onSkip;
     /** Solo pruebas: la animación queda quieta en ese instante (ms). */
     long freezeAt = -1;
 
+    /** Dua del viaje: fondo de la cabina y el hadiz completo, sin animación de luz ni saludo de voz. */
+    private final boolean duaMode;
+    private long minDur;
+
     private final String word = "KuwaitStyle", greet;
-    private Bitmap src, logo;
+    private Bitmap src, logo, bg;
     private float flagX, flagY, flagW, flagH;
     private long t0 = -1, outA = HOLD;
-    private boolean impacted, ended;
+    private boolean impacted, ended, skipped;
+
+    // dua (medidas en px de pantalla)
+    private final Paint bgP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint scrimP = new Paint(), dotP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint titleP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG),
+            bodyP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG),
+            sourceP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG),
+            hintP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+    private final RectF bgRect = new RectF();
+    private StaticLayout dua1, dua2, dua3;
+    private float blockLeft, blockW, bodyTop, srcBase, hintBase;
+    private int bodyGap, divY, divW;
+
+    private static final String DUA_TITLE = "دعاء الركوب";
+    private static final String DUA_1 =
+            "عن علي بن ربيعة قال: شَهِدْتُ عَلِيًّا وَأُتِيَ بِدَابَّةٍ لِيَرْكَبَهَا، فَلَمَّا وَضَعَ رِجْلَهُ فِي الرِّكَابِ قَالَ: بِسْمِ اللهِ،";
+    private static final String DUA_2 =
+            "فَلَمَّا اسْتَوَى عَلَى ظَهْرِهَا قَالَ: الْحَمْدُ لِلهِ،";
+    private static final String DUA_3 =
+            "ثُمَّ قَالَ: سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ * وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبِينَ،";
+    private static final String DUA_4 =
+            "ثُمَّ قَالَ: الْحَمْدُ لِلهِ، ثَلَاثَ مَرَّاتٍ، ثُمَّ قَالَ: اللهُ أَكْبَرُ، ثَلَاثَ مَرَّاتٍ،";
+    private static final String DUA_5 =
+            "ثُمَّ قَالَ: سُبْحَانَكَ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.";
+    private static final String DUA_SOURCE = "صحيح أبي داود";
+    private static final String DUA_HINT = "المس الشاشة للتخطي";
 
     private final Paint dimP = text(0xFF202227), litP = text(Color.WHITE), fullP = text(Color.WHITE);
     private final Paint gDimP = text(0xFF1F2126), gLitP = text(Color.WHITE), gFullP = text(0xFFD3D6DD);
@@ -69,17 +105,38 @@ final class Welcome extends View {
 
     private static final float GR = 100f;   // radio base de los degradados (se escalan con la matriz)
 
-    Welcome(Context c, String greet) {
+    Welcome(Context c, String greet) { this(c, greet, false); }
+
+    Welcome(Context c, String greet, boolean duaMode) {
         super(c);
         this.greet = greet == null ? "" : greet;
-        try {
-            InputStream in = c.getAssets().open("logo_kuwait.png");
-            src = BitmapFactory.decodeStream(in);
-            in.close();
-        } catch (Throwable ignored) { }
+        this.duaMode = duaMode;
+        if (duaMode) {
+            try {
+                InputStream in = c.getAssets().open("welcome_bg_cockpit.jpg");
+                bg = BitmapFactory.decodeStream(in);
+                in.close();
+            } catch (Throwable ignored) { }
+            Typeface reg, bold;
+            try { reg = Typeface.createFromAsset(c.getAssets(), "fonts/Amiri-Regular.ttf"); }
+            catch (Throwable e) { reg = Typeface.SERIF; }
+            try { bold = Typeface.createFromAsset(c.getAssets(), "fonts/Amiri-Bold.ttf"); }
+            catch (Throwable e) { bold = Typeface.create(reg, Typeface.BOLD); }
+            titleP.setTypeface(bold); titleP.setColor(0xFF17C3A2); titleP.setTextAlign(Paint.Align.CENTER);
+            bodyP.setTypeface(reg); bodyP.setColor(0xFFF6F3EB);
+            sourceP.setTypeface(bold); sourceP.setColor(0xFF17C3A2); sourceP.setTextAlign(Paint.Align.RIGHT);
+            hintP.setTypeface(reg); hintP.setColor(0xFF8C9499); hintP.setTextAlign(Paint.Align.CENTER);
+            dotP.setColor(0xFF17C3A2);
+        } else {
+            try {
+                InputStream in = c.getAssets().open("logo_kuwait.png");
+                src = BitmapFactory.decodeStream(in);
+                in.close();
+            } catch (Throwable ignored) { }
+            Typeface bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+            for (Paint p : new Paint[]{dimP, litP, fullP}) p.setTypeface(bold);
+        }
         setClickable(true);
-        Typeface bold = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
-        for (Paint p : new Paint[]{dimP, litP, fullP}) p.setTypeface(bold);
     }
 
     private static Paint text(int color) {
@@ -89,12 +146,90 @@ final class Welcome extends View {
         return p;
     }
 
+    /** Mantiene la pantalla hasta que termine el audio del dua (y un respiro). */
+    void extendTo(long ms) { if (ms > minDur) minDur = ms; }
+
+    private void sizeDua() {
+        titleP.setTextSize(32 * u);
+        bodyP.setTextSize(23 * u);
+        sourceP.setTextSize(18 * u);
+        hintP.setTextSize(12 * u);
+        blockW = Math.max(1, Math.round(W * 0.775f));
+        blockLeft = (W - blockW) / 2f;
+        bodyTop = 125 * u;
+        dua1 = duaLayout(DUA_1 + "\n" + DUA_2);
+        dua2 = duaLayout(DUA_3);
+        dua3 = duaLayout(DUA_4 + "\n" + DUA_5);
+        bodyGap = Math.round(10 * u);
+        float bottom = bodyTop + dua1.getHeight() + bodyGap + dua2.getHeight() + bodyGap + dua3.getHeight();
+        srcBase = bottom + 40 * u - sourceP.ascent();
+        hintBase = H - 16 * u;
+        divY = Math.round(101 * u);
+        divW = Math.round(82 * u);
+        if (bg != null) {
+            float sc = Math.max(W / (float) bg.getWidth(), H / (float) bg.getHeight());
+            float dw = bg.getWidth() * sc, dh = bg.getHeight() * sc;
+            bgRect.set((W - dw) / 2f, (H - dh) / 2f, (W + dw) / 2f, (H + dh) / 2f);
+        }
+    }
+
+    private StaticLayout duaLayout(String s) {
+        return new StaticLayout(s, bodyP, (int) blockW, Layout.Alignment.ALIGN_NORMAL, 1.22f, 0f, false);
+    }
+
+    private void drawDua(Canvas c, float t, float ga) {
+        float al = ga * clamp(t / 700f);
+        int alpha = a(al);
+        if (bg != null) {
+            bgP.setAlpha(alpha);
+            c.drawBitmap(bg, null, bgRect, bgP);
+            scrimP.setColor(Color.BLACK);
+            scrimP.setAlpha(a(al * 0.565f));
+            c.drawRect(0, 0, W, H, scrimP);
+        } else {
+            c.drawColor(Color.argb(alpha, 0, 0, 0));
+        }
+        if (dua1 == null) return;
+
+        titleP.setAlpha(alpha);
+        c.drawText(DUA_TITLE, W / 2f, 80 * u, titleP);
+        dotP.setAlpha(alpha);
+        c.drawRect(W / 2f - divW / 2f, divY, W / 2f + divW / 2f, divY + Math.max(1f, 1.5f * u), dotP);
+
+        bodyP.setAlpha(alpha);
+        float y = bodyTop;
+        drawLayout(c, dua1, y);
+        y += dua1.getHeight() + bodyGap;
+        drawLayout(c, dua2, y);
+        y += dua2.getHeight() + bodyGap;
+        drawLayout(c, dua3, y);
+
+        sourceP.setAlpha(alpha);
+        c.drawText(DUA_SOURCE, blockLeft + blockW, srcBase, sourceP);
+        hintP.setAlpha(a(al * 0.85f));
+        c.drawText(DUA_HINT, W / 2f, hintBase, hintP);
+    }
+
+    private void drawLayout(Canvas c, StaticLayout l, float y) {
+        c.save();
+        c.translate(blockLeft, y);
+        l.draw(c);
+        c.restore();
+    }
+
+    private void end() {
+        if (ended) return;
+        ended = true;
+        post(new Runnable() { public void run() { if (onEnd != null) onEnd.run(); } });
+    }
+
     @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         if (w <= 0 || h <= 0) return;
         W = w; H = h;
         u = Math.min(w / 1024f, h / 600f);
+        if (duaMode) { sizeDua(); return; }
         ts = 124 * u;
         dimP.setTextSize(ts);
         wordW = dimP.measureText(word);
@@ -177,6 +312,8 @@ final class Welcome extends View {
     /** Salta al final (se desvanece). Si aún no había empezado la voz, tampoco suena. */
     void skip() {
         long now = SystemClock.uptimeMillis();
+        skipped = true;
+        if (onSkip != null) try { onSkip.run(); } catch (Throwable ignored) { }
         if (freezeAt >= 0) { freezeAt = -1; impacted = true; outA = HOLD; t0 = now - HOLD; invalidate(); return; }
         long t = t0 < 0 ? 0 : now - t0;
         if (t >= outA) return;
@@ -190,7 +327,8 @@ final class Welcome extends View {
     long remaining() {
         if (ended) return 0;
         long t = t0 < 0 ? 0 : SystemClock.uptimeMillis() - t0;
-        return Math.max(0, outA + OUT - t);
+        long out = skipped ? outA : Math.max(outA, minDur);
+        return Math.max(0, out + OUT - t);
     }
 
     private static float clamp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -212,8 +350,17 @@ final class Welcome extends View {
         float t = freezeAt >= 0 ? freezeAt : now - t0;
         // el final espera a que termine la voz (como mucho VOICE_MAX más)
         if (freezeAt < 0 && t >= outA && t < HOLD + VOICE_MAX && voice != null && voice.busy()) outA = (long) t + 1;
+        // el dua dura lo que dura su audio
+        if (freezeAt < 0 && !skipped && t >= outA && t < minDur) outA = (long) t + 1;
 
         float ga = t < outA ? 1f : 1f - clamp((t - outA) / (float) OUT);
+        if (duaMode) {
+            drawDua(c, t, ga);
+            if (freezeAt >= 0) return;
+            if (t >= outA + OUT) { end(); return; }
+            postInvalidateOnAnimation();
+            return;
+        }
         float dimA = clamp(t / FADE_IN);
         float cx = W / 2;
 
@@ -285,13 +432,7 @@ final class Welcome extends View {
         }
 
         if (freezeAt >= 0) return;
-        if (t >= outA + OUT) {
-            if (!ended) {
-                ended = true;
-                post(new Runnable() { public void run() { if (onEnd != null) onEnd.run(); } });
-            }
-            return;
-        }
+        if (t >= outA + OUT) { end(); return; }
         postInvalidateOnAnimation();
     }
 

@@ -2424,7 +2424,7 @@ Hijri date on the card	التاريخ الهجري في البطاقة
 The Hijri calendar date below the prayer times	تاريخ التقويم الهجري أسفل مواقيت الصلاة
 Hijri date on the screensaver	التاريخ الهجري في شاشة القفل
 The Hijri date below the clock and date	التاريخ الهجري أسفل الساعة والتاريخ
-Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi	الأذان الكامل: بصوت صلاح الرويلي العنزي. الأذان المختصر: تسجيل حر (CC0) من ويكيميديا كومنز. العبارة صوت خاص. أذان الفجر: بصوت محمد سلطان الزعابي
+Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	الأذان الكامل: بصوت صلاح الرويلي العنزي. الأذان المختصر: تسجيل حر (CC0) من ويكيميديا كومنز. العبارة صوت خاص. أذان الفجر: بصوت محمد سلطان الزعابي. دعاء الركوب: بصوت إبراهيم فوزي العبدالجليل (صحيح أبي داود)
 No se pudo abrir «{}». Déjalo presionado para elegir otra app.	تعذّر فتح «{}». اضغط عليه مطولاً لاختيار تطبيق آخر.
 Botón {} · {}	الزر {} · {}
 Restablecer ({})	استعادة الافتراضي ({})
@@ -2660,3 +2660,28 @@ install Google Maps from Play	ثبّت «خرائط Google» من Play
 Adhan and alerts notifications	إشعارات الأذان والتنبيهات
 Android 4.1+ · on Android 13 you allow them once	أندرويد 4.1+ · وفي أندرويد 13 تسمح بها مرة واحدة
 blocked in Android settings	محظورة من إعدادات أندرويد
+
+The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip	شاشة دعاء الركوب: الحديث كاملًا على خلفية قمرة السيارة مع تشغيل الدعاء المسجَّل. المسها للتخطي
+Riding dua at startup	دعاء الركوب عند التشغيل
+Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip	يطبع الحديث كاملًا على شاشة قمرة السيارة مع تشغيل الدعاء المسجَّل. المس الشاشة للتخطي
+Included: voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud. Tap to choose your own file	المدمج: بصوت إبراهيم فوزي العبدالجليل · صحيح أبي داود. المس لاختيار ملفك
+Your chosen file plays at startup. Tap to change it; the included recording plays if it can't	يُشغّل ملفك المختار عند التشغيل. المس لتغييره؛ ويُستخدم التسجيل المدمج إن لم يعمل
+Included	مدمج
+Use the included recording	استخدام التسجيل المدمج
+Voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud	بصوت إبراهيم فوزي العبدالجليل · صحيح أبي داود
+Shows the riding dua screen and plays the audio	يعرض شاشة دعاء الركوب ويشغّل الصوت
+Riding dua	دعاء الركوب
+Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil	النص: صحيح أبي داود · الصوت: إبراهيم فوزي العبدالجليل
+Amiri font	خط أميري
+Arabic typeface · SIL Open Font License 1.1	خط عربي · رخصة SIL المفتوحة للخطوط 1.1
+Amiri is a classical Arabic typeface by the Amiri Project, under the SIL Open Font License 1.1.	أميري خط عربي كلاسيكي من مشروع أميري، تحت رخصة SIL المفتوحة للخطوط 1.1.
+The riding dua choice below decides what appears at startup	يحدد خيار دعاء الركوب أدناه ما يظهر عند التشغيل
+No dua, the recorded dua only, the hadith screen only, or both	بلا دعاء، أو صوت الدعاء المسجَّل فقط، أو شاشة الحديث فقط، أو كليهما
+No dua	بلا دعاء
+Sound only	الصوت فقط
+Screen only	الشاشة فقط
+Sound and screen	الصوت والشاشة
+Shows the riding dua screen without audio	يعرض شاشة دعاء الركوب دون صوت
+Plays the audio without showing a screen	يشغّل الصوت دون عرض شاشة
+Preview the riding dua	معاينة دعاء الركوب
+Playing the riding dua audio	يُشغّل صوت دعاء الركوب

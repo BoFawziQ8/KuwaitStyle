@@ -43,6 +43,23 @@ XML
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
 }
 
+write_prefs_dua() {
+  cat > /tmp/launcher.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <boolean name="home_never" value="true" />
+    <boolean name="welcome_on" value="true" />
+    <boolean name="welcome_voice" value="false" />
+    <int name="welcome_dua_mode" value="3" />
+    <string name="lang">$1</string>
+</map>
+XML
+  adb shell am force-stop "$PKG" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
+}
+
 dismiss_anr() {
   for i in 1 2 3 4 5; do
     adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding" || return 0
@@ -76,6 +93,13 @@ settings_at() {
   dismiss_anr
 }
 
+welcome() {
+  adb shell am force-stop "$PKG" || true
+  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba bienvenida >/dev/null
+  sleep 6
+  dismiss_anr
+}
+
 write_prefs en
 home
 shot home-en.png
@@ -90,6 +114,12 @@ shot map-en.png
 settings_at mapa-nav
 shot nav-en.png
 
+write_prefs_dua en
+welcome
+shot dua-en.png
+settings_at inicio-dua
+shot start-en.png
+
 write_prefs ar
 home
 shot home-ar.png
@@ -103,6 +133,12 @@ settings_at mapa-estilo
 shot map-ar.png
 settings_at mapa-nav
 shot nav-ar.png
+
+write_prefs_dua ar
+welcome
+shot dua-ar.png
+settings_at inicio-dua
+shot start-ar.png
 
 write_prefs en otis -15219806
 home

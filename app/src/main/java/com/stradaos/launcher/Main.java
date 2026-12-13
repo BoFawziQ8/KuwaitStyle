@@ -1245,7 +1245,7 @@ public class Main extends Activity {
             row(ad, "Fajr adhan", "You can use your own audio for Fajr; otherwise the included Fajr adhan plays (voice of Muhammad Sultan Al Zaabi)",
                 ownFajr ? "Custom audio" : "Fajr adhan included", new Runnable() { public void run() { pickFajrAdhan(); } });
         }
-        row(ad, "Audio credits", "Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi", null, null);
+        row(ad, "Audio credits", "Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)", null, null);
 
         LinearLayout ms = section(body, "Mosque and iqama");
         final boolean mosque = prefs.getString("mosque_id", "").length() > 0;
@@ -1816,6 +1816,7 @@ public class Main extends Activity {
                 else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
                 else if ("mapa-estilo".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Map style")); }
                 else if ("mapa-nav".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Navigation method")); }
+                else if ("inicio-dua".equals(v)) { showSettings(C_HOME); scrollSettingsTo(I18n.t("Riding dua at startup")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
@@ -16213,7 +16214,10 @@ public class Main extends Activity {
                 }});
         // 2.38 (#80, #48): bienvenida con el logo y saludo por voz; al activarla la voz viene encendida y se muestra una vez
         final boolean wOn = prefs.getBoolean("welcome_on", false);
-        toggle(hm, "Welcome at startup", "A light glides behind the logo and the name, everything lights up and it greets you (about 7 seconds). Tap it to skip",
+        final int dmode = duaMode();
+        toggle(hm, "Welcome at startup", dmode != DUA_OFF
+                ? "The riding dua choice below decides what appears at startup"
+                : "A light glides behind the logo and the name, everything lights up and it greets you (about 7 seconds). Tap it to skip",
             wOn, new IntCb() { public void on(int i) {
                 SharedPreferences.Editor e = prefs.edit().putBoolean("welcome_on", i == 1);
                 if (i == 1) e.putBoolean("welcome_voice", true);
@@ -16222,21 +16226,40 @@ public class Main extends Activity {
                 if (i == 1) showWelcome(-1);
             }});
         if (wOn) {
-            String note = Welcome.voiceNote;
-            toggle(hm, "Voice greeting", note != null ? note : "Uses the screen's voice, no internet needed. If there's no voice for your language, only the text appears",
-                prefs.getBoolean("welcome_voice", true), new IntCb() { public void on(int i) {
-                    prefs.edit().putBoolean("welcome_voice", i == 1).apply(); showSettings(settingsCat);
+            if (dmode == DUA_OFF) {
+                String note = Welcome.voiceNote;
+                toggle(hm, "Voice greeting", note != null ? note : "Uses the screen's voice, no internet needed. If there's no voice for your language, only the text appears",
+                    prefs.getBoolean("welcome_voice", true), new IntCb() { public void on(int i) {
+                        prefs.edit().putBoolean("welcome_voice", i == 1).apply(); showSettings(settingsCat);
+                    }});
+            }
+            choice(hm, "Riding dua at startup", "No dua, the recorded dua only, the hadith screen only, or both",
+                new String[]{"No dua", "Sound only", "Screen only", "Sound and screen"}, dmode, new IntCb() { public void on(int i) {
+                    prefs.edit().putInt("welcome_dua_mode", i).apply(); showSettings(settingsCat);
                 }});
-            final boolean duaOn = prefs.getBoolean("welcome_dua", false);
-            toggle(hm, "Dua at startup", "Plays a dua while the welcome shows. Choose your own audio file; if you choose none, nothing plays",
-                duaOn, new IntCb() { public void on(int i) {
-                    prefs.edit().putBoolean("welcome_dua", i == 1).apply(); showSettings(settingsCat);
-                }});
-            if (duaOn) row(hm, "Dua audio", prefs.getString("dua_uri", "").length() == 0 ? "No file chosen" : "Chosen",
-                null, new Runnable() { public void run() { pickDuaAudio(); } });
-            row(hm, "Watch the welcome", prefs.getString("user_name", "").trim().length() == 0
-                    ? "To be greeted by name, enter it in Your vehicle → Your name" : null, null,
-                new Runnable() { public void run() { showWelcome(-1); } });
+            if (dmode == DUA_SOUND || dmode == DUA_BOTH) {
+                final String own = prefs.getString("dua_uri", "");
+                row(hm, "Dua audio", own.length() == 0
+                        ? "Included: voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud. Tap to choose your own file"
+                        : "Your chosen file plays at startup. Tap to change it; the included recording plays if it can't",
+                    own.length() == 0 ? "Included" : "Chosen", new Runnable() { public void run() { pickDuaAudio(); } });
+                if (own.length() > 0) {
+                    row(hm, "Use the included recording", "Voice of Ibrahim Fawzi Al-Abduljalil · Sahih Abi Dawud", null,
+                        new Runnable() { public void run() { prefs.edit().remove("dua_uri").apply(); showSettings(settingsCat); } });
+                }
+            }
+            final boolean sound = dmode == DUA_SOUND || dmode == DUA_BOTH;
+            final boolean screen = dmode == DUA_SCREEN || dmode == DUA_BOTH;
+            String watchTitle = dmode == DUA_SOUND ? "Preview the riding dua" : "Watch the welcome";
+            String watchSub = dmode == DUA_BOTH ? "Shows the riding dua screen and plays the audio"
+                    : dmode == DUA_SCREEN ? "Shows the riding dua screen without audio"
+                    : dmode == DUA_SOUND ? "Plays the audio without showing a screen"
+                    : (prefs.getString("user_name", "").trim().length() == 0
+                        ? "To be greeted by name, enter it in Your vehicle → Your name" : null);
+            row(hm, watchTitle, watchSub, null, new Runnable() { public void run() {
+                showWelcome(-1);
+                if (sound && !screen) toast("Playing the riding dua audio");
+            }});
         }
         // Salidas (issue #9): una pantalla Android 11 quedó atrapada en StradaOS tras elegirlo como launcher desde su
         // modo fábrica (toda app, incluso la ventana de desinstalar, se abría y volvía a StradaOS).
@@ -16498,6 +16521,18 @@ public class Main extends Activity {
     /** Una sola vez por arranque del equipo (aunque Android vuelva a crear la actividad). */
     private static boolean welcomeBootDone;
 
+    // Dua del viaje: el usuario elige qué quiere al encender (nada, solo el audio, solo la pantalla, o ambos).
+    private static final int DUA_OFF = 0, DUA_SOUND = 1, DUA_SCREEN = 2, DUA_BOTH = 3;
+    /** Solo audio: hasta cuándo se retrasa la app de arranque (uptime). 0 = no hay audio del viaje sonando. */
+    private long duaOnlyUntil;
+
+    private int duaMode() {
+        int m = prefs.getInt("welcome_dua_mode", -1);
+        if (m < DUA_OFF || m > DUA_BOTH)   // migración desde el interruptor antiguo (welcome_dua)
+            m = prefs.getBoolean("welcome_dua", false) ? DUA_BOTH : DUA_OFF;
+        return m;
+    }
+
     private boolean welcomeOn() {
         return prefs.getBoolean("welcome_on", false) && prefs.getBoolean("setup_done", false);
     }
@@ -16516,17 +16551,32 @@ public class Main extends Activity {
     /** Muestra la bienvenida encima de todo (también de los Ajustes). freeze ≥ 0: quieta en ese instante (pruebas). */
     private void showWelcome(long freeze) {
         removeWelcome();
+        try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
+        welcomeVoice = null;
+        final int mode = freeze < 0 ? duaMode() : DUA_OFF;
+        final boolean duaSound = mode == DUA_SOUND || mode == DUA_BOTH;
+        final boolean duaScreen = mode == DUA_SCREEN || mode == DUA_BOTH;
+        if (freeze < 0 && duaSound && !duaScreen) {   // solo audio: sin pantalla, el inicio espera a que termine
+            long ms = playDua();
+            if (ms > 0) duaOnlyUntil = SystemClock.uptimeMillis() + ms + 1200;
+            return;
+        }
         String g = islamicGreeting();
-        final Welcome w = new Welcome(this, g);
+        final Welcome w = new Welcome(this, g, duaScreen);
+        long duaMs = 0;
+        if (duaScreen && duaSound) duaMs = playDua();
         w.freezeAt = freeze;
-        if (freeze < 0 && prefs.getBoolean("welcome_voice", true)) {
+        if (freeze < 0 && !duaScreen && prefs.getBoolean("welcome_voice", true)) {
             try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
             final Welcome.Voice v = new Welcome.Voice(this, g + ".", I18n.loc);
             welcomeVoice = v;
             w.voice = v;
             w.onImpact = new Runnable() { public void run() { v.speak(); } };
         }
-        if (freeze < 0) playDua();
+        if (duaScreen) {
+            w.extendTo(duaSound && duaMs > 0 ? Math.max(duaMs + 1200, 14000) : 14000);
+            if (duaSound) w.onSkip = new Runnable() { public void run() { stopDua(); } };
+        }
         w.onEnd = new Runnable() { public void run() { if (welcome == w) removeWelcome(); } };
         welcome = w;
         try { addContentView(w, new ViewGroup.LayoutParams(-1, -1)); }
@@ -16541,31 +16591,51 @@ public class Main extends Activity {
 
     private android.media.MediaPlayer duaPlayer;
 
-    /** Dua al encender: un archivo de audio elegido (o assets/dua.mp3 si algún día se incluye). */
-    private void playDua() {
+    /** Dua del viaje al encender: el archivo elegido o el incluido (assets/dua_rukub.mp3). Devuelve su duración en ms. */
+    private long playDua() {
         stopDua();
-        if (!prefs.getBoolean("welcome_dua", false)) return;
+        int m = duaMode();
+        if (m != DUA_SOUND && m != DUA_BOTH) return 0;
+        String u = prefs.getString("dua_uri", "");
+        long d = startDua(u);
+        if (d <= 0 && u.length() > 0) {
+            stopDua();
+            d = startDua("");
+        }
+        return d;
+    }
+
+    private long startDua(String uri) {
+        android.media.MediaPlayer mp = null;
         try {
-            android.media.MediaPlayer mp = new android.media.MediaPlayer();
-            String u = prefs.getString("dua_uri", "");
-            if (u.length() > 0) {
-                mp.setDataSource(this, android.net.Uri.parse(u));
+            mp = new android.media.MediaPlayer();
+            if (uri.length() > 0) {
+                mp.setDataSource(this, android.net.Uri.parse(uri));
             } else {
-                android.content.res.AssetFileDescriptor afd = getAssets().openFd("dua.mp3");
-                mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
-                afd.close();
+                android.content.res.AssetFileDescriptor afd = getAssets().openFd("dua_rukub.mp3");
+                try { mp.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength()); }
+                finally { afd.close(); }
             }
             mp.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);
             mp.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
-                public void onCompletion(android.media.MediaPlayer p) { try { p.release(); } catch (Throwable ignored) { } }
+                public void onCompletion(android.media.MediaPlayer p) {
+                    if (duaPlayer == p) duaPlayer = null;
+                    try { p.release(); } catch (Throwable ignored) { }
+                }
             });
             mp.prepare();
+            int ms = mp.getDuration();
             mp.start();
             duaPlayer = mp;
-        } catch (Throwable ignored) { }
+            return ms;
+        } catch (Throwable e) {
+            if (mp != null) try { mp.release(); } catch (Throwable ignored) { }
+            return 0;
+        }
     }
 
     private void stopDua() {
+        duaOnlyUntil = 0;
         android.media.MediaPlayer mp = duaPlayer;
         duaPlayer = null;
         if (mp != null) try { mp.stop(); mp.release(); } catch (Throwable ignored) { }
@@ -16617,6 +16687,8 @@ public class Main extends Activity {
         final String comp = prefs.getString("boot_app", "");
         if (comp.length() == 0 || !prefs.getBoolean("setup_done", false)) return;
         if (welcome != null) delay = Math.max(delay, welcome.remaining() + 400);   // 2.38: primero termina la bienvenida
+        long audioLeft = duaOnlyUntil - SystemClock.uptimeMillis();
+        if (audioLeft > 0) delay = Math.max(delay, audioLeft + 400);   // solo audio: que no tape el dua
         h.postDelayed(new Runnable() { public void run() {
             if (isFinishing()) return;
             final ComponentName cn = ComponentName.unflattenFromString(comp);
@@ -16812,6 +16884,9 @@ public class Main extends Activity {
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);
         row(l, "Icons", "Material Symbols (Apache 2.0)", null, null);
+        row(l, "Riding dua", "Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil", null, null);
+        row(l, "Amiri font", "Arabic typeface · SIL Open Font License 1.1", null,
+            new Runnable() { public void run() { linkDialog("Amiri font", "Amiri is a classical Arabic typeface by the Amiri Project, under the SIL Open Font License 1.1.", "https://github.com/aliftype/amiri"); } });
         row(l, "Root certificates", "Mozilla CA (certifi, MPL-2.0)", null, null);
     }
 
@@ -16822,6 +16897,8 @@ public class Main extends Activity {
     /** Al volver al inicio: busca versión nueva (1 vez al día) o, si toca, el recuadro «¿Te gusta StradaOS?». */
     private void autoChecks() {
         if (welcome != null) { h.postDelayed(new Runnable() { public void run() { autoChecks(); } }, welcome.remaining() + 800); return; }
+        long audioLeft = duaOnlyUntil - SystemClock.uptimeMillis();
+        if (audioLeft > 0) { h.postDelayed(new Runnable() { public void run() { autoChecks(); } }, audioLeft + 800); return; }
         if (!hasWindowFocus() || settingsView != null || drawer != null) return;
         if (!homeAsked && prefs.getBoolean("setup_done", false) && !prefs.getBoolean("home_never", false) && askDefaultHome(null)) return;
         if (oilAlert()) return;
