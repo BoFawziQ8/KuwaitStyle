@@ -1812,6 +1812,7 @@ public class Main extends Activity {
                 else if ("oracion".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Prayer times")); }
                 else if ("oracion-azan".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Sound alert")); }
                 else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
+                else if ("mapa-estilo".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Map style")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
@@ -15310,6 +15311,17 @@ public class Main extends Activity {
                 prefs.edit().putBoolean("map_tilt", i == 1).apply(); LiveMapView.tilt3d = i == 1;
                 if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); } showSettings(settingsCat);
             }});
+        String msStyle = prefs.getString("map_style", "carto");
+        int msIdx = "dark".equals(msStyle) ? 1 : "osm".equals(msStyle) ? 2 : "topo".equals(msStyle) ? 3 : 0;
+        choice(mo, "Map style", "The online map look. Without connection it uses the stored map or the last source that worked",
+            new String[]{"Google-like (CARTO)", "Night (CARTO dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
+            msIdx, new IntCb() { public void on(int i) {
+                prefs.edit().putString("map_style", i == 0 ? "carto" : i == 1 ? "dark" : i == 2 ? "osm" : "topo")
+                    .remove("map_provider").apply();
+                LiveMapView.setStyle(i == 0 ? 7 : i == 1 ? 8 : i == 2 ? 1 : 4);
+                if (liveMap != null) liveMap.invalidate();
+                showSettings(settingsCat);
+            }});
         // 2.49: el zoom automático por velocidad alejaba demasiado en recuadros pequeños (Picanto)
         segmented(mo, "Zoom out with speed", "Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close",
             new String[]{"Automatic", "Always", "Never"}, prefs.getInt("map_speed_zoom", 0), new IntCb() { public void on(int i) {
@@ -16676,8 +16688,8 @@ public class Main extends Activity {
         row(l, "Based on StradaOS", "Original project by lordnordic-debug · GPL-3.0", null,
             new Runnable() { public void run() { linkDialog("StradaOS (original project)", "KuwaitStyle is a fork of StradaOS by lordnordic-debug, under GNU GPL v3.0. All credit for the original work is theirs.", "https://github.com/lordnordic-debug/StradaOS"); } });
         row(l, "License", "GNU General Public License v3.0", null, null);
-        row(l, "ا", "ب", null, null);
-        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri", null, null);
+        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri, CARTO", null,
+            new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.", "https://carto.com/attributions"); } });
         row(l, "Weather", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);

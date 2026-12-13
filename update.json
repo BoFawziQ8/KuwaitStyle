@@ -1,4 +1,4 @@
 {
-  "version": "1.0.1",
-  "notes": "KuwaitStyle 1.0.1\n\n- The in-car update check now offers this build (version bump).\n- English is the base language; Spanish only when chosen in Settings -> Language.\n- Weather says \"Clear sky\", maintenance \"Mark as done\", and the fault-code table is in English, translated.\n\n[](#lang-ar)\n\nكويت ستايل 1.0.1\n\n- فحص التحديث داخل السيارة يعرض هذه النسخة الآن (رفع رقم الإصدار).\n- الإنجليزية هي لغة الأساس، والإسبانية فقط عند اختيارها من الإعدادات ← اللغة.\n- الطقس يعرض «صافٍ»، والصيانة «تم»، وجدول الأعطال بالإنجليزية ويُترجم."
+  "version": "1.0.2",
+  "notes": "KuwaitStyle 1.0.2\n\n- New «Map style» in Settings -> Map & weather: Google-like (CARTO), Night (CARTO dark), Standard (OpenStreetMap) or Terrain (OpenTopoMap).\n- With connection the chosen online map is used; without it the stored .map or the last working source, so navigation keeps working.\n- CARTO is credited in Maps, with its attribution shown on the map.\n\n[](#lang-ar)\n\nكويت ستايل 1.0.2\n\n- خيار «شكل الخريطة» في الإعدادات ← الخريطة والطقس: قريب من Google (CARTO)، ليلي (CARTO داكن)، قياسي (OpenStreetMap) أو تضاريس (OpenTopoMap).\n- عند الاتصال تُستخدم الخريطة المختارة، وبدونه تُستخدم خريطة .map المخزَّنة أو آخر مصدر يعمل، فتبقى الملاحة تعمل.\n- إضافة شكر CARTO في «الخرائط» مع إسنادها الظاهر على الخريطة."
 }

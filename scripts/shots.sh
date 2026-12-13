@@ -84,6 +84,8 @@ settings_at oracion-azan
 shot adhan-en.png
 settings_at oracion-hoy
 shot prayer-en.png
+settings_at mapa-estilo
+shot map-en.png
 
 write_prefs ar
 home
@@ -94,5 +96,7 @@ settings_at oracion-azan
 shot adhan-ar.png
 settings_at oracion-hoy
 shot prayer-ar.png
+settings_at mapa-estilo
+shot map-ar.png
 
 ls -l docs/media

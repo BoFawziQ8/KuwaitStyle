@@ -2628,3 +2628,10 @@ Más de {}	Over {}
 StradaOS (original project)	StradaOS (original project)
 Clear sky	Clear sky
 Mark as done	Mark as done
+Map style	Map style
+The online map look. Without connection it uses the stored map or the last source that worked	The online map look. Without connection it uses the stored map or the last source that worked
+Google-like (CARTO)	Google-like (CARTO)
+Night (CARTO dark)	Night (CARTO dark)
+Standard (OpenStreetMap)	Standard (OpenStreetMap)
+Terrain (OpenTopoMap)	Terrain (OpenTopoMap)
+Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.	Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.

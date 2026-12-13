@@ -37,11 +37,13 @@ import java.util.LinkedList;
  */
 public class LiveMapView extends View {
     // proveedores en orden: si uno falla en esta pantalla (TLS antiguo, bloqueo), se prueba el siguiente
-    // {z} {x} {y}. CARTO ya exige clave (devolvía "API KEY REQUIRED"), así que se usan fuentes sin clave.
+    // {z} {x} {y}. Las capas CARTO de basemaps.cartocdn.com son públicas con atribución; la API antigua
+    // de CARTO sí pedía clave y por eso se descartó entonces.
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
     // Las fuentes por http redirigen a https (HTTP 301), y los CDN grandes (Esri, OSM) exigen cifrados
     // que Android 4.x no tiene. Los servidores comunitarios (Alemania, Francia, OpenTopoMap) suelen
     // aceptar cifrados más antiguos. El usuario también puede poner su propia fuente.
+    static final String CARTO = "https://a.basemaps.cartocdn.com/";
     static final String[] URLS = {
         "",                                                          // 0: fuente personalizada (ajustes)
         "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
@@ -50,12 +52,16 @@ public class LiveMapView extends View {
         "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
         ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        CARTO + "rastertiles/voyager/{z}/{x}/{y}.png",               // 7: al estilo de Google
+        CARTO + "dark_all/{z}/{x}/{y}.png",                          // 8: nocturno
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 9
     };
-    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null};
-    static final boolean[] DARKEN = {true, true, true, true, true, false, true};
-    static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap"};
-    static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18};
-    static final String[] ERR = new String[7];
+    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, null, null};
+    static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true};
+    static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap",
+        "CARTO Voyager", "CARTO dark", "Esri streets"};
+    static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18, 18, 18, 18};
+    static final String[] ERR = new String[10];
     static int rounds;      // vueltas completas sin éxito
     static int provider = 1;             // índice del que funciona
     static String lastError = "—";
@@ -67,6 +73,20 @@ public class LiveMapView extends View {
     private static final long TRAFFIC_TTL_MS = 240000L; // refresco cada 4 minutos
     static volatile int trafficGen;
     public static void clearTrafficCache() { trafficGen++; mem.evictAll(); }
+
+    /** Fuente del ajuste «Map style»: carto = estilo Google, dark = nocturno, osm = clásico, topo = relieve. */
+    static int preferred(android.content.SharedPreferences sp) {
+        String s = sp.getString("map_style", "carto");
+        return "dark".equals(s) ? 8 : "osm".equals(s) ? 1 : "topo".equals(s) ? 4 : 7;
+    }
+
+    /** Cambia la fuente al momento y olvida los fallos de la vuelta anterior. */
+    public static void setStyle(int idx) {
+        provider = idx;
+        rounds = 0;
+        okCount = 0;
+        for (int i = 0; i < ERR.length; i++) ERR[i] = null;
+    }
 
     // ── mapa sin conexión (archivo .map), compartido entre vistas ──
     static OfflineMap fileMap;
@@ -336,9 +356,13 @@ public class LiveMapView extends View {
         URLS[0] = custom;
         if (custom.length() > 0) provider = 0;
         else if (okCount == 0) {
-            // empezar por la fuente que funcionó la última vez: así, sin internet, se encuentra lo que ya está en caché
+            // «Map style» elige el aspecto: con internet se empieza por esa fuente; sin conexión,
+            // por la que funcionó la última vez (sus teselas ya están en caché).
+            int style = preferred(sp);
             int saved = sp.getInt("map_provider", 0);
-            if (saved > 0 && saved < URLS.length) provider = saved;
+            if (Nav.hasNetwork(c)) provider = style;
+            else if (saved > 0 && saved < URLS.length) provider = saved;
+            else provider = style;
         }
         loadFile(c);
         tilt3d = sp.getBoolean("map_tilt", false);
@@ -1401,7 +1425,9 @@ public class LiveMapView extends View {
             if (ex && pinch != 1f) c.restore();
             if (bd) drawFade(c, w, h);
             String attr = anyFile ? I18n.t("© OpenStreetMap contributors") + " · mapsforge"
-                    : provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap" : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
+                    : provider == 7 || provider == 8 ? "© OpenStreetMap contributors · © CARTO"
+                    : provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
+                    : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
             if (attrY >= 0 && (Nav.active == null || attrCenter)) { ax = attrCenter ? attrX - text.measureText(attr) / 2f : attrX + leftInset; ay = attrY; }
             if (bd && fadeEdge == 1 && fadeLen > 0) {

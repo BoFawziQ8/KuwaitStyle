@@ -2629,3 +2629,10 @@ StradaOS (original project)	StradaOS (المشروع الأصلي)
 Clear sky	صافٍ
 Mark as done	نعم، غيّرته
 Test song	أغنية تجريبية
+Map style	شكل الخريطة
+The online map look. Without connection it uses the stored map or the last source that worked	شكل الخريطة عبر الإنترنت؛ وعند انقطاع الاتصال تُستخدم الخريطة المخزَّنة أو آخر مصدر يعمل
+Google-like (CARTO)	قريب من Google (CARTO)
+Night (CARTO dark)	ليلي (CARTO داكن)
+Standard (OpenStreetMap)	قياسي (OpenStreetMap)
+Terrain (OpenTopoMap)	تضاريس (OpenTopoMap)
+Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.	الخرائط الأساسية: © مساهمو OpenStreetMap · OpenTopoMap · Esri · خرائط CARTO الأساسية. لكل مصدر إسناده الظاهر على الخريطة.

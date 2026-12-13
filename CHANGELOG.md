@@ -2,6 +2,11 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.2
+- Map style: choose «Google-like (CARTO)», «Night (CARTO dark)», «Standard (OpenStreetMap)» or «Terrain (OpenTopoMap)» in **Settings → Map & weather**. The live navigation (routes, voice, rerouting) stays the built-in one.
+- With connection the chosen online look is used; without it the stored `.map` (with «Use the internet map when connected») or the last source that worked is used.
+- Map credits now name CARTO, with its attribution on the map.
+
 ## KuwaitStyle 1.0.1
 - The in-car update check now offers this build (the updater compares version numbers, so every release bumps them).
 - Weather shows «Clear sky» and the maintenance action «Mark as done», each with its own Arabic wording again.
