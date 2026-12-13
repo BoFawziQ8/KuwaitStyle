@@ -2708,7 +2708,7 @@ Table language	لغة الجدول
 Language of the prayer table, the iqama and the mosque name, independent of the app language	لغة جدول الصلاة والإقامة واسم المسجد، مستقلة عن لغة التطبيق
 App language	لغة التطبيق
 Refresh the nearest mosque	تحديث أقرب مسجد
-Looks for it again now with your location, updates the iqama and opens it in maps	يبحث عنه من جديد الآن بموقعك، ويحدّث الإقامة ويفتحه في الخرائط
+Looks for it again now with your location and updates the iqama	يبحث عنه من جديد الآن بموقعك ويحدّث الإقامة
 Looking for the nearest mosque…	جارٍ البحث عن أقرب مسجد…
 Could not find a nearby mosque. Check the connection or the location	تعذّر إيجاد مسجد قريب. تحقق من الاتصال أو الموقع
 No connection	لا يوجد اتصال

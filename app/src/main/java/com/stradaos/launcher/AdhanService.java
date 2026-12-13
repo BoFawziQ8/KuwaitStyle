@@ -34,23 +34,9 @@ public class AdhanService extends Service {
 
     @Override
     public int onStartCommand(Intent in, int flags, int startId) {
-        if (in != null && ACTION_STOP.equals(in.getAction())) {
-            stopPlayback();
-            return START_NOT_STICKY;
-        }
-        int prayer = in == null ? Prayer.DHUHR : in.getIntExtra("prayer", Prayer.DHUHR);
-        if (prayer < Prayer.FAJR || prayer > Prayer.ISHA) prayer = Prayer.DHUHR;
         I18n.init(this, getSharedPreferences("launcher", 0));
-        // 1.0.9: la alarma guardada cada mañana puede quedar con la hora vieja si el equipo corrige su reloj
-        // (o si viene de una versión anterior con otro código). Si no es la hora de esa oración, no suena.
-        long at = Adhan.at(this, 0, prayer);
-        long off = Math.abs(System.currentTimeMillis() - at);
-        if (at < 0 || off > 10 * 60000L) {
-            Guard.log("Adhan ignorado fuera de hora: " + (off / 60000L) + " min");
-            try { Adhan.schedule(this); } catch (Throwable ignored) { }
-            stopSelf();
-            return START_NOT_STICKY;
-        }
+        // 1.0.11: en Android 8+ el sistema exige startForeground() en los primeros segundos o cierra
+        // toda la app (RemoteServiceException). El aviso va antes de cualquier salida temprana.
         if (Build.VERSION.SDK_INT >= 26) {
             try {
                 android.content.Intent stop = new android.content.Intent(this, AdhanService.class).setAction(ACTION_STOP);
@@ -61,7 +47,25 @@ public class AdhanService extends Service {
                         I18n.t("It is prayer time"), pi));
             } catch (Throwable e) {
                 Guard.log("AdhanService fg: " + e);
+                try { startForeground(NOTE_ID, FgNote.build(this, I18n.t("Adhan"), I18n.t("It is prayer time"))); }
+                catch (Throwable ignored) { }
             }
+        }
+        if (in != null && ACTION_STOP.equals(in.getAction())) {
+            stopPlayback();
+            return START_NOT_STICKY;
+        }
+        int prayer = in == null ? Prayer.DHUHR : in.getIntExtra("prayer", Prayer.DHUHR);
+        if (prayer < Prayer.FAJR || prayer > Prayer.ISHA) prayer = Prayer.DHUHR;
+        // 1.0.9: la alarma guardada cada mañana puede quedar con la hora vieja si el equipo corrige su reloj
+        // (o si viene de una versión anterior con otro código). Si no es la hora de esa oración, no suena.
+        long at = Adhan.at(this, 0, prayer);
+        long off = Math.abs(System.currentTimeMillis() - at);
+        if (at < 0 || off > 10 * 60000L) {
+            Guard.log("Adhan ignorado fuera de hora: " + (off / 60000L) + " min");
+            try { Adhan.schedule(this); } catch (Throwable ignored) { }
+            stopPlayback();
+            return START_NOT_STICKY;
         }
         stopAudio();
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);

@@ -946,7 +946,7 @@ public class Main extends Activity {
             iqTop.addView(yt, ylp);
         }
         View rf = circleIcon("autorenew", 30, 17, BTN);
-        rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(true); }});
+        rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(); }});
         iqTop.addView(rf, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
         p2.addView(iqTop, new LinearLayout.LayoutParams(-1, -2));
         prayerMosqueTv = tv("", fs * 1.05f, TEXT, true);
@@ -1489,8 +1489,8 @@ public class Main extends Activity {
         final boolean mosque = prefs.getString("mosque_id", "").length() > 0;
         row(ms, "Mosque", mosque ? mosqueLabel() : "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app",
             mosque ? "Change" : "Choose", new Runnable() { public void run() { pickMosque(); } });
-        row(ms, "Refresh the nearest mosque", "Looks for it again now with your location, updates the iqama and opens it in maps",
-            "Now", new Runnable() { public void run() { refreshNearestMosqueNow(true); } });
+        row(ms, "Refresh the nearest mosque", "Looks for it again now with your location and updates the iqama",
+            "Now", new Runnable() { public void run() { refreshNearestMosqueNow(); } });
         if (mosque) {
             row(ms, "Iqama update", "How often the iqama of the chosen mosque is checked",
                 iqamaRateLabel(), new Runnable() { public void run() { pickIqamaRate(); } });
@@ -1674,7 +1674,7 @@ public class Main extends Activity {
     }};
 
     /** 1.0.9: botón de refresco rápido: vuelve a buscar la mezquita más cercana ahora mismo. */
-    private void refreshNearestMosqueNow(final boolean openMaps) {
+    private void refreshNearestMosqueNow() {
         if (mosqueBusy) { toast("An update is already in progress"); return; }
         if (!Nav.hasNetwork(this)) { toast("No connection"); return; }
         mosqueBusy = true;
@@ -1718,7 +1718,6 @@ public class Main extends Activity {
                 rebuild();
                 if (settingsView != null) showSettings(C_PRAYER);
                 toast("Mosque saved");
-                if (openMaps) openMosqueMap();
             }});
         }}).start();
     }

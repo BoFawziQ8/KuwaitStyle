@@ -2707,7 +2707,7 @@ Table language	Table language
 Language of the prayer table, the iqama and the mosque name, independent of the app language	Language of the prayer table, the iqama and the mosque name, independent of the app language
 App language	App language
 Refresh the nearest mosque	Refresh the nearest mosque
-Looks for it again now with your location, updates the iqama and opens it in maps	Looks for it again now with your location, updates the iqama and opens it in maps
+Looks for it again now with your location and updates the iqama	Looks for it again now with your location and updates the iqama
 Looking for the nearest mosque…	Looking for the nearest mosque…
 Could not find a nearby mosque. Check the connection or the location	Could not find a nearby mosque. Check the connection or the location
 No connection	No connection

@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.11
+- **Fixed the startup crash on Android 13 boxes**: an adhan alarm saved for an older time (for example after the screen corrected its clock) started the adhan service without its ongoing notification, and Android closed the whole app right after the home screen appeared. Such an alarm is now ignored and rescheduled before the service is started, and the adhan service posts its notification first in every case.
+- **The iqama refresh imports the nearest mosque** from the official Kuwait mosques data and updates the iqama; it no longer opens the maps app by itself. The mosque name and **Open in maps** still open it when you ask.
+
 ## KuwaitStyle 1.0.10
 - The quick refresh on the iqama card now shows the **circular-arrows icon**, so its job is clear at a glance.
 - **Text scales with each screen and each window**: the prayer table, the iqama, the ring digits and Settings labels shrink or grow to fit their space instead of being cut off (on Android 8+ they also shrink themselves to the space available).

@@ -20,6 +20,16 @@ public class AdhanReceiver extends BroadcastReceiver {
         int prayer = in.getIntExtra("prayer", -1);
         if (prayer < 0 || prayer > Prayer.ISHA) return;
         if (!Adhan.enabled(c)) return;
+        // 1.0.11: una alarma guardada puede quedar a la hora vieja (reloj corregido, reinicio…).
+        // Si no es la hora de esa oración no se arranca el servicio en primer plano: Android 8+ cierra
+        // la app entera cuando un servicio así no llega a llamar a startForeground().
+        long at = Adhan.at(c, 0, prayer);
+        long off = at < 0 ? Long.MAX_VALUE : Math.abs(System.currentTimeMillis() - at);
+        if (off > 10 * 60000L) {
+            Guard.log("Adhan ignorado fuera de hora: " + (off / 60000L) + " min");
+            try { Adhan.schedule(c); } catch (Throwable ignored) { }
+            return;
+        }
         try {
             Adhan.schedule(c);
         } catch (Throwable e) {
