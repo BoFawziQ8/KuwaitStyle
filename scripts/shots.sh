@@ -87,6 +87,8 @@ settings_at oracion-hoy
 shot prayer-en.png
 settings_at mapa-estilo
 shot map-en.png
+settings_at mapa-nav
+shot nav-en.png
 
 write_prefs ar
 home
@@ -99,6 +101,8 @@ settings_at oracion-hoy
 shot prayer-ar.png
 settings_at mapa-estilo
 shot map-ar.png
+settings_at mapa-nav
+shot nav-ar.png
 
 write_prefs en otis -15219806
 home

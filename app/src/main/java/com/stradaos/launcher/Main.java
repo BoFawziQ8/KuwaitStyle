@@ -1813,6 +1813,7 @@ public class Main extends Activity {
                 else if ("oracion-azan".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Sound alert")); }
                 else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
                 else if ("mapa-estilo".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Map style")); }
+                else if ("mapa-nav".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Navigation method")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
@@ -11765,7 +11766,7 @@ public class Main extends Activity {
     private String autoLabel(String key, String[] pkgs, String none) {
         String c = prefs.getString(key, null);
         if ("nav_app".equals(key) && "internal".equals(c)) {
-            return I18n.t("On StradaOS map");
+            return I18n.t("Built-in map (KuwaitStyle)");
         }
         if (c != null) return labelOf(c);
         String p = firstInstalled(pkgs);
@@ -15437,8 +15438,23 @@ public class Main extends Activity {
         toggle(ml, "Live map", "Turn it off if the screen is slow: a decorative map stays and the speedometer keeps working", prefs.getBoolean("map_live", true), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("map_live", i == 1).apply(); rebuild(); showSettings(settingsCat);
         }});
-        row(nv, "Preferred navigation app", "Opens with the map button (Waze, Maps, OsmAnd… or built-in on map)", autoLabel("nav_app", NAV_PKGS, "Tap to choose"),
-            new Runnable() { public void run() { pickFor("nav_app", "Navigation"); } });
+        // 1.0.6: el método de navegación se elige aquí, sin menús intermedios
+        final String gmapsNow = googleMapsApp();
+        String navPrefNow = prefs.getString("nav_app", null);
+        int navIdx = "internal".equals(navPrefNow) ? 0 : (gmapsNow != null && gmapsNow.equals(navPrefNow)) ? 1 : 2;
+        choice(nv, "Navigation method", "Built-in map: KuwaitStyle's own routes, voice and alerts, also without internet. Google Maps: the Google app with its live traffic and alerts. Another app: Waze, OsmAnd…",
+            new String[]{"Built-in map", "Google Maps", "Another app or automatic"}, navIdx, new IntCb() { public void on(int i) {
+                if (i == 1 && gmapsNow == null) { toast("Google Maps not installed"); showSettings(settingsCat); return; }
+                if (i == 2) { pickFor("nav_app", "Navigation"); return; }
+                prefs.edit().putString("nav_app", i == 0 ? "internal" : gmapsNow).apply();
+                if (!"internal".equals(prefs.getString("nav_app", null)) && Nav.active != null) {
+                    Nav.stop(Main.this);
+                    LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
+                    updateNavHud();
+                    if (liveMap != null) liveMap.invalidate();
+                }
+                rebuild(); showSettings(settingsCat);
+            }});
         final boolean navIn = "internal".equals(prefs.getString("nav_app", null));
         if (navIn) {
             toggle(nv, "Navigation voice", "Spoken turn-by-turn directions during the trip", prefs.getBoolean("nav_voice", true), new IntCb() { public void on(int i) {
@@ -17111,10 +17127,19 @@ public class Main extends Activity {
         if (c == null) return false;
         try {
             ComponentName cn0 = ComponentName.unflattenFromString(c);
-            if (cn0 != null) markUsed(cn0.getPackageName());
+            if (cn0 == null) {
+                // guardado como paquete suelto (p. ej. la elección «Google Maps» de 1.0.6)
+                Intent li = getPackageManager().getLaunchIntentForPackage(c);
+                if (li == null) { prefs.edit().remove(key).apply(); return false; }
+                li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                startActivity(li);
+                markUsed(c);
+                return true;
+            }
+            markUsed(cn0.getPackageName());
             Intent i = new Intent(Intent.ACTION_MAIN);
             i.addCategory(Intent.CATEGORY_LAUNCHER);
-            i.setComponent(ComponentName.unflattenFromString(c));
+            i.setComponent(cn0);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             startActivity(i);
             return true;
@@ -17430,7 +17455,7 @@ public class Main extends Activity {
     private void pickFor(final String key, String name, final Runnable after) {
         List<String[]> extra = new ArrayList<String[]>();
         extra.add(new String[]{"auto", "↺  Automatic (default)", "restart_alt"});
-        if ("nav_app".equals(key)) extra.add(new String[]{"internal", "★  On StradaOS map (built-in)", "navigation"});
+        if ("nav_app".equals(key)) extra.add(new String[]{"internal", "★ Built-in map (KuwaitStyle)", "navigation"});
         String[] pin = "nav_app".equals(key) ? NAV_PKGS : "music_app".equals(key) ? MUSIC_PKGS : null;
         pickApp("¿Qué app abre «" + name + "»?", extra, pin, true, new TargetCb() { public void on(String target) {
             if ("auto".equals(target)) {

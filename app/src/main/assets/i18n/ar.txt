@@ -2647,3 +2647,10 @@ Android settings not found	إعدادات أندرويد غير متاحة
 Theme style	قالب المظهر
 OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors	OTIS: ألوان قمرة داكنة عميقة بلمسات نعناعية، وتناسبه خريطة «ليلي». «كلاسيكي» يحفظ الألوان الحالية.
 OTIS	OTIS
+Navigation method	طريقة الملاحة
+Built-in map: KuwaitStyle's own routes, voice and alerts, also without internet. Google Maps: the Google app with its live traffic and alerts. Another app: Waze, OsmAnd…	الخريطة المدمجة: مسارات KuwaitStyle الصوتية وتنبيهاتها، وتعمل دون إنترنت. خرائط Google: تطبيق Google بخروطه الحية وتنبيهاته. تطبيق آخر: Waze وOsmAnd…
+Built-in map	الخريطة المدمجة
+Google Maps	خرائط Google
+Another app or automatic	تطبيق آخر أو تلقائي
+Built-in map (KuwaitStyle)	الخريطة المدمجة (KuwaitStyle)
+★ Built-in map (KuwaitStyle)	★ الخريطة المدمجة (KuwaitStyle)
