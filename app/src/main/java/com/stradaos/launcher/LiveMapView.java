@@ -51,7 +51,8 @@ public class LiveMapView extends View {
         "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
         ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}",        // 7: al estilo de Google
+        // 1.0.6: World_Street_Map no está bajo Canvas (daba HTTP 404 y el mapa quedaba vacío); está en la raíz de servicios
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 7: al estilo de Google
         ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",    // 8: nocturno
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 9
     };
