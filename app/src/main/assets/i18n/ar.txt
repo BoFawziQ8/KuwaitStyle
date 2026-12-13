@@ -2631,11 +2631,11 @@ Mark as done	نعم، غيّرته
 Test song	أغنية تجريبية
 Map style	شكل الخريطة
 The online map look. Without connection it uses the stored map or the last source that worked	شكل الخريطة عبر الإنترنت؛ وعند انقطاع الاتصال تُستخدم الخريطة المخزَّنة أو آخر مصدر يعمل
-Google-like (CARTO)	قريب من Google (CARTO)
-Night (CARTO dark)	ليلي (CARTO داكن)
+Google-like (Esri)	قريب من Google (Esri)
+Night (dark)	ليلي (خريطة داكنة)
 Standard (OpenStreetMap)	قياسي (OpenStreetMap)
 Terrain (OpenTopoMap)	تضاريس (OpenTopoMap)
-Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.	الخرائط الأساسية: © مساهمو OpenStreetMap · OpenTopoMap · Esri · خرائط CARTO الأساسية. لكل مصدر إسناده الظاهر على الخريطة.
+Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.	الخرائط الأساسية: © مساهمو OpenStreetMap · OpenTopoMap · Esri. لكل مصدر إسناده الظاهر على الخريطة.
 Google account	حساب Google
 Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle	لملاحة Google Maps فقط: شاشة تسجيل الدخول من أندرويد نفسه وليست داخل KuwaitStyle
 Sign in or manage	تسجيل الدخول أو الإدارة

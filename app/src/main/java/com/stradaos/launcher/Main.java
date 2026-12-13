@@ -15398,7 +15398,7 @@ public class Main extends Activity {
         String msStyle = prefs.getString("map_style", "carto");
         int msIdx = "dark".equals(msStyle) ? 1 : "osm".equals(msStyle) ? 2 : "topo".equals(msStyle) ? 3 : 0;
         choice(mo, "Map style", "The online map look. Without connection it uses the stored map or the last source that worked",
-            new String[]{"Google-like (CARTO)", "Night (CARTO dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
+            new String[]{"Google-like (Esri)", "Night (dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
             msIdx, new IntCb() { public void on(int i) {
                 prefs.edit().putString("map_style", i == 0 ? "carto" : i == 1 ? "dark" : i == 2 ? "osm" : "topo")
                     .remove("map_provider").apply();
@@ -16775,8 +16775,8 @@ public class Main extends Activity {
         row(l, "Based on StradaOS", "Original project by lordnordic-debug · GPL-3.0", null,
             new Runnable() { public void run() { linkDialog("StradaOS (original project)", "KuwaitStyle is a fork of StradaOS by lordnordic-debug, under GNU GPL v3.0. All credit for the original work is theirs.", "https://github.com/lordnordic-debug/StradaOS"); } });
         row(l, "License", "GNU General Public License v3.0", null, null);
-        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri, CARTO", null,
-            new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.", "https://carto.com/attributions"); } });
+        row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri", null,
+            new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.", "https://www.openstreetmap.org/copyright"); } });
         row(l, "Weather", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);

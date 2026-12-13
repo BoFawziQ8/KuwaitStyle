@@ -1,4 +1,4 @@
 {
-  "version": "1.0.4",
-  "notes": "KuwaitStyle 1.0.4\n\n- Optional «OTIS» theme style in Settings -> Appearance: deep dark cockpit colors and mint accents; «Classic» keeps the current colors.\n- Google account option and «Navigate with Google Maps» from 1.0.3 stay.\n- Map style from 1.0.2 stays: Google-like (CARTO), Night, Standard or Terrain.\n\n[](#lang-ar)\n\nكويت ستايل 1.0.4\n\n- قالب مظهر «OTIS» اختياري في الإعدادات ← المظهر: ألوان قمرة داكنة عميقة ولمسات نعناعية؛ «كلاسيكي» يحفظ الألوان الحالية.\n- يبقى خيار حساب Google و«الملاحة بخريطة Google» من 1.0.3.\n- يبقى خيار شكل الخريطة من 1.0.2: قريب من Google (CARTO)، ليلي، قياسي أو تضاريس."
+  "version": "1.0.5",
+  "notes": "KuwaitStyle 1.0.5\n\n- Fixed the «Google-like» and «Night» map styles: CARTO stopped serving free raster tiles (they now show an API KEY REQUIRED watermark), so they use Esri layers, without a key.\n- Old broken tiles are removed from the cache the first time you open this version.\n- Optional OTIS theme style from 1.0.4 stays.\n\n[](#lang-ar)\n\nكويت ستايل 1.0.5\n\n- إصلاح شكلَي الخريطة «قريب من Google» و«ليلي»: أوقفت CARTO بلاطاتها المجانية (أصبحت تعرض علامة API KEY REQUIRED)، فأصبحا يستخدمان طبقات Esri دون مفتاح.\n- تُنظّف البلاطات المعطوبة من الذاكرة عند أول فتح لهذه النسخة.\n- يبقى قالب مظهر OTIS الاختياري من 1.0.4."
 }

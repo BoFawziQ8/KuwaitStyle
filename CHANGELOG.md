@@ -2,6 +2,9 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.5
+- Fixed **«Google-like»** and **«Night»** map styles: CARTO stopped serving free raster tiles and now returns an «API KEY REQUIRED» image, so both use Esri layers, which need no key. Tiles saved from the broken source are deleted from the cache on first launch.
+
 ## KuwaitStyle 1.0.4
 - Optional **«OTIS» theme style** in **Settings → Appearance**: deep dark cockpit colors with mint accents, in dark and light mode. «Classic» keeps the previous colors; switching back restores your accent color.
 - The OTIS style is only a look: name, icon, package and update channel stay the same.

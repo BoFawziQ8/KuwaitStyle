@@ -37,13 +37,12 @@ import java.util.LinkedList;
  */
 public class LiveMapView extends View {
     // proveedores en orden: si uno falla en esta pantalla (TLS antiguo, bloqueo), se prueba el siguiente
-    // {z} {x} {y}. Las capas CARTO de basemaps.cartocdn.com son públicas con atribución; la API antigua
-    // de CARTO sí pedía clave y por eso se descartó entonces.
+    // {z} {x} {y}. CARTO cerró sus capas raster gratuitas (2026): ahora devuelven una imagen «API KEY
+    // REQUIRED», así que «al estilo de Google» y el nocturno usan las capas de Esri, sin clave.
     static final String ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/";
     // Las fuentes por http redirigen a https (HTTP 301), y los CDN grandes (Esri, OSM) exigen cifrados
     // que Android 4.x no tiene. Los servidores comunitarios (Alemania, Francia, OpenTopoMap) suelen
     // aceptar cifrados más antiguos. El usuario también puede poner su propia fuente.
-    static final String CARTO = "https://a.basemaps.cartocdn.com/";
     static final String[] URLS = {
         "",                                                          // 0: fuente personalizada (ajustes)
         "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
@@ -52,14 +51,14 @@ public class LiveMapView extends View {
         "https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
         ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-        CARTO + "rastertiles/voyager/{z}/{x}/{y}.png",               // 7: al estilo de Google
-        CARTO + "dark_all/{z}/{x}/{y}.png",                          // 8: nocturno
+        ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}",        // 7: al estilo de Google
+        ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",    // 8: nocturno
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 9
     };
-    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, null, null};
+    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null};
     static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true};
     static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap",
-        "CARTO Voyager", "CARTO dark", "Esri streets"};
+        "Esri streets", "Esri dark gray", "Esri streets"};
     static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18, 18, 18, 18};
     static final String[] ERR = new String[10];
     static int rounds;      // vueltas completas sin éxito
@@ -352,6 +351,17 @@ public class LiveMapView extends View {
         // recortan (clipPath no funciona con GPU antes de Android 4.3): se tapan con el color del fondo.
         Net.init(c);
         sp = c.getSharedPreferences("launcher", 0);
+        if (!sp.getBoolean("tiles_carto_purged", false)) {
+            // 1.0.2–1.0.4 guardaron en la caché las teselas «API KEY REQUIRED» de CARTO (fuentes 7 y 8).
+            try {
+                File[] fs = dir.listFiles();
+                if (fs != null) for (File f : fs) {
+                    String n = f.getName();
+                    if (n.startsWith("7_") || n.startsWith("8_")) f.delete();
+                }
+            } catch (Throwable ignored) { }
+            sp.edit().putBoolean("tiles_carto_purged", true).apply();
+        }
         String custom = sp.getString("map_url", "").trim();
         URLS[0] = custom;
         if (custom.length() > 0) provider = 0;
@@ -1425,8 +1435,7 @@ public class LiveMapView extends View {
             if (ex && pinch != 1f) c.restore();
             if (bd) drawFade(c, w, h);
             String attr = anyFile ? I18n.t("© OpenStreetMap contributors") + " · mapsforge"
-                    : provider == 7 || provider == 8 ? "© OpenStreetMap contributors · © CARTO"
-                    : provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
+                    : provider == 7 || provider == 8 || provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
                     : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
             if (attrY >= 0 && (Nav.active == null || attrCenter)) { ax = attrCenter ? attrX - text.measureText(attr) / 2f : attrX + leftInset; ay = attrY; }
