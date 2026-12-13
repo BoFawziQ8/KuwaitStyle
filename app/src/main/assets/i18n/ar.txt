@@ -2636,3 +2636,11 @@ Night (CARTO dark)	ليلي (CARTO داكن)
 Standard (OpenStreetMap)	قياسي (OpenStreetMap)
 Terrain (OpenTopoMap)	تضاريس (OpenTopoMap)
 Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.	الخرائط الأساسية: © مساهمو OpenStreetMap · OpenTopoMap · Esri · خرائط CARTO الأساسية. لكل مصدر إسناده الظاهر على الخريطة.
+Google account	حساب Google
+Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle	لملاحة Google Maps فقط: شاشة تسجيل الدخول من أندرويد نفسه وليست داخل KuwaitStyle
+Sign in or manage	تسجيل الدخول أو الإدارة
+Only for Google Maps. The sign-in screen is Android's own: KuwaitStyle never sees your password. Once signed in, «Navigate with Google Maps» on this map works.	لملاحة Google Maps فقط. شاشة تسجيل الدخول من أندرويد نفسه: KuwaitStyle لا يرى كلمة مرورك. بعد الدخول يعمل خيار «الملاحة بخريطة Google» من هذه الخريطة.
+Sign in to Google	تسجيل الدخول إلى Google
+Navigate with Google Maps	الملاحة بخريطة Google
+Google Maps not installed	تطبيق Google Maps غير مثبت
+Android settings not found	إعدادات أندرويد غير متاحة

@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.3
+- **Google account** option in **Settings → Map & weather**: opens Android's own sign-in screen for a Google account, used only by Google Maps. KuwaitStyle never sees the password and stores no credentials.
+- **«Navigate with Google Maps»** in the route menu sends the current destination straight to Google Maps turn-by-turn from the home screen, then ends the built-in route.
+
 ## KuwaitStyle 1.0.2
 - Map style: choose «Google-like (CARTO)», «Night (CARTO dark)», «Standard (OpenStreetMap)» or «Terrain (OpenTopoMap)» in **Settings → Map & weather**. The live navigation (routes, voice, rerouting) stays the built-in one.
 - With connection the chosen online look is used; without it the stored `.map` (with «Use the internet map when connected») or the last source that worked is used.

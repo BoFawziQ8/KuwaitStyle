@@ -2635,3 +2635,11 @@ Night (CARTO dark)	Night (CARTO dark)
 Standard (OpenStreetMap)	Standard (OpenStreetMap)
 Terrain (OpenTopoMap)	Terrain (OpenTopoMap)
 Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.	Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri · CARTO basemaps. Each one keeps its own attribution shown on the map.
+Google account	Google account
+Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle	Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle
+Sign in or manage	Sign in or manage
+Only for Google Maps. The sign-in screen is Android's own: KuwaitStyle never sees your password. Once signed in, «Navigate with Google Maps» on this map works.	Only for Google Maps. The sign-in screen is Android's own: KuwaitStyle never sees your password. Once signed in, «Navigate with Google Maps» on this map works.
+Sign in to Google	Sign in to Google
+Navigate with Google Maps	Navigate with Google Maps
+Google Maps not installed	Google Maps not installed
+Android settings not found	Android settings not found

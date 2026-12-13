@@ -11029,6 +11029,60 @@ public class Main extends Activity {
         openExternalNavApp();
     }
 
+    private String googleMapsApp() {
+        return firstInstalled(new String[]{"com.google.android.apps.maps", "com.google.android.apps.mapslite"});
+    }
+
+    private void googleAccountDialog() {
+        new TB(this, dlg()).raw()
+            .setTitle(I18n.t("Google account"))
+            .setMessage(I18n.t("Only for Google Maps. The sign-in screen is Android's own: KuwaitStyle never sees your password. Once signed in, «Navigate with Google Maps» on this map works."))
+            .setPositiveButton(I18n.t("Sign in to Google"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { openGoogleAccountSettings(); } })
+            .setNeutralButton("Google Maps", new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    String p = googleMapsApp();
+                    if (p == null || !launchPkg(p)) toast("Google Maps not installed");
+                } })
+            .setNegativeButton(I18n.t("Close"), null)
+            .show();
+    }
+
+    private void openGoogleAccountSettings() {
+        try {
+            Intent i = new Intent(Settings.ACTION_ADD_ACCOUNT);
+            i.putExtra(Settings.EXTRA_ACCOUNT_TYPES, new String[]{"com.google"});
+            startActivity(i);
+            return;
+        } catch (Throwable ignored) { }
+        try {
+            Intent i = new Intent("android.settings.ADD_ACCOUNT_SETTINGS");
+            i.putExtra("account_types", new String[]{"com.google"});
+            startActivity(i);
+            return;
+        } catch (Throwable ignored) { }
+        try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+        catch (Throwable e) { toast("Android settings not found"); }
+    }
+
+    /** Manda la ruta actual a Google Maps (navegación giro a giro de Google) desde la pantalla principal. */
+    private boolean startGoogleMaps(double lat, double lon) {
+        String uri = "google.navigation:q=" + String.format(java.util.Locale.US, "%.6f,%.6f", lat, lon) + "&mode=d";
+        String p = googleMapsApp();
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+            if (p != null) i.setPackage(p);
+            startActivity(i);
+            return true;
+        } catch (Throwable ignored) { }
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(uri)));
+            return true;
+        } catch (Throwable ignored) { }
+        toast("Google Maps not installed");
+        return false;
+    }
+
     private void openExternalNavApp() {
         String navPref = prefs.getString("nav_app", null);
         if (navPref != null && !"internal".equals(navPref) && launchSaved("nav_app")) return;
@@ -11673,6 +11727,12 @@ public class Main extends Activity {
         });
         labels.add(I18n.t("Open in another app"));
         actions.add(new Runnable() { public void run() { openExternalNavApp(); } });
+        if (googleMapsApp() != null) {
+            labels.add(I18n.t("Navigate with Google Maps"));
+            actions.add(new Runnable() { public void run() {
+                if (startGoogleMaps(r.destLat, r.destLon)) stopInternalNav();
+            }});
+        }
         labels.add(I18n.t("Stop navigation"));
         actions.add(new Runnable() { public void run() { stopInternalNav(); } });
 
@@ -15322,6 +15382,9 @@ public class Main extends Activity {
                 if (liveMap != null) liveMap.invalidate();
                 showSettings(settingsCat);
             }});
+        row(mo, "Google account", "Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle",
+            googleMapsApp() != null ? I18n.t("Sign in or manage") : I18n.t("Google Maps not installed"),
+            new Runnable() { public void run() { googleAccountDialog(); } });
         // 2.49: el zoom automático por velocidad alejaba demasiado en recuadros pequeños (Picanto)
         segmented(mo, "Zoom out with speed", "Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close",
             new String[]{"Automatic", "Always", "Never"}, prefs.getInt("map_speed_zoom", 0), new IntCb() { public void on(int i) {
