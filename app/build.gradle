@@ -42,7 +42,6 @@ android {
         // Versión de prueba: se instala junto a la normal (otro paquete y otro nombre).
         debug {
             applicationIdSuffix '.debug'
-            versionNameSuffix '-prueba'
             manifestPlaceholders = [appLabel: 'KuwaitStyle Prueba']
             if (ksPath) signingConfig signingConfigs.release
         }
