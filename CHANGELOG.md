@@ -2,6 +2,13 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.8
+- Fixed the **riding du'a** not appearing after the 1.0.7 update: **Settings → At startup** now always shows the «Riding dua at startup» choice, even with the master switch off; it is enabled by default, and the master switch turns the du'a on and off together with the welcome.
+- **Prayer times** table and next-prayer highlight refresh by themselves; new **Refresh rate** in **Settings → Prayer times** (every minute, 5, 15 minutes or hour).
+- If no mosque is chosen, the nearest one is chosen **automatically** once a day (using the prayer-times location) and its iqama appears without opening the list.
+- **Quran** and **map**: a clear message when the screen has no internet; if the built-in route cannot be calculated, the destination is offered in **Google Maps**.
+- **Google account**: the option now shows the accounts already on the screen; if Android says the account is already on the device, it is signed in. Google Maps opens its own screen for the destination.
+
 ## KuwaitStyle 1.0.7
 - **Riding dua at startup** (optional, **Settings → Startup**): the welcome can now be the full du'a of riding — «سبحان الذي سخر لنا هذا…» with the narration of Ali ibn Rabi'a, from **Sahih Abi Dawud** — printed on the cockpit background in the Amiri typeface, while the recorded du'a plays. Choose what you want at startup: **no dua, the sound only, the screen only, or both**; the sound-only mode lets you drive straight in while the du'a plays. Tap the screen to skip; the included recording is the voice of **Ibrahim Fawzi Al-Abduljalil**, and you can choose your own audio file. The name greeting does not play while the du'a screen is shown.
 - New bundled assets: the recorded du'a (MP3 128 kbps), the cockpit background and the **Amiri** font (SIL OFL 1.1, credited in **About → Credits & licenses**).

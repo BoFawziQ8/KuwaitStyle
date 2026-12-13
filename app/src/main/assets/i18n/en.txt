@@ -2684,3 +2684,17 @@ Shows the riding dua screen without audio	Shows the riding dua screen without au
 Plays the audio without showing a screen	Plays the audio without showing a screen
 Preview the riding dua	Preview the riding dua
 Playing the riding dua audio	Playing the riding dua audio
+Refresh rate	Refresh rate
+How often the table and the next-prayer highlight update on screen	How often the table and the next-prayer highlight update on screen
+Every minute	Every minute
+Every 5 minutes	Every 5 minutes
+Every 15 minutes	Every 15 minutes
+Every hour	Every hour
+Accounts on this device	Accounts on this device
+Google Maps uses the Google account already on this screen; KuwaitStyle never sees your password. If Android says the account is already on the device, it is signed in: open Google Maps. «Accounts on this device» shows what is already added.	Google Maps uses the Google account already on this screen; KuwaitStyle never sees your password. If Android says the account is already on the device, it is signed in: open Google Maps. «Accounts on this device» shows what is already added.
+Only for Google Maps navigation. It uses the account already on this screen: if Android says it is already added, it is signed in	Only for Google Maps navigation. It uses the account already on this screen: if Android says it is already added, it is signed in
+Google Maps opens with its own screen: type the destination there	Google Maps opens with its own screen: type the destination there
+No internet connection on this screen: connect it or load a .map file	No internet connection on this screen: connect it or load a .map file
+Open the destination in Google Maps instead?	Open the destination in Google Maps instead?
+Could not play the recitation. Try another reciter or check the connection	Could not play the recitation. Try another reciter or check the connection
+No internet connection on this screen: connect it to listen to the Quran	No internet connection on this screen: connect it to listen to the Quran

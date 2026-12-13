@@ -2685,3 +2685,17 @@ Shows the riding dua screen without audio	يعرض شاشة دعاء الركو�
 Plays the audio without showing a screen	يشغّل الصوت دون عرض شاشة
 Preview the riding dua	معاينة دعاء الركوب
 Playing the riding dua audio	يُشغّل صوت دعاء الركوب
+Refresh rate	معدل التحديث
+How often the table and the next-prayer highlight update on screen	كم مرة يتحدّث الجدول وتظليل الصلاة القادمة على الشاشة
+Every minute	كل دقيقة
+Every 5 minutes	كل 5 دقائق
+Every 15 minutes	كل 15 دقيقة
+Every hour	كل ساعة
+Accounts on this device	الحسابات في هذا الجهاز
+Google Maps uses the Google account already on this screen; KuwaitStyle never sees your password. If Android says the account is already on the device, it is signed in: open Google Maps. «Accounts on this device» shows what is already added.	تستخدم خرائط Google الحساب المسجَّل في هذه الشاشة؛ ولا ترى KuwaitStyle كلمة المرور. إن قال أندرويد إن الحساب مسجَّل مسبقًا بالجهاز فهو مسجَّل الدخول: افتح خرائط Google. وزر «الحسابات في هذا الجهاز» يعرض ما أُضيف بالفعل.
+Only for Google Maps navigation. It uses the account already on this screen: if Android says it is already added, it is signed in	للملاحة بخرائط Google فقط. يستخدم الحساب المسجَّل في هذه الشاشة: إن قال أندرويد إنه مسجَّل مسبقًا فهو مسجَّل الدخول
+Google Maps opens with its own screen: type the destination there	تفتح خرائط Google شاشتها الخاصة: اكتب الوجهة هناك
+No internet connection on this screen: connect it or load a .map file	لا يوجد اتصال إنترنت في هذه الشاشة: وصِّلها أو حمِّل ملف .map
+Open the destination in Google Maps instead?	أأفتح الوجهة في خرائط Google بدلًا من ذلك؟
+Could not play the recitation. Try another reciter or check the connection	تعذّر تشغيل التلاوة. جرّب قارئًا آخر أو تحقّق من الاتصال
+No internet connection on this screen: connect it to listen to the Quran	لا يوجد اتصال إنترنت في هذه الشاشة: وصِّلها للاستماع إلى القرآن

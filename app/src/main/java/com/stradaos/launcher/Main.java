@@ -713,6 +713,7 @@ public class Main extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         Date now = new Date();
+        prayerDayKey = prayerDayKeyNow();
         double[] t = prayerTimes(now);
         int nx = Prayer.next(t, now, prayerOffset());
         boolean h24 = hour24();
@@ -747,6 +748,50 @@ public class Main extends Activity {
     private CenterPager prayerPager;
     private TextView prayerCountTv, prayerPlaceTv, prayerMosqueTv, prayerIqamaTv, prayerIqamaCountTv, prayerHijriTv;
     private int prayerNextSeen = -1;
+    // 1.0.8: la tabla se refresca sola (ritmo elegido en Ajustes → Oraciones) y al cambiar el día
+    private LinearLayout prayerTodayTable;
+    private int prayerTickAcc;
+    private long prayerDayKey;
+    private static final int[] PRAYER_REFRESH_MIN = {1, 5, 15, 60};
+
+    private int prayerRefreshIndex() {
+        int m = prefs.getInt("prayer_refresh", 1);
+        for (int i = 0; i < PRAYER_REFRESH_MIN.length; i++) if (PRAYER_REFRESH_MIN[i] == m) return i;
+        return 0;
+    }
+
+    private int prayerRefreshMin() { return PRAYER_REFRESH_MIN[prayerRefreshIndex()]; }
+
+    private long prayerDayKeyNow() {
+        long local = System.currentTimeMillis() + prayerOffset() * 60000L;
+        return local / 86400000L;   // epoch + offset siempre positivo
+    }
+
+    private void prayerAutoRefresh() {
+        long day = prayerDayKeyNow();
+        boolean newDay = day != prayerDayKey;
+        prayerDayKey = day;
+        if (newDay) {
+            rebuild();
+            if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
+            return;
+        }
+        if (settingsView != null && settingsCat == C_PRAYER) refreshPrayerTodayTable();
+    }
+
+    private void refreshPrayerTodayTable() {
+        LinearLayout t = prayerTodayTable;
+        if (t == null) return;
+        android.view.ViewParent vp = t.getParent();
+        if (!(vp instanceof LinearLayout)) return;
+        LinearLayout parent = (LinearLayout) vp;
+        int idx = parent.indexOfChild(t);
+        if (idx < 0) return;
+        LinearLayout fresh = prayerTable(15, TEXT, MUTED, RED, 6 * 38f);
+        parent.removeViewAt(idx);
+        parent.addView(fresh, idx, new LinearLayout.LayoutParams(-1, -2));
+        prayerTodayTable = fresh;
+    }
 
     // KuwaitStyle: barra de la recitación (arriba) y reproductor del Corán
     private LinearLayout quranPill;
@@ -767,7 +812,9 @@ public class Main extends Activity {
             updateQuranLive();
         }
         public void onError() {
-            toast("Could not play the recitation. Check the connection");
+            toast(Nav.hasNetwork(Main.this)
+                    ? "Could not play the recitation. Try another reciter or check the connection"
+                    : "No internet connection on this screen: connect it to listen to the Quran");
             updateQuranLive();
         }
     };
@@ -1213,6 +1260,12 @@ public class Main extends Activity {
         row(pr, "Location", "Kuwait by default. With GPS, tap to use where you are",
             String.format(java.util.Locale.US, "%.3f, %.3f", prayerLat(), prayerLon()),
             new Runnable() { public void run() { prayerLocation(); } });
+        choice(pr, "Refresh rate", "How often the table and the next-prayer highlight update on screen",
+            new String[]{"Every minute", "Every 5 minutes", "Every 15 minutes", "Every hour"}, prayerRefreshIndex(),
+            new IntCb() { public void on(int i) {
+                prefs.edit().putInt("prayer_refresh", PRAYER_REFRESH_MIN[i]).apply();
+                if (settingsView != null) showSettings(C_PRAYER);
+            }});
         if (!official || outside) {
             choice(pr, "Calculation method", "Used when calculating: Fajr and Isha by angle", Prayer.METHODS,
                 Math.max(0, Math.min(Prayer.METHODS.length - 1, prefs.getInt("prayer_method", 0))), new IntCb() { public void on(int i) {
@@ -1306,7 +1359,8 @@ public class Main extends Activity {
         TextView hd = tv(hijriDate(), 14, MUTED, false);
         hd.setPadding((int) (4 * s), 0, 0, (int) (6 * s));
         td.addView(hd, new LinearLayout.LayoutParams(-1, -2));
-        td.addView(prayerTable(15, TEXT, MUTED, RED, 6 * 38f), new LinearLayout.LayoutParams(-1, -2));
+        prayerTodayTable = prayerTable(15, TEXT, MUTED, RED, 6 * 38f);
+        td.addView(prayerTodayTable, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private void catQuran(LinearLayout body) {
@@ -1427,9 +1481,63 @@ public class Main extends Activity {
 
     private final Runnable mosqueRefreshTick = new Runnable() { public void run() {
         if (!resumed) return;
+        maybeAutoMosque();
         maybeRefreshMosque();
         h.postDelayed(this, 6 * 3600000L);
     }};
+
+    /** 1.0.8: sin mezquita elegida, toma la más cercana (una vez al día) para que la iqama aparezca sola. */
+    private void maybeAutoMosque() {
+        if (!prefs.getBoolean("setup_done", false)) return;
+        if (!prefs.getBoolean("mosque_auto", true)) return;
+        if (prefs.getString("mosque_id", "").length() > 0) return;
+        long now = System.currentTimeMillis();
+        if (now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
+        if (now - prefs.getLong("mosque_auto_try", 0) < 30 * 60000L) return;   // si falló, reintenta cada media hora
+        if (!Nav.hasNetwork(this) || mosqueBusy) return;
+        mosqueBusy = true;
+        prefs.edit().putLong("mosque_auto_try", now).apply();
+        final float la = prayerLat(), lo = prayerLon();
+        new Thread(new Runnable() { public void run() {
+            String json = null;
+            try {
+                String req = "{\"request\":\"\",\"latitude\":\"" + la + "\",\"longitude\":\"" + lo
+                        + "\",\"language_id\":\"" + (arabic() ? 2 : 1) + "\"}";
+                json = postJson(WAQF_API + "get_masaajid_list", req);
+            } catch (Throwable e) { Guard.log("Mezquita automática: " + e); }
+            final String[] v = new String[6];
+            try {
+                org.json.JSONArray arr = json == null ? null : new org.json.JSONObject(json).optJSONArray("masaajid");
+                if (arr != null && arr.length() > 0) {
+                    org.json.JSONObject m = arr.getJSONObject(0);
+                    v[0] = m.optString("masaajid_id", "");
+                    v[1] = m.optString("masaajid_name", m.optString("masaajid_name_ar", ""));
+                    v[2] = m.optString("area", "");
+                    org.json.JSONObject t = m.optJSONObject("timing");
+                    v[3] = t == null ? "" : t.toString();
+                    v[4] = m.optString("latitude", "");
+                    v[5] = m.optString("longitude", "");
+                }
+            } catch (Throwable ignored) { }
+            final boolean ok = v[0] != null && v[0].length() > 0 && v[3] != null && v[3].length() > 0;
+            if (ok) {
+                SharedPreferences.Editor e = prefs.edit()
+                    .putString("mosque_id", v[0]).putString("mosque_name", v[1]).putString("mosque_area", v[2])
+                    .putString("mosque_timing", v[3]).putString("mosque_lat", v[4]).putString("mosque_lon", v[5])
+                    .putLong("mosque_try_at", System.currentTimeMillis())
+                    .putLong("mosque_auto_at", System.currentTimeMillis());
+                int days = iqamaRateDays();
+                if (days > 0) e.putLong("mosque_refresh_at", System.currentTimeMillis() + days * 86400000L);
+                e.apply();
+            }
+            runOnUiThread(new Runnable() { public void run() {
+                mosqueBusy = false;
+                if (!ok) return;
+                rebuild();
+                if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
+            }});
+        }}).start();
+    }
 
     /** Elige entre las 15 mezquitas más cercanas (API oficial de Awqaf) y guarda sus tiempos de iqama. */
     private void pickMosque() {
@@ -2541,6 +2649,8 @@ public class Main extends Activity {
             updatePlayIcon();
             updateStatusIcons();
             updatePrayerLive();
+            prayerTickAcc += 2;
+            if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
             updateQuranLive();
             if (++themeTick % 30 == 0) {
                 int was = themeKey();
@@ -11043,16 +11153,28 @@ public class Main extends Activity {
     private void googleAccountDialog() {
         new TB(this, dlg()).raw()
             .setTitle(I18n.t("Google account"))
-            .setMessage(I18n.t("Only for Google Maps. The sign-in screen is Android's own: KuwaitStyle never sees your password. Once signed in, «Navigate with Google Maps» on this map works."))
-            .setPositiveButton(I18n.t("Sign in to Google"), new DialogInterface.OnClickListener() {
+            .setMessage(I18n.t("Google Maps uses the Google account already on this screen; KuwaitStyle never sees your password. If Android says the account is already on the device, it is signed in: open Google Maps. «Accounts on this device» shows what is already added."))
+            .setPositiveButton(I18n.t("Accounts on this device"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { openAccountsSettings(); } })
+            .setNeutralButton(I18n.t("Sign in to Google"), new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) { openGoogleAccountSettings(); } })
-            .setNeutralButton("Google Maps", new DialogInterface.OnClickListener() {
+            .setNegativeButton("Google Maps", new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) {
                     String p = googleMapsApp();
                     if (p == null || !launchPkg(p)) toast("Google Maps not installed");
                 } })
-            .setNegativeButton(I18n.t("Close"), null)
             .show();
+    }
+
+    /** La lista de cuentas del sistema: si la cuenta ya está añadida, no hace falta «añadir» otra vez. */
+    private void openAccountsSettings() {
+        try {
+            startActivity(new Intent(Settings.ACTION_SYNC_SETTINGS));
+            return;
+        } catch (Throwable ignored) { }
+        try {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        } catch (Throwable e) { toast("Android settings not found"); }
     }
 
     private void openGoogleAccountSettings() {
@@ -11514,6 +11636,23 @@ public class Main extends Activity {
                 if (isFinishing()) return;
                 if (routes == null || routes.isEmpty()) {
                     android.util.Log.w("StradaNav", "sin ruta: " + error);
+                    if (!Nav.hasNetwork(Main.this)) {
+                        toast("No internet connection on this screen: connect it or load a .map file");
+                        return;
+                    }
+                    // 1.0.8: si la ruta propia falla, se ofrece la misma ruta en Google Maps
+                    if (googleMapsApp() != null && !Double.isNaN(dest.lat) && !Double.isNaN(dest.lon)) {
+                        new TB(Main.this, dlg()).raw()
+                            .setTitle(I18n.t("No route found"))
+                            .setMessage(I18n.t(error != null ? error : "Couldn't calculate route") + "\n\n"
+                                    + I18n.t("Open the destination in Google Maps instead?"))
+                            .setPositiveButton("Google Maps", new DialogInterface.OnClickListener() {
+                                public void onClick(DialogInterface d, int w) { startGoogleMaps(dest.lat, dest.lon); }
+                            })
+                            .setNegativeButton(I18n.t("Close"), null)
+                            .show();
+                        return;
+                    }
                     toast(error != null ? error : "Couldn't calculate route");
                     return;
                 }
@@ -14083,6 +14222,7 @@ public class Main extends Activity {
 
     private void closeSettings() {
         settingsCat = -1;
+        prayerTodayTable = null;
         styleTab = -1;
         styleFlip.clear();
         settingsSub = null;
@@ -14111,6 +14251,7 @@ public class Main extends Activity {
                 : settingsPendingY >= 0 ? settingsPendingY : settingsScroll.getScrollY();
         settingsPendingY = keepY > 0 ? keepY : -1;
         settingsCat = cat;
+        prayerTodayTable = null;
         if (settingsView != null) root.removeView(settingsView);
         settingsView = new FrameLayout(this);
         settingsView.setBackgroundColor(BG);
@@ -15413,7 +15554,7 @@ public class Main extends Activity {
                 if (liveMap != null) liveMap.invalidate();
                 showSettings(settingsCat);
             }});
-        row(mo, "Google account", "Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle",
+        row(mo, "Google account", "Only for Google Maps navigation. It uses the account already on this screen: if Android says it is already added, it is signed in",
             googleMapsApp() != null ? I18n.t("Sign in or manage") : I18n.t("Google Maps not installed"),
             new Runnable() { public void run() { googleAccountDialog(); } });
         // 2.49: el zoom automático por velocidad alejaba demasiado en recuadros pequeños (Picanto)
@@ -15452,6 +15593,7 @@ public class Main extends Activity {
             new String[]{"Built-in map", "Google Maps", "Another app or automatic"}, navIdx, new IntCb() { public void on(int i) {
                 if (i == 1 && gmapsNow == null) { toast("Google Maps not installed"); showSettings(settingsCat); return; }
                 if (i == 2) { pickFor("nav_app", "Navigation"); return; }
+                if (i == 1) toast("Google Maps opens with its own screen: type the destination there");
                 prefs.edit().putString("nav_app", i == 0 ? "internal" : gmapsNow).apply();
                 if (!"internal".equals(prefs.getString("nav_app", null)) && Nav.active != null) {
                     Nav.stop(Main.this);
@@ -16215,28 +16357,35 @@ public class Main extends Activity {
         // 2.38 (#80, #48): bienvenida con el logo y saludo por voz; al activarla la voz viene encendida y se muestra una vez
         final boolean wOn = prefs.getBoolean("welcome_on", false);
         final int dmode = duaMode();
+        // 1.0.8: el dua del viaje manda; el interruptor general apaga también el dua
         toggle(hm, "Welcome at startup", dmode != DUA_OFF
                 ? "The riding dua choice below decides what appears at startup"
                 : "A light glides behind the logo and the name, everything lights up and it greets you (about 7 seconds). Tap it to skip",
-            wOn, new IntCb() { public void on(int i) {
+            wOn || dmode != DUA_OFF, new IntCb() { public void on(int i) {
                 SharedPreferences.Editor e = prefs.edit().putBoolean("welcome_on", i == 1);
+                if (i == 0) e.putInt("welcome_dua_mode", DUA_OFF);
+                else if (duaMode() == DUA_OFF) e.putInt("welcome_dua_mode", DUA_BOTH);
                 if (i == 1) e.putBoolean("welcome_voice", true);
                 e.apply();
                 showSettings(settingsCat);
                 if (i == 1) showWelcome(-1);
             }});
-        if (wOn) {
-            if (dmode == DUA_OFF) {
-                String note = Welcome.voiceNote;
-                toggle(hm, "Voice greeting", note != null ? note : "Uses the screen's voice, no internet needed. If there's no voice for your language, only the text appears",
-                    prefs.getBoolean("welcome_voice", true), new IntCb() { public void on(int i) {
-                        prefs.edit().putBoolean("welcome_voice", i == 1).apply(); showSettings(settingsCat);
-                    }});
-            }
-            choice(hm, "Riding dua at startup", "No dua, the recorded dua only, the hadith screen only, or both",
-                new String[]{"No dua", "Sound only", "Screen only", "Sound and screen"}, dmode, new IntCb() { public void on(int i) {
-                    prefs.edit().putInt("welcome_dua_mode", i).apply(); showSettings(settingsCat);
+        if (dmode == DUA_OFF) {
+            String note = Welcome.voiceNote;
+            toggle(hm, "Voice greeting", note != null ? note : "Uses the screen's voice, no internet needed. If there's no voice for your language, only the text appears",
+                prefs.getBoolean("welcome_voice", true), new IntCb() { public void on(int i) {
+                    prefs.edit().putBoolean("welcome_voice", i == 1).apply(); showSettings(settingsCat);
                 }});
+        }
+        // 1.0.8: la elección del dua se ve siempre y al elegirla enciende la bienvenida
+        choice(hm, "Riding dua at startup", "No dua, the recorded dua only, the hadith screen only, or both",
+            new String[]{"No dua", "Sound only", "Screen only", "Sound and screen"}, dmode, new IntCb() { public void on(int i) {
+                SharedPreferences.Editor e = prefs.edit().putInt("welcome_dua_mode", i);
+                if (i != DUA_OFF) e.putBoolean("welcome_on", true);
+                e.apply();
+                showSettings(settingsCat);
+            }});
+        {
             if (dmode == DUA_SOUND || dmode == DUA_BOTH) {
                 final String own = prefs.getString("dua_uri", "");
                 row(hm, "Dua audio", own.length() == 0
@@ -16528,13 +16677,14 @@ public class Main extends Activity {
 
     private int duaMode() {
         int m = prefs.getInt("welcome_dua_mode", -1);
-        if (m < DUA_OFF || m > DUA_BOTH)   // migración desde el interruptor antiguo (welcome_dua)
-            m = prefs.getBoolean("welcome_dua", false) ? DUA_BOTH : DUA_OFF;
+        // 1.0.8: el dua del viaje viene activado; quien lo apague desde Ajustes guarda DUA_OFF y se respeta
+        if (m < DUA_OFF || m > DUA_BOTH) m = DUA_BOTH;
         return m;
     }
 
     private boolean welcomeOn() {
-        return prefs.getBoolean("welcome_on", false) && prefs.getBoolean("setup_done", false);
+        return prefs.getBoolean("setup_done", false)
+                && (prefs.getBoolean("welcome_on", false) || duaMode() != DUA_OFF);
     }
 
     /** Al encender: como la app de encendido, solo en los primeros 4 minutos desde que arrancó el equipo. */

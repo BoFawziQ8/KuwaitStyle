@@ -34,6 +34,8 @@ write_prefs() {
     <boolean name="home_never" value="true" />
     <boolean name="music_prayer" value="true" />
     <boolean name="welcome_on" value="false" />
+    <int name="welcome_dua_mode" value="0" />
+    <boolean name="mosque_auto" value="false" />
     <string name="lang">$1</string>
 $([ "$2" = "otis" ] && echo "    <string name=\"skin\">otis</string>" && echo "    <int name=\"accent\" value=\"$3\" />")
 </map>
@@ -52,6 +54,7 @@ write_prefs_dua() {
     <boolean name="welcome_on" value="true" />
     <boolean name="welcome_voice" value="false" />
     <int name="welcome_dua_mode" value="3" />
+    <boolean name="mosque_auto" value="false" />
     <string name="lang">$1</string>
 </map>
 XML
