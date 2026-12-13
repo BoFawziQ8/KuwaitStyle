@@ -1816,7 +1816,7 @@ public class Main extends Activity {
                 else if ("oracion-hoy".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Today")); }
                 else if ("mapa-estilo".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Map style")); }
                 else if ("mapa-nav".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Navigation method")); }
-                else if ("inicio-dua".equals(v)) { showSettings(C_HOME); scrollSettingsTo(I18n.t("Riding dua at startup")); }
+                else if ("inicio-dua".equals(v)) { showSettings(C_SYS); scrollSettingsTo(I18n.t("Riding dua at startup")); }
                 // 2.38: bienvenida completa («bienvenida») o quieta en un instante («bienvenida:3500», en ms)
                 else if ("bienvenida".equals(v)) showWelcome(-1);
                 else if (v.startsWith("bienvenida:")) showWelcome(Long.parseLong(v.substring(11)));
