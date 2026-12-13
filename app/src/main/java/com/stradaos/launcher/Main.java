@@ -891,6 +891,7 @@ public class Main extends Activity {
         float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
         cover.setPadding((int) (pad * s), (int) (pad * 0.55f * s), (int) (pad * s), (int) (pad * 0.55f * s));
         float fs = Math.max(9f, Math.min(15f, hh * 0.055f));
+        boolean narrow = w < 220f;   // ventana extra junto al mapa: textos en columna para no cortarse
         CenterPager pager = new CenterPager(this, s);
         pager.setDotsBottom(5 * s);
 
@@ -913,13 +914,15 @@ public class Main extends Activity {
             p1.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
         }
         LinearLayout cd = new LinearLayout(this);
+        cd.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         cd.setGravity(Gravity.CENTER_VERTICAL);
         cd.addView(tv(pt("Remaining"), fs * 0.95f, MUTED, false));
-        prayerCountTv = tv("--:--:--", fs * 1.6f, RED, true);
-        prayerCountTv.setPadding((int) (7 * s), 0, 0, 0);
+        prayerCountTv = tv("--:--:--", fs * (narrow ? 1.4f : 1.6f), RED, true);
+        prayerCountTv.setPadding((int) ((narrow ? 0 : 7) * s), 0, 0, 0);
         cd.addView(prayerCountTv);
         p1.addView(cd, new LinearLayout.LayoutParams(-1, -2));
-        float avail = Math.max(48f, hh - pad * 1.1f - fs * (prayerHijriTv != null ? 3.9f : 3.1f) - 10f);
+        float avail = Math.max(48f, hh - pad * 1.1f
+                - fs * (prayerHijriTv != null ? (narrow ? 4.9f : 3.9f) : (narrow ? 4.1f : 3.1f)) - 10f);
         p1.addView(prayerTable(Math.max(8.5f, Math.min(14f, avail / 7f * 0.62f)), TEXT, MUTED, RED, avail),
             new LinearLayout.LayoutParams(-1, 0, 1f));
         p1.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
@@ -946,32 +949,38 @@ public class Main extends Activity {
         iqTop.addView(rf, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
         p2.addView(iqTop, new LinearLayout.LayoutParams(-1, -2));
         prayerMosqueTv = tv("", fs * 1.05f, TEXT, true);
-        prayerMosqueTv.setSingleLine(true);
+        prayerMosqueTv.setSingleLine(!narrow);
+        prayerMosqueTv.setMaxLines(narrow ? 2 : 1);
         prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
         prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
         p2.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout iqBody = new LinearLayout(this);
+        iqBody.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         iqBody.setGravity(Gravity.CENTER_VERTICAL);
-        float ringD = Math.max(74f, Math.min(122f, Math.min(w * 0.48f, hh * 0.34f)));
+        float ringD = Math.max(74f, Math.min(122f, Math.min(w * (narrow ? 0.52f : 0.48f), hh * 0.34f)));
         ringIqama = new RingView(this);
         ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
         ringIqama.setTextSizePx(fs * 1.15f * s);
         iqBody.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
         LinearLayout iqSide = new LinearLayout(this);
         iqSide.setOrientation(LinearLayout.VERTICAL);
-        iqSide.setPadding((int) (11 * s), 0, 0, 0);
+        if (narrow) iqSide.setPadding(0, (int) (7 * s), 0, 0);
+        else iqSide.setPadding((int) (11 * s), 0, 0, 0);
         iqSide.addView(tv(pt("Next iqama"), fs * 0.9f, MUTED, false));
         prayerIqamaTv = tv("", fs * 1.05f, RED, true);
         prayerIqamaTv.setSingleLine(true);
         prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
         iqSide.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
-        iqSide.addView(tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false));
-        iqBody.addView(iqSide, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView iqHint = tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false);
+        iqHint.setMaxLines(narrow ? 2 : 3);
+        iqSide.addView(iqHint);
+        iqBody.addView(iqSide, new LinearLayout.LayoutParams(narrow ? -1 : 0, -2, 1f));
         p2.addView(iqBody, new LinearLayout.LayoutParams(-1, -2));
         prayerIqamaCountTv = null;   // la cuenta atrás va dentro del anillo
         double[] iqToday = iqamaTimes(prayerTimes(new Date()));
         if (iqToday != null) {
-            p2.addView(iqamaTable(fs * 0.9f, TEXT, MUTED, RED, Math.max(58f, avail - ringD - fs * 2.4f)),
+            p2.addView(iqamaTable(fs * 0.9f, TEXT, MUTED, RED,
+                    Math.max(58f, avail - ringD - fs * (narrow ? 5.0f : 2.4f))),
                 new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
