@@ -66,7 +66,8 @@ public class Adhan {
                 if (at <= now) continue;
                 PendingIntent pi = pending(c, d, p, true);
                 try {
-                    if (Build.VERSION.SDK_INT >= 19) am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
+                    if (Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                    else if (Build.VERSION.SDK_INT >= 19) am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
                     else am.set(AlarmManager.RTC_WAKEUP, at, pi);
                 } catch (Throwable e) {
                     Guard.log("Adhan: " + e);

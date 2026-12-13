@@ -525,6 +525,8 @@ public class Main extends Activity {
         immersive();
         if (SDK >= 23 && !askedPerms) {
             askedPerms = true;
+            // Android 13+ (cajas de Android completo): el canal existe ya, así la pregunta de «Notificaciones» sale al instalar
+            if (SDK >= 33) { try { FgNote.ensureChannel(this); } catch (Throwable ignored) { } }
             try { Modern.ensurePermissions(this, 77); } catch (Throwable ignored) { }
         }
         if (mediaWatcher != null) mediaWatcher.start();
@@ -16694,6 +16696,16 @@ public class Main extends Activity {
         compatLine(b, "3D (tilted) map and street name", "Android 4.1+", true, LiveMapView.fileMap != null ? "street name from the offline map" : "street name online (Photon)");
         compatLine(b, "Map with secure internet (TLS 1.2)", "Android 4.1+ (StradaOS enables it)", true, SDK < 20 ? "on Android 4.x only some map servers respond" : null);
         compatLine(b, "Install updates from the app", "Android 4.1+", true, SDK >= 26 ? "asks for “Install unknown apps” permission" : null);
+        String gm = googleMapsApp();
+        compatLine(b, "Google Maps navigation (live traffic)", "Full Android with Google Play (e.g., CarlinKit boxes)", gm != null,
+            gm != null ? labelOf(gm) : "install Google Maps from Play");
+        boolean notifOk = true;
+        if (SDK >= 24) {
+            try { notifOk = ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).areNotificationsEnabled(); }
+            catch (Throwable ignored) { }
+        }
+        compatLine(b, "Adhan and alerts notifications", "Android 4.1+ · on Android 13 you allow them once", notifOk,
+            notifOk ? null : "blocked in Android settings");
         compatLine(b, "Wi-Fi and Bluetooth icons at the top", "Android 4.1+", true, clwBt ? "Bluetooth: phone status from the factory app; tap to open it" : null);
         compatLine(b, "Theme that follows the system dark mode", "Screens that switch it (e.g. with the headlights)", true,
             systemNight() ? "the system is in dark mode" : "the system is in light mode");

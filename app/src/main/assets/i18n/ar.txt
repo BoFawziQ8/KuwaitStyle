@@ -2654,3 +2654,9 @@ Google Maps	خرائط Google
 Another app or automatic	تطبيق آخر أو تلقائي
 Built-in map (KuwaitStyle)	الخريطة المدمجة (KuwaitStyle)
 ★ Built-in map (KuwaitStyle)	★ الخريطة المدمجة (KuwaitStyle)
+Google Maps navigation (live traffic)	الملاحة بخريطة Google (الزحام الحي)
+Full Android with Google Play (e.g., CarlinKit boxes)	أندرويد كامل مع Google Play (مثل قطع CarlinKit)
+install Google Maps from Play	ثبّت «خرائط Google» من Play
+Adhan and alerts notifications	إشعارات الأذان والتنبيهات
+Android 4.1+ · on Android 13 you allow them once	أندرويد 4.1+ · وفي أندرويد 13 تسمح بها مرة واحدة
+blocked in Android settings	محظورة من إعدادات أندرويد

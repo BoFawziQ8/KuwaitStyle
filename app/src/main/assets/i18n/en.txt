@@ -2653,3 +2653,9 @@ Google Maps	Google Maps
 Another app or automatic	Another app or automatic
 Built-in map (KuwaitStyle)	Built-in map (KuwaitStyle)
 ★ Built-in map (KuwaitStyle)	★ Built-in map (KuwaitStyle)
+Google Maps navigation (live traffic)	Google Maps navigation (live traffic)
+Full Android with Google Play (e.g., CarlinKit boxes)	Full Android with Google Play (e.g., CarlinKit boxes)
+install Google Maps from Play	install Google Maps from Play
+Adhan and alerts notifications	Adhan and alerts notifications
+Android 4.1+ · on Android 13 you allow them once	Android 4.1+ · on Android 13 you allow them once
+blocked in Android settings	blocked in Android settings

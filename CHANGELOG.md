@@ -5,6 +5,7 @@ Detailed notes for each release are on the [Releases](https://github.com/BoFawzi
 ## KuwaitStyle 1.0.6
 - **Navigation method** choice in **Settings → Map**: «Built-in map» (routes, voice and alerts inside KuwaitStyle, also without internet) or «Google Maps» (the Google app with its live traffic and alerts). When Google Maps is chosen, the map button on the home screen opens it directly, with no menu in between; if it is not installed, a clear message is shown and the current method stays.
 - The built-in map entry in the app picker is now named after KuwaitStyle instead of StradaOS.
+- On full Android 13 boxes with Google Play (e.g., CarlinKit): the notifications permission is asked once at first start, so the adhan and alerts are allowed before you drive; adhan alarms now also fire while the system is in power saving; **About → Compatibility** shows whether Google Maps is installed and whether notifications are allowed.
 
 ## KuwaitStyle 1.0.5
 - Fixed **«Google-like»** and **«Night»** map styles: CARTO stopped serving free raster tiles and now returns an «API KEY REQUIRED» image, so both use Esri layers, which need no key. Tiles saved from the broken source are deleted from the cache on first launch.
