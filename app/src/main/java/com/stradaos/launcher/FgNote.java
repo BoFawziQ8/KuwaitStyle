@@ -24,8 +24,17 @@ final class FgNote {
     }
 
     static Notification build(Context c, String title, String text) {
+        return build(c, title, text, null);
+    }
+
+    /** Con un botón (p. ej. «إيقاف الأذان»): el adhan se puede cortar desde la notificación. */
+    static Notification build(Context c, String title, String text, android.app.PendingIntent action) {
         ensureChannel(c);
-        return new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_launcher)
-            .setContentTitle(title).setContentText(text).setOngoing(true).build();
+        Notification.Builder b = new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_launcher)
+            .setContentTitle(title).setContentText(text).setOngoing(true);
+        if (action != null) {
+            try { b.addAction(R.drawable.ic_launcher, I18n.t("Stop the adhan"), action); } catch (Throwable ignored) { }
+        }
+        return b.build();
     }
 }

@@ -41,6 +41,16 @@ class Quran {
         "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
         "https://cdn.mp3quran.net/audio/omar-kazabri/r1/"
     };
+    /** Segundo proveedor (quranicaudio.com): si el primero falla o tarda, la misma sura suena de aquí. */
+    static final String QDC = "https://download.quranicaudio.com/quran/";
+    static final String[] REC_FALLBACK = {
+        "mishaari_raashid_al_3afaasee/", "abdul_basit_murattal/", "abdurrahmaan_as-sudays/",
+        "maher_256/", "muhammad_siddeeq_al-minshaawee/", "mahmood_khaleel_al-husaree/",
+        "abu_bakr_ash-shaatree/", "ahmed_ibn_3ali_al-3ajamy/", "huthayfi/",
+        "muhammad_ayyoob/", "muhammad_jibreel/complete/", "sa3ood_al-shuraym/",
+        "abdullaah_basfar/", "ibrahim_al_akhdar/", "yasser_ad-dussary/",
+        "sa3d_al-ghaamidi/complete/", "", ""
+    };
     static final String[] REC_AR = {
         "مشاري راشد العفاسي", "عبد الباسط عبد الصمد", "عبد الرحمن السديس", "ماهر المعيقلي",
         "محمد صديق المنشاوي", "محمود خليل الحصري", "أبو بكر الشاطري", "أحمد بن علي العجمي",
@@ -128,6 +138,7 @@ class Quran {
     private static MediaPlayer mp;
     private static int state = IDLE;
     private static int gen;
+    private static int attempt, curReciter, curSurah;
     private static AudioManager am;
     private static PowerManager.WakeLock lock;
     private static boolean haveFocus, resumeOnFocus;
@@ -172,14 +183,30 @@ class Quran {
             haveFocus = true;
         }
         resumeOnFocus = false;
+        curReciter = Math.max(0, Math.min(REC_SERVER.length - 1, reciter));
+        curSurah = Math.max(1, Math.min(114, surah));
+        attempt = 0;
+        open(0);
+    }
+
+    /** URL del proveedor 0 (mp3quran) o 1 (quranicaudio); "" si ese recitador no está en el segundo. */
+    private static String url(int which) {
+        String n = String.format(java.util.Locale.US, "%03d", curSurah) + ".mp3";
+        if (which == 0) return REC_SERVER[curReciter] + n;
+        String dir = REC_FALLBACK[curReciter];
+        return dir.length() == 0 ? "" : QDC + dir + n;
+    }
+
+    /** Abre la sura en el proveedor indicado; si no responde en 12 s o da error, prueba el otro. */
+    private static void open(final int which) {
+        final String u = url(which);
+        if (u.length() == 0) { fail(); return; }
         final int g = ++gen;
         state = LOADING;
         try {
             final MediaPlayer p = new MediaPlayer();
             mp = p;
             p.setAudioStreamType(AudioManager.STREAM_MUSIC);
-            p.setDataSource(REC_SERVER[Math.max(0, Math.min(REC_SERVER.length - 1, reciter))]
-                + String.format(java.util.Locale.US, "%03d", surah) + ".mp3");
             p.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer m) {
                     if (g != gen) return;
@@ -197,14 +224,34 @@ class Quran {
             });
             p.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 public boolean onError(MediaPlayer m, int what, int extra) {
-                    if (g == gen) fail();
+                    if (g != gen) return true;
+                    tryNext();
                     return true;
                 }
             });
+            p.setDataSource(u);
             p.prepareAsync();
         } catch (Throwable e) {
-            fail();
+            tryNext();
+            return;
         }
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            public void run() {
+                if (g == gen && state == LOADING) tryNext();
+            }
+        }, 12000L);
+    }
+
+    /** Si el primer servidor falla (red, TLS o CDN bloqueado), reintenta la misma sura en el otro. */
+    private static void tryNext() {
+        gen++;
+        releaseMp();
+        if (attempt == 0 && url(1).length() > 0) {
+            attempt = 1;
+            open(1);
+            return;
+        }
+        fail();
     }
 
     /** Reproduce o pausa; si no hay nada, empieza por la sura indicada. */

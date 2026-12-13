@@ -63,6 +63,32 @@ XML
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
 }
 
+write_prefs_split() {   # $1 idioma, $2 página de oraciones (0 tiempos / 1 iqama), $3 nombre, $4 zona
+  cat > /tmp/launcher.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <boolean name="home_never" value="true" />
+    <boolean name="music_prayer" value="true" />
+    <boolean name="welcome_on" value="false" />
+    <int name="welcome_dua_mode" value="0" />
+    <boolean name="mosque_auto" value="false" />
+    <string name="map_split">prayer</string>
+    <int name="prayer_page" value="$2" />
+    <string name="mosque_id">778</string>
+    <string name="mosque_name">$3</string>
+    <string name="mosque_area">$4</string>
+    <string name="mosque_lat">29.33311389</string>
+    <string name="mosque_lon">48.02704167</string>
+    <string name="mosque_timing">{"fajr":"20","fajr_is_fixed":"0","fajr_fixed_time":"","dhuhr":"15","dhuhr_is_fixed":"0","dhuhr_fixed_time":"","asr":"15","asr_is_fixed":"0","asr_fixed_time":"","maghrib":"7","maghrib_is_fixed":"0","maghrib_fixed_time":"","isha":"15","isha_is_fixed":"0","isha_fixed_time":""}</string>
+    <string name="lang">$1</string>
+</map>
+XML
+  adb shell am force-stop "$PKG" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
+}
+
 dismiss_anr() {
   for i in 1 2 3 4 5; do
     adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding" || return 0
@@ -153,6 +179,20 @@ shot start-ar.png
 adb shell input swipe 512 520 512 120 300; sleep 2
 adb shell input swipe 512 520 512 120 300; sleep 2
 shot start2-ar.png
+
+# 1.0.9: ventana extra junto al mapa (mapa + oraciones) y la página de iqama con el anillo
+write_prefs_split en 0 "Abdulhamid Abdulaziz Al Sanea" "Hawalli"
+home
+shot split-en.png
+write_prefs_split en 1 "Abdulhamid Abdulaziz Al Sanea" "Hawalli"
+home
+shot split-iqama-en.png
+write_prefs_split ar 0 "عبدالحميد عبدالعزيز الصانع" "حولي"
+home
+shot split-ar.png
+write_prefs_split ar 1 "عبدالحميد عبدالعزيز الصانع" "حولي"
+home
+shot split-iqama-ar.png
 
 write_prefs en otis -15219806
 home

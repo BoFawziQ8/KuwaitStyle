@@ -315,6 +315,7 @@ public class Main extends Activity {
             sf.addAction(Intent.ACTION_SCREEN_ON);
             registerReceiver(screenReceiver, sf);
         } catch (Throwable ignored) { }
+        try { registerReceiver(adhanStateReceiver, new IntentFilter(Adhan.ACTION_STATE)); } catch (Throwable ignored) { }
         maybeWelcomeAtBoot();
         maybeBootApp();
         bt.onPhoneStarted = new Runnable() { public void run() { onPhoneStartedBt(); } };
@@ -487,6 +488,8 @@ public class Main extends Activity {
         h.removeCallbacks(themeRecheck);
         stopFyt();
         try { unregisterReceiver(screenReceiver); } catch (Throwable ignored) { }
+        try { unregisterReceiver(adhanStateReceiver); } catch (Throwable ignored) { }
+        hideAdhanMute();
         try { prefs.unregisterOnSharedPreferenceChangeListener(backupWatch); } catch (Throwable ignored) { }
         try { unregisterReceiver(pkgReceiver); } catch (Exception ignored) { }
         try { unregisterReceiver(timeReceiver); } catch (Exception ignored) { }
@@ -728,7 +731,7 @@ public class Main extends Activity {
             boolean hi = i == nx;
             LinearLayout r = new LinearLayout(this);
             r.setGravity(Gravity.CENTER_VERTICAL);
-            TextView nm = tv(Prayer.LABELS[i], hi ? fs * 1.1f : fs, hi ? accent : fg, hi);
+            TextView nm = tv(pLabel(i), hi ? fs * 1.1f : fs, hi ? accent : fg, hi);
             r.addView(nm, new LinearLayout.LayoutParams(-2, -2));
             r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             LinearLayout tw = new LinearLayout(this);
@@ -752,10 +755,10 @@ public class Main extends Activity {
             dlp.topMargin = (int) (3 * s);
             dlp.bottomMargin = (int) (3 * s);
             col.addView(div, dlp);
-            col.addView(nightRow("Midnight", night[0], fs * 0.85f, muted, rowH));
-            col.addView(nightRow("Last third", night[1], fs * 0.85f, muted, rowH));
+            col.addView(nightRow(pt("Midnight"), night[0], fs * 0.85f, muted, rowH));
+            col.addView(nightRow(pt("Last third"), night[1], fs * 0.85f, muted, rowH));
         }
-        if (SDK >= 17 && arabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        if (SDK >= 17 && prayerArabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         GradientDrawable g = new GradientDrawable();
         g.setCornerRadius(14 * s);
         g.setStroke(Math.max(1, (int) (1.2f * s)), (accent & 0x00FFFFFF) | 0x5A000000);
@@ -791,6 +794,8 @@ public class Main extends Activity {
     /** KuwaitStyle: la tarjeta de música se convierte en la tabla de oración (Ajustes → Oraciones). */
     private CenterPager prayerPager;
     private TextView prayerCountTv, prayerPlaceTv, prayerMosqueTv, prayerIqamaTv, prayerIqamaCountTv, prayerHijriTv;
+    /** 1.0.9: anillo con la cuenta atrás de la próxima iqama. */
+    private RingView ringIqama;
     private int prayerNextSeen = -1;
     // 1.0.8: la tabla se refresca sola (ritmo elegido en Ajustes → Oraciones) y al cambiar el día
     private LinearLayout prayerTodayTable;
@@ -816,10 +821,18 @@ public class Main extends Activity {
         boolean newDay = day != prayerDayKey;
         prayerDayKey = day;
         if (newDay) {
+            // 1.0.9: la mezquita se pone al día con la tabla de oraciones, no horas o días después
+            prefs.edit().remove("mosque_refresh_at").remove("mosque_try_at").apply();
+            if (prefs.getString("mosque_id", "").length() == 0)
+                prefs.edit().remove("mosque_auto_at").remove("mosque_auto_try").apply();
+            maybeAutoMosque();
+            maybeRefreshMosque();
             rebuild();
             if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
             return;
         }
+        maybeAutoMosque();
+        maybeRefreshMosque();
         if (settingsView != null && settingsCat == C_PRAYER) refreshPrayerTodayTable();
     }
 
@@ -864,8 +877,14 @@ public class Main extends Activity {
     };
 
     private void maybePrayerCard(FrameLayout card, float w, float hh) {
-        if (card == null || !prefs.getBoolean("music_prayer", false)) return;
+        maybePrayerCard(card, w, hh, false);
+    }
+
+    /** force: la ventana extra junto al mapa muestra las oraciones sin depender del ajuste de la tarjeta del reproductor. */
+    private void maybePrayerCard(FrameLayout card, float w, float hh, boolean force) {
+        if (card == null || (!force && !prefs.getBoolean("music_prayer", false))) return;
         prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = null;
+        ringIqama = null;
         prayerPager = null;
         final FrameLayout cover = new FrameLayout(this);
         cover.setBackground(round(Prem.base(LIGHT), 18));
@@ -880,7 +899,7 @@ public class Main extends Activity {
         p1.setOrientation(LinearLayout.VERTICAL);
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(tv("Prayer times", fs * 0.95f, MUTED, true));
+        head.addView(tv(pt("Prayer times"), fs * 0.95f, MUTED, true));
         head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
         prayerPlaceTv = tv(prayerPlace(), fs * 0.95f, RED, true);
         prayerPlaceTv.setSingleLine(true);
@@ -888,14 +907,14 @@ public class Main extends Activity {
         head.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-2, -2));
         p1.addView(head, new LinearLayout.LayoutParams(-1, -2));
         if (prefs.getBoolean("hijri_prayer", true)) {
-            prayerHijriTv = tv(hijriDate(), fs * 0.85f, MUTED, false);
+            prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.85f, MUTED, false);
             prayerHijriTv.setSingleLine(true);
             prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
             p1.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
         }
         LinearLayout cd = new LinearLayout(this);
         cd.setGravity(Gravity.CENTER_VERTICAL);
-        cd.addView(tv("Remaining", fs * 0.95f, MUTED, false));
+        cd.addView(tv(pt("Remaining"), fs * 0.95f, MUTED, false));
         prayerCountTv = tv("--:--:--", fs * 1.6f, RED, true);
         prayerCountTv.setPadding((int) (7 * s), 0, 0, 0);
         cd.addView(prayerCountTv);
@@ -905,27 +924,55 @@ public class Main extends Activity {
             new LinearLayout.LayoutParams(-1, 0, 1f));
         p1.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
 
-        // Página 2: la mezquita más cercana y el resto para la iqama.
+        // Página 2: la mezquita más cercana y su iqama. 1.0.9: aspecto propio (anillo + fichas), no una copia
+        // del cuadro de oraciones, con botones de refresco rápido y YouTube si está instalado.
         LinearLayout p2 = new LinearLayout(this);
         p2.setOrientation(LinearLayout.VERTICAL);
-        p2.addView(tv("Mosque", fs * 0.95f, MUTED, true));
+        LinearLayout iqTop = new LinearLayout(this);
+        iqTop.setGravity(Gravity.CENTER_VERTICAL);
+        iqTop.addView(tv(pt("Iqama"), fs * 0.95f, MUTED, true));
+        iqTop.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+        if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") != null) {
+            View yt = circleIcon("play_arrow", 30, 15, BTN);
+            yt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (!launchPkg("com.google.android.youtube")) toast("YouTube is not installed");
+            }});
+            LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s));
+            ylp.rightMargin = (int) (8 * s);
+            iqTop.addView(yt, ylp);
+        }
+        View rf = circleIcon("refresh", 30, 15, BTN);
+        rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(true); }});
+        iqTop.addView(rf, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
+        p2.addView(iqTop, new LinearLayout.LayoutParams(-1, -2));
         prayerMosqueTv = tv("", fs * 1.05f, TEXT, true);
         prayerMosqueTv.setSingleLine(true);
         prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
         prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
         p2.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout iqHead = new LinearLayout(this);
-        iqHead.setGravity(Gravity.CENTER_VERTICAL);
-        iqHead.addView(tv("Next iqama", fs * 0.9f, MUTED, false));
-        prayerIqamaTv = tv("", fs * 1.0f, RED, true);
-        prayerIqamaTv.setPadding((int) (7 * s), 0, 0, 0);
-        iqHead.addView(prayerIqamaTv);
-        p2.addView(iqHead, new LinearLayout.LayoutParams(-1, -2));
-        prayerIqamaCountTv = tv("--:--:--", fs * 1.6f, RED, true);
-        p2.addView(prayerIqamaCountTv, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout iqBody = new LinearLayout(this);
+        iqBody.setGravity(Gravity.CENTER_VERTICAL);
+        float ringD = Math.max(74f, Math.min(122f, Math.min(w * 0.48f, hh * 0.34f)));
+        ringIqama = new RingView(this);
+        ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
+        ringIqama.setTextSizePx(fs * 1.15f * s);
+        iqBody.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
+        LinearLayout iqSide = new LinearLayout(this);
+        iqSide.setOrientation(LinearLayout.VERTICAL);
+        iqSide.setPadding((int) (11 * s), 0, 0, 0);
+        iqSide.addView(tv(pt("Next iqama"), fs * 0.9f, MUTED, false));
+        prayerIqamaTv = tv("", fs * 1.05f, RED, true);
+        prayerIqamaTv.setSingleLine(true);
+        prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+        iqSide.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+        iqSide.addView(tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false));
+        iqBody.addView(iqSide, new LinearLayout.LayoutParams(0, -2, 1f));
+        p2.addView(iqBody, new LinearLayout.LayoutParams(-1, -2));
+        prayerIqamaCountTv = null;   // la cuenta atrás va dentro del anillo
         double[] iqToday = iqamaTimes(prayerTimes(new Date()));
         if (iqToday != null) {
-            p2.addView(iqamaTable(fs * 0.95f, TEXT, MUTED, RED, avail), new LinearLayout.LayoutParams(-1, 0, 1f));
+            p2.addView(iqamaTable(fs * 0.9f, TEXT, MUTED, RED, Math.max(58f, avail - ringD - fs * 2.4f)),
+                new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
             TextView hint = tv(mosqueChosen
@@ -944,7 +991,7 @@ public class Main extends Activity {
             prefs.edit().putInt("prayer_page", p).apply();
         }});
         cover.addView(pager, new FrameLayout.LayoutParams(-1, -1));
-        if (SDK >= 17 && arabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        if (SDK >= 17 && prayerArabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         prayerPager = pager;
         pager.setPage(prefs.getInt("prayer_page", 0) % 2);
@@ -955,12 +1002,26 @@ public class Main extends Activity {
     private String prayerPlace() {
         String m = prefs.getString("city_manual", "").trim();
         if (m.length() > 0) return m;
-        String area = AreaName.cached(this, prayerLat(), prayerLon());
+        String area = AreaName.cached(this, prayerLat(), prayerLon(), prayerLang());
         if (area != null && area.length() > 0) return area;
         if (weatherNow != null && weatherNow.city != null && weatherNow.city.length() > 0) return weatherNow.city;
-        if (inKuwait()) return I18n.t("Kuwait");
+        if (inKuwait()) return pt("Kuwait");
         return String.format(Locale.US, "%.2f, %.2f", prayerLat(), prayerLon());
     }
+
+    /** 1.0.9: idioma propio del cuadro de oraciones, aparte del idioma general de la app. */
+    private String prayerLang() {
+        String v = prefs.getString("prayer_lang", "auto");
+        if ("ar".equals(v) || "en".equals(v)) return v;
+        return arabic() ? "ar" : "en";
+    }
+
+    private boolean prayerArabic() { return "ar".equals(prayerLang()); }
+
+    /** Texto del cuadro de oraciones en su idioma (inglés es la base). */
+    private String pt(String en) { return prayerArabic() ? I18n.ar(en) : en; }
+
+    private String pLabel(int i) { return pt(Prayer.LABELS[i]); }
 
     private double nowLocalMinutes() {
         Calendar c = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
@@ -1023,7 +1084,29 @@ public class Main extends Activity {
         return String.format(Locale.US, "%02d:%02d:%02d", h, m, s2);
     }
 
-    /** Las cinco iqamas del día, con la próxima resaltada. */
+    /** 0..1: parte ya pasada entre la iqama anterior y la siguiente (para el anillo). */
+    private float iqamaProgress() {
+        double[] iq = iqamaTimes(prayerTimes(new Date()));
+        if (iq == null) return 0f;
+        double cur = nowLocalMinutes();
+        double prev = -1, next = -1, first = -1, last = -1;
+        for (int i = 0; i < iq.length; i++) {
+            if (i == Prayer.SHURUQ || Double.isNaN(iq[i])) continue;
+            double m = ((iq[i] % 1440.0) + 1440.0) % 1440.0;
+            if (m <= cur) prev = Math.max(prev, m);
+            else if (next < 0 || m < next) next = m;
+            if (first < 0 || m < first) first = m;
+            if (last < 0 || m > last) last = m;
+        }
+        if (next < 0) next = first + 1440;      // pasada la última iqama: cuenta hasta la primera de mañana
+        if (prev < 0) prev = last - 1440;       // antes de la primera: cuenta desde la última de ayer
+        if (next < 0 || last < 0) return 0f;
+        if (next - prev <= 0) return 1f;
+        float p = (float) ((cur - prev) / (next - prev));
+        return p < 0f ? 0f : p > 1f ? 1f : p;
+    }
+
+    /** Las cinco iqamas del día en fichas (aspecto propio, distinto del cuadro de oraciones), con la próxima resaltada. */
     private LinearLayout iqamaTable(float fs, int fg, int muted, int accent, float maxH) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
@@ -1038,22 +1121,41 @@ public class Main extends Activity {
             }
         }
         boolean h24 = hour24();
-        float rowH = Math.max(13f, Math.min(32f, maxH / 6f));
+        int n = 0;
+        for (int i = 0; i < 6; i++) if (i != Prayer.SHURUQ && iq != null && !Double.isNaN(iq[i])) n++;
+        int cols = 2;
+        int rows = Math.max(1, (n + cols - 1) / cols);
+        float cellH = Math.max(22f, Math.min(44f, (maxH - (rows - 1) * 5f) / rows));
+        LinearLayout grid = null;   // filas de a 2 fichas
+        int placed = 0;
         for (int i = 0; i < 6; i++) {
             if (i == Prayer.SHURUQ || iq == null || Double.isNaN(iq[i])) continue;
+            if (placed % cols == 0) {
+                grid = new LinearLayout(this);
+                grid.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, (int) (cellH * s));
+                if (placed > 0) glp.topMargin = (int) (5 * s);
+                col.addView(grid, glp);
+            }
             boolean hi = i == nx;
-            LinearLayout r = new LinearLayout(this);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.addView(tv(Prayer.LABELS[i], hi ? fs * 1.1f : fs, hi ? accent : fg, hi));
-            r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            LinearLayout cell = new LinearLayout(this);
+            cell.setGravity(Gravity.CENTER_VERTICAL);
+            cell.setBackground(round(hi ? (accent & 0x00FFFFFF) | 0x2E000000 : (fg & 0x00FFFFFF) | 0x12000000, 12));
+            int px = (int) (8 * s);
+            cell.setPadding(px, 0, px, 0);
+            cell.addView(tv(pLabel(i), fs * 0.92f, hi ? accent : muted, hi));
+            cell.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             LinearLayout tw = new LinearLayout(this);
             tw.setGravity(Gravity.CENTER_VERTICAL);
             if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            tw.addView(tv(Prayer.hm(iq[i], h24), hi ? fs * 1.1f : fs, hi ? accent : muted, hi));
-            r.addView(tw, new LinearLayout.LayoutParams(-2, -2));
-            col.addView(r, new LinearLayout.LayoutParams(-1, (int) (rowH * s)));
+            tw.addView(tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.08f : 1f), hi ? accent : fg, hi));
+            cell.addView(tw, new LinearLayout.LayoutParams(-2, -2));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
+            if (placed % cols != cols - 1) clp.rightMargin = (int) (5 * s);
+            grid.addView(cell, clp);
+            placed++;
         }
-        if (SDK >= 17 && arabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        if (SDK >= 17 && prayerArabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return col;
     }
 
@@ -1061,10 +1163,12 @@ public class Main extends Activity {
     private String hijriText;
 
     /** Fecha hijri del día local de las oraciones (Kuwait por defecto). */
-    private String hijriDate() {
+    private String hijriDate() { return hijriDate(arabic()); }
+
+    private String hijriDate(boolean ar) {
         long local = System.currentTimeMillis() + prayerOffset() * 60000L;
-        long key = Math.floorDiv(local, 86400000L) * 2 + (arabic() ? 1 : 0);
-        if (key != hijriKey) { hijriKey = key; hijriText = Hijri.format(arabic(), local); }
+        long key = Math.floorDiv(local, 86400000L) * 2 + (ar ? 1 : 0);
+        if (key != hijriKey) { hijriKey = key; hijriText = Hijri.format(ar, local); }
         return hijriText;
     }
 
@@ -1072,7 +1176,7 @@ public class Main extends Activity {
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
                 && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
-        AreaName.ensure(this, prayerLat(), prayerLon(), new Runnable() { public void run() {
+        AreaName.ensure(this, prayerLat(), prayerLon(), prayerLang(), new Runnable() { public void run() {
             String a = prayerPlace();
             if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
             if (idlePlaceTv != null) idlePlaceTv.setText(a);
@@ -1083,22 +1187,26 @@ public class Main extends Activity {
         String pl = prayerPlace();
         if (prayerCountTv != null) prayerCountTv.setText(pc);
         if (prayerPlaceTv != null) prayerPlaceTv.setText(pl);
-        if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate());
+        if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
         if (idleHijriTv != null) idleHijriTv.setText(hijriDate());
         if (idlePlaceTv != null) idlePlaceTv.setText(pl);
-        if (idleCountTv != null) idleCountTv.setText(I18n.t("Remaining") + " " + pc);
+        if (idleCountTv != null) idleCountTv.setText(pt("Remaining") + " " + pc);
         boolean hasMosque = prefs.getString("mosque_id", "").length() > 0;
-        String mlabel = hasMosque ? mosqueLabel() : I18n.t("Choose a mosque…");
+        String mlabel = hasMosque ? mosqueLabel() : pt("Choose a mosque…");
         if (prayerMosqueTv != null) prayerMosqueTv.setText(mlabel);
-        if (idleMosqueTv != null) idleMosqueTv.setText(hasMosque ? mlabel : I18n.t("No mosque"));
+        if (idleMosqueTv != null) idleMosqueTv.setText(hasMosque ? mlabel : pt("No mosque"));
         int[] ni = new int[2];
         long ims = nextIqamaMs(ni);
         String nextIq = ni[0] >= 0
-                ? I18n.t(Prayer.LABELS[ni[0]]) + " · " + Prayer.hm(ni[1], hour24())
-                : I18n.t("No iqama data");
+                ? pLabel(ni[0]) + " · " + Prayer.hm(ni[1], hour24())
+                : pt("No iqama data");
         if (prayerIqamaTv != null) prayerIqamaTv.setText(nextIq);
         if (prayerIqamaCountTv != null) prayerIqamaCountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
-        if (idleIqamaTv != null) idleIqamaTv.setText(I18n.t("Next iqama") + " · " + nextIq
+        if (ringIqama != null) {
+            ringIqama.setCenter(ims >= 0 ? leftClock(ims) : "--:--:--");
+            ringIqama.setProgress(iqamaProgress());
+        }
+        if (idleIqamaTv != null) idleIqamaTv.setText(pt("Next iqama") + " · " + nextIq
                 + (ims >= 0 ? " · " + leftClock(ims) : ""));
         if (prayerNextSeen >= 0 && np[0] >= 0 && np[0] != prayerNextSeen) {
             prayerNextSeen = np[0];
@@ -1317,6 +1425,14 @@ public class Main extends Activity {
                 prefs.edit().putInt("prayer_refresh", PRAYER_REFRESH_MIN[i]).apply();
                 if (settingsView != null) showSettings(C_PRAYER);
             }});
+        final String tblLang = prefs.getString("prayer_lang", "auto");
+        choice(pr, "Table language", "Language of the prayer table, the iqama and the mosque name, independent of the app language",
+            new String[]{"App language", "العربية", "English"}, "ar".equals(tblLang) ? 1 : "en".equals(tblLang) ? 2 : 0,
+            new IntCb() { public void on(int i) {
+                prefs.edit().putString("prayer_lang", i == 1 ? "ar" : i == 2 ? "en" : "auto").apply();
+                rebuild();
+                if (settingsView != null) showSettings(C_PRAYER);
+            }});
         if (!official || outside) {
             choice(pr, "Calculation method", "Used when calculating: Fajr and Isha by angle", Prayer.METHODS,
                 Math.max(0, Math.min(Prayer.METHODS.length - 1, prefs.getInt("prayer_method", 0))), new IntCb() { public void on(int i) {
@@ -1355,6 +1471,8 @@ public class Main extends Activity {
         final boolean mosque = prefs.getString("mosque_id", "").length() > 0;
         row(ms, "Mosque", mosque ? mosqueLabel() : "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app",
             mosque ? "Change" : "Choose", new Runnable() { public void run() { pickMosque(); } });
+        row(ms, "Refresh the nearest mosque", "Looks for it again now with your location, updates the iqama and opens it in maps",
+            "Now", new Runnable() { public void run() { refreshNearestMosqueNow(true); } });
         if (mosque) {
             row(ms, "Iqama update", "How often the iqama of the chosen mosque is checked",
                 iqamaRateLabel(), new Runnable() { public void run() { pickIqamaRate(); } });
@@ -1383,7 +1501,7 @@ public class Main extends Activity {
             null, null);
 
         LinearLayout sh = section(body, "On screen");
-        toggle(sh, "Table on the player", "The home music card shows today's prayer times",
+        toggle(sh, "Prayer times on the player card", "The home player card (the one with the cover and the music again) shows today's prayer times",
             prefs.getBoolean("music_prayer", false), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("music_prayer", i == 1).apply(); rebuild(); showSettings(C_PRAYER);
             }});
@@ -1431,7 +1549,7 @@ public class Main extends Activity {
             Quran.isActive() ? "Open" : "Listen", new Runnable() { public void run() { showQuran(); } });
 
         LinearLayout src = section(body, "Source and credits");
-        row(src, "Recitation source", "Recitation streamed from mp3quran.net (CDN). It is not saved on the device; it lasts while the current surah is paused", null, null);
+        row(src, "Recitation source", "Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused", null, null);
         row(src, "Data use", "Each surah is downloaded as it plays (about 2–10 MB depending on the surah and reciter). Without internet it warns and does not play", null, null);
         row(src, "Rights", "Recitations published by mp3quran.net for online listening. KuwaitStyle does not host or sell audio", null, null);
     }
@@ -1536,6 +1654,56 @@ public class Main extends Activity {
         maybeRefreshMosque();
         h.postDelayed(this, 6 * 3600000L);
     }};
+
+    /** 1.0.9: botón de refresco rápido: vuelve a buscar la mezquita más cercana ahora mismo. */
+    private void refreshNearestMosqueNow(final boolean openMaps) {
+        if (mosqueBusy) { toast("An update is already in progress"); return; }
+        if (!Nav.hasNetwork(this)) { toast("No connection"); return; }
+        mosqueBusy = true;
+        toast("Looking for the nearest mosque…");
+        final float la = prayerLat(), lo = prayerLon();
+        new Thread(new Runnable() { public void run() {
+            String json = null;
+            try {
+                String req = "{\"request\":\"\",\"latitude\":\"" + la + "\",\"longitude\":\"" + lo
+                        + "\",\"language_id\":\"" + (arabic() ? 2 : 1) + "\"}";
+                json = postJson(WAQF_API + "get_masaajid_list", req);
+            } catch (Throwable e) { Guard.log("Mezquita más cercana: " + e); }
+            final String[] v = new String[6];
+            try {
+                org.json.JSONArray arr = json == null ? null : new org.json.JSONObject(json).optJSONArray("masaajid");
+                if (arr != null && arr.length() > 0) {
+                    org.json.JSONObject m = arr.getJSONObject(0);
+                    v[0] = m.optString("masaajid_id", "");
+                    v[1] = m.optString("masaajid_name", m.optString("masaajid_name_ar", ""));
+                    v[2] = m.optString("area", "");
+                    org.json.JSONObject t = m.optJSONObject("timing");
+                    v[3] = t == null ? "" : t.toString();
+                    v[4] = m.optString("latitude", "");
+                    v[5] = m.optString("longitude", "");
+                }
+            } catch (Throwable ignored) { }
+            final boolean ok = v[0] != null && v[0].length() > 0 && v[3] != null && v[3].length() > 0;
+            if (ok) {
+                long now = System.currentTimeMillis();
+                SharedPreferences.Editor e = prefs.edit()
+                    .putString("mosque_id", v[0]).putString("mosque_name", v[1]).putString("mosque_area", v[2])
+                    .putString("mosque_timing", v[3]).putString("mosque_lat", v[4]).putString("mosque_lon", v[5])
+                    .putLong("mosque_try_at", now).putLong("mosque_auto_at", now);
+                int days = iqamaRateDays();
+                if (days > 0) e.putLong("mosque_refresh_at", now + days * 86400000L);
+                e.apply();
+            }
+            runOnUiThread(new Runnable() { public void run() {
+                mosqueBusy = false;
+                if (!ok) { toast("Could not find a nearby mosque. Check the connection or the location"); return; }
+                rebuild();
+                if (settingsView != null) showSettings(C_PRAYER);
+                toast("Mosque saved");
+                if (openMaps) openMosqueMap();
+            }});
+        }}).start();
+    }
 
     /** 1.0.8: sin mezquita elegida, toma la más cercana (una vez al día) para que la iqama aparezca sola. */
     private void maybeAutoMosque() {
@@ -1921,6 +2089,11 @@ public class Main extends Activity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) immersive();
+        if (hasFocus && wakeWelcomeAt > 0) {
+            long age = SystemClock.elapsedRealtime() - wakeWelcomeAt;
+            wakeWelcomeAt = 0;
+            if (age < 60000 && welcomeOn() && welcome == null) showWelcome(-1);
+        }
     }
 
     /** Tema «Sistema»: la pantalla pasó a modo oscuro o claro (p. ej. al encender las luces): se cambia al instante. */
@@ -4590,6 +4763,9 @@ public class Main extends Activity {
         }
         FrameLayout card = new FrameLayout(this);
         mapClipView = null;
+        // 1.0.9: el mapa se angosta para dejar sitio a una ventana extra (mapa + oraciones, p. ej. con OTIS)
+        float splitW = splitPaneW(mapW);
+        if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
         if (premium) {
             // Aurora: el mapa va dentro de un marco con su tamaño final; al entrar a «Solo mapa» la tarjeta sube
             // dentro del marco y el borde de abajo se queda quieto (no se asoma por debajo junto a la barra)
@@ -4634,7 +4810,7 @@ public class Main extends Activity {
         }
         // fondo decorativo mientras no hay GPS; encima, el mapa en vivo (Faro: sin dibujo de relleno, el área queda limpia)
         if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, 20 * s), new FrameLayout.LayoutParams(-1, -1));
-        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); startCenterPager(); return; }
+        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); buildSplitPane(splitW); startCenterPager(); return; }
         liveMap = new LiveMapView(this, s, 20 * s);
         card.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
         // Aurora: esquinas redondas de verdad sobre el fondo y el mapa un poco translúcido
@@ -4660,7 +4836,25 @@ public class Main extends Activity {
         seedLastLocation();
 
         buildAaCardRest(card);
+        buildSplitPane(splitW);
         startCenterPager();
+    }
+
+    /** 1.0.9: «ventana extra» al lado del mapa. Por ahora muestra el cuadro de oraciones (mapa + oraciones). */
+    private boolean splitPrayer() {
+        return !premium && !mapWidgetOn() && "prayer".equals(prefs.getString("map_split", "off"));
+    }
+
+    private float splitPaneW(float slotW) {
+        if (!splitPrayer()) return 0;
+        return Math.max(170f, Math.min(300f, slotW * 0.40f));
+    }
+
+    private void buildSplitPane(float splitW) {
+        if (splitW <= 0) return;
+        FrameLayout pane = new FrameLayout(this);
+        place(board, pane, mapX + mapW + 12, mapY, splitW, mapH);
+        maybePrayerCard(pane, splitW, mapH, true);
     }
 
     /** Deja el carrusel en la página de la última vez (el video solo se activa si se ve). */
@@ -5626,7 +5820,7 @@ public class Main extends Activity {
         renderTrack();
         // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
         if (!showPlayer) board.removeView(card);
-        maybePrayerCard(card, audW, cardH);
+        if (!splitPrayer() || !showMap) maybePrayerCard(card, audW, cardH);
     }
 
     private void buildWebCard() {
@@ -14561,6 +14755,34 @@ public class Main extends Activity {
     }
 
     private void catStyle(LinearLayout body) {
+        // 1.0.9: el estilo de tema (OTIS) vive aquí, en Temas, no en Pantalla
+        LinearLayout look = section(body, "Theme style");
+        final boolean otisSkin = "otis".equals(prefs.getString("skin", "classic"));
+        choice(look, "Theme style", "OTIS: deep dark cockpit colors with mint accents and a split home screen (map + prayer times). Classic keeps the current colors",
+            new String[]{"Classic", "OTIS"}, otisSkin ? 1 : 0, new IntCb() { public void on(int i) {
+                SharedPreferences.Editor e = prefs.edit();
+                if (i == 1) {
+                    if (!otisSkin) e.putInt("accent_before_otis", prefs.getInt("accent", 0xFFFE3211));
+                    // pantalla dividida: el mapa de un lado y el cuadro de oraciones del otro (la tarjeta del
+                    // reproductor pasa a mostrar las oraciones; se respeta su lado y las demás tarjetas)
+                    e.putString("skin", "otis").putInt("accent", 0xFF17C3A2)
+                        .putBoolean("show_player", true).putBoolean("music_prayer", true)
+                        .putString("map_split", "off");
+                } else {
+                    e.putString("skin", "classic");
+                    if (prefs.contains("accent_before_otis"))
+                        e.putInt("accent", prefs.getInt("accent_before_otis", 0xFFFE3211)).remove("accent_before_otis");
+                }
+                e.apply();
+                applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
+            }});
+        final boolean splitOn = "prayer".equals(prefs.getString("map_split", "off"));
+        choice(look, "Extra window next to the map", "Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style",
+            new String[]{"Off", "Prayer times"}, splitOn ? 1 : 0, new IntCb() { public void on(int i) {
+                prefs.edit().putString("map_split", i == 1 ? "prayer" : "off").apply();
+                rebuild();
+                showSettings(C_STYLE);
+            }});
         secThemeOwn(body);   // 2.42: lo propio del tema premium puesto (antes en Pantalla de inicio)
         TextView intro = tv("Change the look of the home screen with one tap. You can still fine-tune every detail in the other sections.", 13, MUTED, false);
         multiLine(intro);
@@ -15038,21 +15260,6 @@ public class Main extends Activity {
 
     private void catLook(LinearLayout body) {
         LinearLayout c = section(body, "Theme");
-        final boolean otisSkin = "otis".equals(prefs.getString("skin", "classic"));
-        choice(c, "Theme style", "OTIS: deep dark cockpit colors with mint accents; it goes well with Map style → Night. Classic keeps the current colors",
-            new String[]{"Classic", "OTIS"}, otisSkin ? 1 : 0, new IntCb() { public void on(int i) {
-                SharedPreferences.Editor e = prefs.edit();
-                if (i == 1) {
-                    if (!otisSkin) e.putInt("accent_before_otis", prefs.getInt("accent", 0xFFFE3211));
-                    e.putString("skin", "otis").putInt("accent", 0xFF17C3A2);
-                } else {
-                    e.putString("skin", "classic");
-                    if (prefs.contains("accent_before_otis"))
-                        e.putInt("accent", prefs.getInt("accent_before_otis", 0xFFFE3211)).remove("accent_before_otis");
-                }
-                e.apply();
-                applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
-            }});
         String t = prefs.getString("theme", "dark");
         final String[] themes = {"dark", "light", "auto", "system"};
         final boolean fy = fytOn();
@@ -15219,7 +15426,9 @@ public class Main extends Activity {
                 prefs.edit().putString(psKey, i == 0 ? "left" : "right").apply(); rebuild();
             }});
         dimLast(lay, themeOff("player_side"));
-        toggle(lay, "Player card", "If you hide it, the map gets more space", showPlayer, new IntCb() { public void on(int i) {
+        final boolean prayerOnCard = prefs.getBoolean("music_prayer", false);
+        toggle(lay, prayerOnCard ? "Prayer times card (player)" : "Player card",
+            "If you hide it, the map gets more space. It is also the card where the prayer times appear", showPlayer, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("show_player", i == 1).apply(); rebuild();
         }});
         dimLast(lay, themeOff("show_player"));
@@ -16761,12 +16970,16 @@ public class Main extends Activity {
         if (freeze < 0 && duaSound && !duaScreen) {   // solo audio: sin pantalla, el inicio espera a que termine
             long ms = playDua();
             if (ms > 0) duaOnlyUntil = SystemClock.uptimeMillis() + ms + 1200;
+            else retryDua(null, 0);   // el audio del equipo aún no estaba listo: se reintenta
             return;
         }
         String g = islamicGreeting();
         final Welcome w = new Welcome(this, g, duaScreen);
         long duaMs = 0;
-        if (duaScreen && duaSound) duaMs = playDua();
+        if (duaScreen && duaSound) {
+            duaMs = playDua();
+            if (duaMs <= 0) retryDua(w, 0);
+        }
         w.freezeAt = freeze;
         if (freeze < 0 && !duaScreen && prefs.getBoolean("welcome_voice", true)) {
             try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
@@ -16792,6 +17005,23 @@ public class Main extends Activity {
     }
 
     private android.media.MediaPlayer duaPlayer;
+
+    /**
+     * 1.0.9: al encender, el audio del equipo a veces todavía no está listo y el dua no suena (la pantalla sí).
+     * Se reintenta dos veces mientras la bienvenida sigue en pantalla.
+     */
+    private void retryDua(final Welcome w, final int attempt) {
+        if (attempt > 2) return;
+        h.postDelayed(new Runnable() { public void run() {
+            if (w != null ? welcome != w : !(welcome == null && duaOnlyUntil == 0 && welcomeOn())) return;
+            if (duaPlayer != null) return;
+            long ms = playDua();
+            if (ms > 0) {
+                if (w != null) w.extendTo(Math.max(ms + 1200, 14000));
+                else duaOnlyUntil = SystemClock.uptimeMillis() + ms + 1200;
+            } else retryDua(w, attempt + 1);
+        }}, attempt == 0 ? 1600 : 3500);
+    }
 
     /** Dua del viaje al encender: el archivo elegido o el incluido (assets/dua_rukub.mp3). Devuelve su duración en ms. */
     private long playDua() {
@@ -16874,16 +17104,63 @@ public class Main extends Activity {
      * (el carro estuvo apagado) también cuenta como «encender», si StradaOS es lo que está a la vista.
      */
     private long screenOffAt;
+    /** Al despertar sin foco todavía (la radio tarda en volver a la app): la bienvenida sale al recuperarlo. */
+    private long wakeWelcomeAt;
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
             if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { screenOffAt = SystemClock.elapsedRealtime(); return; }
-            if (screenOffAt > 0 && SystemClock.elapsedRealtime() - screenOffAt > 5 * 60000L && hasWindowFocus()) {
-                if (welcomeOn()) showWelcome(-1);
+            if (screenOffAt > 0 && SystemClock.elapsedRealtime() - screenOffAt > 5 * 60000L) {
+                if (!welcomeOn()) { runBootApp(1500); screenOffAt = 0; return; }
+                if (hasWindowFocus()) showWelcome(-1);
+                else wakeWelcomeAt = SystemClock.elapsedRealtime();   // 1.0.9: sin foco aún; sale en onWindowFocusChanged
                 runBootApp(1500);
             }
             screenOffAt = 0;
         }
     };
+
+    // 1.0.9: botón flotante para callar el adhan mientras suena (también hay uno en la notificación).
+    private View adhanMute;
+    private final BroadcastReceiver adhanStateReceiver = new BroadcastReceiver() {
+        public void onReceive(Context c, Intent i) {
+            if (i.getBooleanExtra("playing", false)) showAdhanMute(); else hideAdhanMute();
+        }
+    };
+
+    private void showAdhanMute() {
+        if (root == null || adhanMute != null) return;
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setBackground(round(RED, 22));
+        b.setPadding((int) (14 * s), (int) (8 * s), (int) (16 * s), (int) (8 * s));
+        ImageView ic = icon("volume_off", 18);
+        ic.setColorFilter(0xFFFFFFFF);
+        b.addView(ic, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
+        TextView tv = tv(I18n.t("Stop the adhan"), 13, 0xFFFFFFFF, true);
+        tv.setPadding((int) (8 * s), 0, 0, 0);
+        b.addView(tv);
+        b.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                try { startService(new Intent(Main.this, AdhanService.class).setAction(AdhanService.ACTION_STOP)); }
+                catch (Throwable ignored) { }
+                hideAdhanMute();
+            }
+        });
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2);
+        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        lp.topMargin = (int) (72 * s);
+        root.addView(b, lp);
+        b.setAlpha(0f);
+        b.animate().alpha(1f).setDuration(200).start();
+        adhanMute = b;
+    }
+
+    private void hideAdhanMute() {
+        View b = adhanMute;
+        adhanMute = null;
+        if (b == null) return;
+        try { ((ViewGroup) b.getParent()).removeView(b); } catch (Throwable ignored) { }
+    }
 
     private void runBootApp(long delay) {
         final String comp = prefs.getString("boot_app", "");

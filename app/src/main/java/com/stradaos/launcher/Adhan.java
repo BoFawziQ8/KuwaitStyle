@@ -26,6 +26,7 @@ public class Adhan {
     static final String PREF = "adhan_sound";          // off / full / short / phrase
     static final String PREF_FAJR_URI = "adhan_fajr_uri";
     static final String ACTION_ALARM = "com.stradaos.launcher.ADHAN";
+    static final String ACTION_STATE = "com.stradaos.launcher.ADHAN_STATE";
 
     static final String FULL = "adhan_full.mp3";
     static final String SHORT = "adhan_short.mp3";
@@ -157,6 +158,18 @@ public class Adhan {
         MediaPlayer mp = preview;
         preview = null;
         if (mp != null) try { mp.stop(); mp.release(); } catch (Throwable ignored) { }
+    }
+
+    /** Hora (ms) del adhan para ese día de la programación (0 = hoy) y oración; -1 si no hay datos. */
+    static long at(Context c, int day, int prayer) {
+        if (day < 0 || day >= DAYS) return -1;
+        int tz = PrayerData.offset(c);
+        long localNow = System.currentTimeMillis() + tz * 60000L;
+        long dayStartLocal = localNow - (localNow % 86400000L);
+        long dayStart = dayStartLocal + day * 86400000L - tz * 60000L;
+        double[] t = PrayerData.times(c, new Date(dayStart + 12 * 3600000L));
+        if (t == null || prayer < 0 || prayer >= t.length || Double.isNaN(t[prayer])) return -1;
+        return dayStart + Math.round(t[prayer] * 60000.0);
     }
 
     /** Hora local del adhan para ese índice, hoy o mañana, en milisegundos; -1 si no hay datos. */

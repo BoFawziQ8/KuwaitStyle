@@ -1,5 +1,6 @@
 package com.stradaos.launcher;
 
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -13,6 +14,7 @@ import android.os.PowerManager;
 public class AdhanService extends Service {
 
     static final String ACTION_PLAY = "com.stradaos.launcher.ADHAN_PLAY";
+    static final String ACTION_STOP = "com.stradaos.launcher.ADHAN_STOP";
     private static final int NOTE_ID = 0xAD4A;
 
     private MediaPlayer player;
@@ -32,13 +34,31 @@ public class AdhanService extends Service {
 
     @Override
     public int onStartCommand(Intent in, int flags, int startId) {
+        if (in != null && ACTION_STOP.equals(in.getAction())) {
+            stopPlayback();
+            return START_NOT_STICKY;
+        }
         int prayer = in == null ? Prayer.DHUHR : in.getIntExtra("prayer", Prayer.DHUHR);
         if (prayer < Prayer.FAJR || prayer > Prayer.ISHA) prayer = Prayer.DHUHR;
         I18n.init(this, getSharedPreferences("launcher", 0));
+        // 1.0.9: la alarma guardada cada mañana puede quedar con la hora vieja si el equipo corrige su reloj
+        // (o si viene de una versión anterior con otro código). Si no es la hora de esa oración, no suena.
+        long at = Adhan.at(this, 0, prayer);
+        long off = Math.abs(System.currentTimeMillis() - at);
+        if (at < 0 || off > 10 * 60000L) {
+            Guard.log("Adhan ignorado fuera de hora: " + (off / 60000L) + " min");
+            try { Adhan.schedule(this); } catch (Throwable ignored) { }
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (Build.VERSION.SDK_INT >= 26) {
             try {
+                android.content.Intent stop = new android.content.Intent(this, AdhanService.class).setAction(ACTION_STOP);
+                int fl = PendingIntent.FLAG_UPDATE_CURRENT;
+                if (Build.VERSION.SDK_INT >= 23) fl |= PendingIntent.FLAG_IMMUTABLE;
+                PendingIntent pi = PendingIntent.getService(this, 0xAD4B, stop, fl);
                 startForeground(NOTE_ID, FgNote.build(this, I18n.t("Adhan"),
-                        I18n.t("It is prayer time")));
+                        I18n.t("It is prayer time"), pi));
             } catch (Throwable e) {
                 Guard.log("AdhanService fg: " + e);
             }
@@ -71,6 +91,8 @@ public class AdhanService extends Service {
                 }
             });
             player.start();
+            sendBroadcast(new Intent(Adhan.ACTION_STATE).setPackage(getPackageName()).putExtra("playing", true)
+                .putExtra("prayer", prayer));
         } catch (Throwable e) {
             Guard.log("AdhanService: " + e);
             stopPlayback();
@@ -97,6 +119,9 @@ public class AdhanService extends Service {
 
     private void stopPlayback() {
         stopAudio();
+        try {
+            sendBroadcast(new Intent(Adhan.ACTION_STATE).setPackage(getPackageName()).putExtra("playing", false));
+        } catch (Throwable ignored) { }
         if (Build.VERSION.SDK_INT >= 26) {
             try { stopForeground(true); } catch (Throwable ignored) { }
         }

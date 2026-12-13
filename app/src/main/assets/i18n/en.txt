@@ -2700,3 +2700,26 @@ Could not play the recitation. Try another reciter or check the connection	Could
 No internet connection on this screen: connect it to listen to the Quran	No internet connection on this screen: connect it to listen to the Quran
 Midnight	Midnight
 Last third	Last third
+Stop the adhan	Stop the adhan
+Iqama	Iqama
+Tap the mosque to open it in maps	Tap the mosque to open it in maps
+Table language	Table language
+Language of the prayer table, the iqama and the mosque name, independent of the app language	Language of the prayer table, the iqama and the mosque name, independent of the app language
+App language	App language
+Refresh the nearest mosque	Refresh the nearest mosque
+Looks for it again now with your location, updates the iqama and opens it in maps	Looks for it again now with your location, updates the iqama and opens it in maps
+Looking for the nearest mosque…	Looking for the nearest mosque…
+Could not find a nearby mosque. Check the connection or the location	Could not find a nearby mosque. Check the connection or the location
+No connection	No connection
+Extra window next to the map	Extra window next to the map
+Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style	Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style
+OTIS: deep dark cockpit colors with mint accents and a split home screen (map + prayer times). Classic keeps the current colors	OTIS: deep dark cockpit colors with mint accents and a split home screen (map + prayer times). Classic keeps the current colors
+Prayer times card (player)	Prayer times card (player)
+If you hide it, the map gets more space. It is also the card where the prayer times appear	If you hide it, the map gets more space. It is also the card where the prayer times appear
+Prayer times on the player card	Prayer times on the player card
+The home player card (the one with the cover and the music again) shows today's prayer times	The home player card (the one with the cover and the music again) shows today's prayer times
+YouTube is not installed	YouTube is not installed
+Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here
+Choose a mosque in Settings → Prayer times to see its iqama here	Choose a mosque in Settings → Prayer times to see its iqama here
+Recitation source	Recitation source
+Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused

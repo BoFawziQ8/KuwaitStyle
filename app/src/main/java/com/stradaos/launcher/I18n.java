@@ -32,6 +32,9 @@ public class I18n {
     private static final HashMap<String, String> map = new HashMap<String, String>();
     private static final List<Pat> pats = new ArrayList<Pat>();
     private static final HashMap<String, String> cache = new HashMap<String, String>();
+    /** KuwaitStyle 1.0.9: traducción al árabe aparte, para el idioma propio del cuadro de oraciones. */
+    private static Context appCtx;
+    private static HashMap<String, String> mapAr;
     /** Solo en StradaOS Prueba: anota en el logcat (StradaI18n) cada texto que quedó sin traducir. */
     private static boolean audit;
     private static final java.util.HashSet<String> missed = new java.util.HashSet<String>();
@@ -82,6 +85,7 @@ public class I18n {
 
     static synchronized void set(Context c, String code) {
         if (code == null) code = "en";
+        if (c != null) appCtx = c;
         lang = code;
         audit = c != null && c.getPackageName().endsWith(".debug");
         missed.clear();
@@ -181,6 +185,29 @@ public class I18n {
     /** Texto con %s, %d… (formato de Java) traducido y luego completado. */
     static String f(String es, Object... args) {
         return String.format(num, t(es), args);
+    }
+
+    /** Traducción al árabe de un texto inglés, aunque la app esté en otro idioma (idioma del cuadro de oraciones). */
+    static synchronized String ar(String s) {
+        if (s == null) return null;
+        if (mapAr == null) {
+            mapAr = new HashMap<String, String>();
+            try {
+                BufferedReader r = new BufferedReader(new InputStreamReader(
+                        appCtx.getAssets().open("i18n/ar.txt"), "UTF-8"));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    int tab = line.indexOf('\t');
+                    if (tab <= 0 || line.startsWith("#")) continue;
+                    mapAr.put(line.substring(0, tab), line.substring(tab + 1));
+                }
+                r.close();
+            } catch (Throwable e) {
+                Guard.log("I18n árabe: " + e);
+            }
+        }
+        String out = mapAr.get(s);
+        return out == null ? brand(s) : out;
     }
 
     private static synchronized String tr(String s, int depth) {

@@ -10,6 +10,13 @@ public class AdhanReceiver extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent in) {
+        String act = in == null ? "" : in.getAction();
+        // 1.0.9: si el reloj o la zona horaria cambian, las alarmas guardadas quedan a la hora vieja.
+        if (Intent.ACTION_TIME_CHANGED.equals(act) || Intent.ACTION_TIMEZONE_CHANGED.equals(act)
+                || Intent.ACTION_DATE_CHANGED.equals(act)) {
+            try { Adhan.schedule(c); } catch (Throwable e) { Guard.log("AdhanReceiver hora: " + e); }
+            return;
+        }
         int prayer = in.getIntExtra("prayer", -1);
         if (prayer < 0 || prayer > Prayer.ISHA) return;
         if (!Adhan.enabled(c)) return;
@@ -19,7 +26,7 @@ public class AdhanReceiver extends BroadcastReceiver {
             Guard.log("AdhanReceiver: " + e);
         }
         Intent svc = new Intent(c, AdhanService.class).setAction(AdhanService.ACTION_PLAY)
-                .putExtra("prayer", prayer);
+                .putExtra("prayer", prayer).putExtra("day", in.getIntExtra("day", 0));
         try {
             if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(svc);
             else c.startService(svc);

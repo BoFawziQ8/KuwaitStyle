@@ -2,6 +2,19 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.9
+- **Nearest mosque refresh now follows the prayer times**: it is updated every day and with each refresh, and a **quick refresh** button (on the iqama card and in **Settings → Prayer times**) searches again with your location, updates the iqama and opens the mosque directly in maps.
+- **Quran**: added a second provider (**quranicaudio.com**); if mp3quran does not respond, the same surah continues from the second source.
+- **Riding du'a** plays every time: it retries when the audio is not ready and also appears when the screen wakes before the window has focus.
+- **Wrong-time adhan fixed**: alarms are rebuilt after clock or time-zone changes, and an alarm that fires more than 10 minutes off its prayer is ignored and rescheduled.
+- **The iqama table has its own design**: a countdown ring with the nearest mosque name, the next iqama and the five iqamas in cards, plus quick refresh and a YouTube shortcut.
+- **Player card** in Settings now clearly says it is also the **prayer times card**, so it is not hidden by mistake.
+- **Language**: the whole app language is in **Settings → System → Language**; the prayer table, iqama and mosque name have their own **Table language** (app language, العربية or English) in **Settings → Prayer times**.
+- **OTIS moved to Settings → Themes** and is now a **split home screen**: navigation on one side and prayer times on the other. The Classic style can use the extra window too.
+- **Shrink the live map for an extra window** (today: prayer times with the countdown ring and iqama).
+- **Floating stop button while the adhan plays**, plus a stop action in the notification.
+- **The adhan pauses other audio** (radio, Bluetooth, in-app Quran) and they resume when it ends.
+
 ## KuwaitStyle 1.0.8
 - Fixed the **riding du'a** not appearing after the 1.0.7 update: **Settings → At startup** now always shows the «Riding dua at startup» choice, even with the master switch off; it is enabled by default, and the master switch turns the du'a on and off together with the welcome.
 - **Prayer times** table and next-prayer highlight refresh by themselves; new **Refresh rate** in **Settings → Prayer times** (every minute, 5, 15 minutes or hour).
