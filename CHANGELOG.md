@@ -2,6 +2,12 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.10
+- The quick refresh on the iqama card now shows the **circular-arrows icon**, so its job is clear at a glance.
+- **Text scales with each screen and each window**: the prayer table, the iqama, the ring digits and Settings labels shrink or grow to fit their space instead of being cut off (on Android 8+ they also shrink themselves to the space available).
+- **Removed the Google account row**: it could not embed Google Maps. KuwaitStyle's own live map stays on the home screen with the other windows, and **Settings → Map & weather → Prayer times beside the map** now turns it on with one tap: the prayer window (countdown ring and iqama) stays next to the map while you drive or navigate, with no account.
+- The iqama ring now prints the **countdown digits inside it**, in the card's text color and scaled to the ring size.
+
 ## KuwaitStyle 1.0.9
 - **Nearest mosque refresh now follows the prayer times**: it is updated every day and with each refresh, and a **quick refresh** button (on the iqama card and in **Settings → Prayer times**) searches again with your location, updates the iqama and opens the mosque directly in maps.
 - **Quran**: added a second provider (**quranicaudio.com**); if mp3quran does not respond, the same surah continues from the second source.

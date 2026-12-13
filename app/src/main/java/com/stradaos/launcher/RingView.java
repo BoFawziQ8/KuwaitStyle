@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Typeface;
 import android.view.View;
 
 /**
@@ -24,9 +25,12 @@ final class RingView extends View {
         fg.setStyle(Paint.Style.STROKE);
         fg.setStrokeCap(Paint.Cap.ROUND);
         tx.setTextAlign(Paint.Align.CENTER);
+        tx.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     }
 
     void setColors(int accent, int track) { fg.setColor(accent); bg.setColor(track); invalidate(); }
+
+    void setTextColor(int c) { tx.setColor(c); invalidate(); }
 
     void setTextSizePx(float px) { tx.setTextSize(px); invalidate(); }
 

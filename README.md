@@ -35,10 +35,10 @@
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=109" alt="Home in English"> | <img src="docs/media/home-ar.png?v=109" alt="Home in Arabic"> |
-| <img src="docs/media/settings-en.png?v=109" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=109" alt="Settings in Arabic"> |
-| <img src="docs/media/split-en.png?v=109" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=109" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=109" alt="Iqama ring and cards"> | <img src="docs/media/split-iqama-ar.png?v=109" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=110" alt="Home in English"> | <img src="docs/media/home-ar.png?v=110" alt="Home in Arabic"> |
+| <img src="docs/media/settings-en.png?v=110" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=110" alt="Settings in Arabic"> |
+| <img src="docs/media/split-en.png?v=110" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=110" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=110" alt="Iqama ring and cards"> | <img src="docs/media/split-iqama-ar.png?v=110" alt="ring الإقامة والبطاقات"> |
 
 ### What KuwaitStyle adds
 
@@ -60,7 +60,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 
 ### Install
 
-1. Download **`KuwaitStyle-1.0.9.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
+1. Download **`KuwaitStyle-1.0.10.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
@@ -100,10 +100,10 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=109" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=109" alt="الواجهة بالعربية"> |
-| <img src="docs/media/settings-en.png?v=109" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=109" alt="الإعدادات بالعربية"> |
-| <img src="docs/media/split-en.png?v=109" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=109" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=109" alt="ring الإقامة والبطاقات"> | <img src="docs/media/split-iqama-ar.png?v=109" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=110" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=110" alt="الواجهة بالعربية"> |
+| <img src="docs/media/settings-en.png?v=110" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=110" alt="الإعدادات بالعربية"> |
+| <img src="docs/media/split-en.png?v=110" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=110" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=110" alt="ring الإقامة والبطاقات"> | <img src="docs/media/split-iqama-ar.png?v=110" alt="ring الإقامة والبطاقات"> |
 
 ### ما يضيفه كويت ستايل
 
@@ -122,7 +122,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### التثبيت
 
-1. نزّل **`KuwaitStyle-1.0.9.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
+1. نزّل **`KuwaitStyle-1.0.10.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 

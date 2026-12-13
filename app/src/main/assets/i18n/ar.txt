@@ -2724,3 +2724,5 @@ Turn on «Show the iqama» in Settings → Prayer times to see the mosque's time
 Choose a mosque in Settings → Prayer times to see its iqama here	اختر مسجداً في الإعدادات ← مواقيت الصلاة لرؤية إقامته هنا
 Recitation source	مصدر التلاوة
 Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	تُبثّ التلاوة من mp3quran.net (شبكة توصيل)؛ وإذا لم يستجب هذا الخادم فتُشغّل من quranicaudio.com. لا تُحفظ على الجهاز وتستمر ما دامت السورة الحالية متوقفة مؤقتاً
+Prayer times beside the map	مواقيت الصلاة بجانب الخريطة
+The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed	تصغر الخريطة المباشرة وتبقى مواقيت اليوم (ring العد التنازلي والإقامة) ظاهرة أثناء القيادة أو الملاحة؛ تعمل داخل كويت ستايل فلا حاجة لأي حساب

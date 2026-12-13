@@ -2723,3 +2723,5 @@ Turn on «Show the iqama» in Settings → Prayer times to see the mosque's time
 Choose a mosque in Settings → Prayer times to see its iqama here	Choose a mosque in Settings → Prayer times to see its iqama here
 Recitation source	Recitation source
 Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused
+Prayer times beside the map	Prayer times beside the map
+The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed	The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed

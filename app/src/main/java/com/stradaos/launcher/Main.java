@@ -890,7 +890,7 @@ public class Main extends Activity {
         cover.setBackground(round(Prem.base(LIGHT), 18));
         float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
         cover.setPadding((int) (pad * s), (int) (pad * 0.55f * s), (int) (pad * s), (int) (pad * 0.55f * s));
-        float fs = Math.max(9f, Math.min(15f, hh * 0.055f));
+        float fs = Math.max(9.5f, Math.min(17f, Math.min(w * 0.078f, hh * 0.058f)));
         boolean narrow = w < 220f;   // ventana extra junto al mapa: textos en columna para no cortarse
         CenterPager pager = new CenterPager(this, s);
         pager.setDotsBottom(5 * s);
@@ -918,6 +918,7 @@ public class Main extends Activity {
         cd.setGravity(Gravity.CENTER_VERTICAL);
         cd.addView(tv(pt("Remaining"), fs * 0.95f, MUTED, false));
         prayerCountTv = tv("--:--:--", fs * (narrow ? 1.4f : 1.6f), RED, true);
+        autoShrink(prayerCountTv, fs * 0.9f, fs * (narrow ? 1.4f : 1.6f));
         prayerCountTv.setPadding((int) ((narrow ? 0 : 7) * s), 0, 0, 0);
         cd.addView(prayerCountTv);
         p1.addView(cd, new LinearLayout.LayoutParams(-1, -2));
@@ -944,7 +945,7 @@ public class Main extends Activity {
             ylp.rightMargin = (int) (8 * s);
             iqTop.addView(yt, ylp);
         }
-        View rf = circleIcon("refresh", 30, 15, BTN);
+        View rf = circleIcon("autorenew", 30, 17, BTN);
         rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(true); }});
         iqTop.addView(rf, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
         p2.addView(iqTop, new LinearLayout.LayoutParams(-1, -2));
@@ -960,7 +961,8 @@ public class Main extends Activity {
         float ringD = Math.max(74f, Math.min(122f, Math.min(w * (narrow ? 0.52f : 0.48f), hh * 0.34f)));
         ringIqama = new RingView(this);
         ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
-        ringIqama.setTextSizePx(fs * 1.15f * s);
+        ringIqama.setTextColor(TEXT);
+        ringIqama.setTextSizePx(ringD * 0.165f * s);
         iqBody.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
         LinearLayout iqSide = new LinearLayout(this);
         iqSide.setOrientation(LinearLayout.VERTICAL);
@@ -970,6 +972,7 @@ public class Main extends Activity {
         prayerIqamaTv = tv("", fs * 1.05f, RED, true);
         prayerIqamaTv.setSingleLine(true);
         prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+        autoShrink(prayerIqamaTv, fs * 0.8f, fs * 1.05f);
         iqSide.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
         TextView iqHint = tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false);
         iqHint.setMaxLines(narrow ? 2 : 3);
@@ -11405,50 +11408,6 @@ public class Main extends Activity {
         return firstInstalled(new String[]{"com.google.android.apps.maps", "com.google.android.apps.mapslite"});
     }
 
-    private void googleAccountDialog() {
-        new TB(this, dlg()).raw()
-            .setTitle(I18n.t("Google account"))
-            .setMessage(I18n.t("Google Maps uses the Google account already on this screen; KuwaitStyle never sees your password. If Android says the account is already on the device, it is signed in: open Google Maps. «Accounts on this device» shows what is already added."))
-            .setPositiveButton(I18n.t("Accounts on this device"), new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) { openAccountsSettings(); } })
-            .setNeutralButton(I18n.t("Sign in to Google"), new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) { openGoogleAccountSettings(); } })
-            .setNegativeButton("Google Maps", new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) {
-                    String p = googleMapsApp();
-                    if (p == null || !launchPkg(p)) toast("Google Maps not installed");
-                } })
-            .show();
-    }
-
-    /** La lista de cuentas del sistema: si la cuenta ya está añadida, no hace falta «añadir» otra vez. */
-    private void openAccountsSettings() {
-        try {
-            startActivity(new Intent(Settings.ACTION_SYNC_SETTINGS));
-            return;
-        } catch (Throwable ignored) { }
-        try {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
-        } catch (Throwable e) { toast("Android settings not found"); }
-    }
-
-    private void openGoogleAccountSettings() {
-        try {
-            Intent i = new Intent(Settings.ACTION_ADD_ACCOUNT);
-            i.putExtra(Settings.EXTRA_ACCOUNT_TYPES, new String[]{"com.google"});
-            startActivity(i);
-            return;
-        } catch (Throwable ignored) { }
-        try {
-            Intent i = new Intent("android.settings.ADD_ACCOUNT_SETTINGS");
-            i.putExtra("account_types", new String[]{"com.google"});
-            startActivity(i);
-            return;
-        } catch (Throwable ignored) { }
-        try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-        catch (Throwable e) { toast("Android settings not found"); }
-    }
-
     /** Manda la ruta actual a Google Maps (navegación giro a giro de Google) desde la pantalla principal. */
     private boolean startGoogleMaps(double lat, double lon) {
         String uri = "google.navigation:q=" + String.format(java.util.Locale.US, "%.6f,%.6f", lat, lon) + "&mode=d";
@@ -12185,6 +12144,16 @@ public class Main extends Activity {
         v.setEllipsize(TextUtils.TruncateAt.END);
         v.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return v;
+    }
+
+    /** 1.0.10: la letra se encoge sola dentro de su hueco (API 26+) en vez de cortarse al cambiar de pantalla. */
+    private void autoShrink(TextView v, float min, float max) {
+        if (SDK >= 26) {
+            try {
+                v.setAutoSizeTextTypeUniformWithConfiguration((int) (min * s * FONT), (int) (max * s * FONT),
+                        1, TypedValue.COMPLEX_UNIT_PX);
+            } catch (Throwable ignored) { }
+        }
     }
 
     private GradientDrawable round(int color, float r) {
@@ -14894,6 +14863,7 @@ public class Main extends Activity {
 
     private LinearLayout section(LinearLayout body, String name) {
         TextView h2 = tv(I18n.t(name).toUpperCase(I18n.loc), 11, MUTED, true);
+        autoShrink(h2, 9.5f, 11);
         h2.setPadding((int) (6 * s), (int) (10 * s), 0, (int) (8 * s));
         body.addView(h2);
         LinearLayout card = new LinearLayout(this);
@@ -14939,6 +14909,7 @@ public class Main extends Activity {
             TextView v = tv(value, 14, MUTED, false);
             v.setGravity(Gravity.RIGHT);
             v.setPadding((int) (12 * s), 0, (int) (4 * s), 0);
+            autoShrink(v, 11, 14);
             r.addView(v, new LinearLayout.LayoutParams((int) (220 * s), -2));
         }
         if (onClick != null) {
@@ -15824,9 +15795,13 @@ public class Main extends Activity {
                 if (liveMap != null) liveMap.invalidate();
                 showSettings(settingsCat);
             }});
-        row(mo, "Google account", "Only for Google Maps navigation. It uses the account already on this screen: if Android says it is already added, it is signed in",
-            googleMapsApp() != null ? I18n.t("Sign in or manage") : I18n.t("Google Maps not installed"),
-            new Runnable() { public void run() { googleAccountDialog(); } });
+        final boolean besideMap = "prayer".equals(prefs.getString("map_split", "off"));
+        row(mo, "Prayer times beside the map", "The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed",
+            besideMap ? "On" : "Off", new Runnable() { public void run() {
+                prefs.edit().putString("map_split", besideMap ? "off" : "prayer").apply();
+                rebuild();
+                showSettings(C_MAP);
+            }});
         // 2.49: el zoom automático por velocidad alejaba demasiado en recuadros pequeños (Picanto)
         segmented(mo, "Zoom out with speed", "Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close",
             new String[]{"Automatic", "Always", "Never"}, prefs.getInt("map_speed_zoom", 0), new IntCb() { public void on(int i) {
