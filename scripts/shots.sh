@@ -115,10 +115,14 @@ settings_at mapa-nav
 shot nav-en.png
 
 write_prefs_dua en
+adb shell run-as "$PKG" cat shared_prefs/launcher.xml || true
 welcome
 shot dua-en.png
 settings_at inicio-dua
 shot start-en.png
+adb shell input swipe 512 520 512 120 300; sleep 2
+adb shell input swipe 512 520 512 120 300; sleep 2
+shot start2-en.png
 
 write_prefs ar
 home
@@ -139,6 +143,9 @@ welcome
 shot dua-ar.png
 settings_at inicio-dua
 shot start-ar.png
+adb shell input swipe 512 520 512 120 300; sleep 2
+adb shell input swipe 512 520 512 120 300; sleep 2
+shot start2-ar.png
 
 write_prefs en otis -15219806
 home
