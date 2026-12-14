@@ -35,10 +35,10 @@
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=111" alt="Home in English"> | <img src="docs/media/home-ar.png?v=111" alt="Home in Arabic"> |
-| <img src="docs/media/settings-en.png?v=111" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=111" alt="Settings in Arabic"> |
-| <img src="docs/media/split-en.png?v=111" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=111" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=111" alt="Iqama ring and cards"> | <img src="docs/media/split-iqama-ar.png?v=111" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=113" alt="Home in English"> | <img src="docs/media/home-ar.png?v=113" alt="Home in Arabic"> |
+| <img src="docs/media/settings-en.png?v=113" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=113" alt="Settings in Arabic"> |
+| <img src="docs/media/split-en.png?v=113" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=113" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=113" alt="Iqama ring and cards"> | <img src="docs/media/split-iqama-ar.png?v=113" alt="ring الإقامة والبطاقات"> |
 
 ### What KuwaitStyle adds
 
@@ -100,10 +100,10 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=111" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=111" alt="الواجهة بالعربية"> |
-| <img src="docs/media/settings-en.png?v=111" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=111" alt="الإعدادات بالعربية"> |
-| <img src="docs/media/split-en.png?v=111" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=111" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=111" alt="ring الإقامة والبطاقات"> | <img src="docs/media/split-iqama-ar.png?v=111" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=113" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=113" alt="الواجهة بالعربية"> |
+| <img src="docs/media/settings-en.png?v=113" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=113" alt="الإعدادات بالعربية"> |
+| <img src="docs/media/split-en.png?v=113" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=113" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=113" alt="ring الإقامة والبطاقات"> | <img src="docs/media/split-iqama-ar.png?v=113" alt="ring الإقامة والبطاقات"> |
 
 ### ما يضيفه كويت ستايل
 
