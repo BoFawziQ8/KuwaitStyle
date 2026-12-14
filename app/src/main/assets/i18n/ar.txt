@@ -2724,19 +2724,21 @@ Looking for the nearest mosque…	جارٍ البحث عن أقرب مسجد…
 Could not find a nearby mosque. Check the connection or the location	تعذّر إيجاد مسجد قريب. تحقق من الاتصال أو الموقع
 No connection	لا يوجد اتصال
 Extra window next to the map	نافذة إضافية بجانب الخريطة
-Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style	تصغّر الخريطة المباشرة وتضع مواقيت الصلاة اليوم في نافذة ثانية (خريطة + مواقيت الصلاة). متاحة أيضاً مع القالب الكلاسيكي
+Shrinks the live map and opens a second window next to it. Audio player (default): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window. Also available with the Classic style	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية. متاحة أيضاً مع القالب الكلاسيكي
 OTIS: deep dark cockpit colors with mint accents and a split home screen (map + prayer times). Classic keeps the current colors	OTIS: ألوان قمرة قيادة داكنة مع لمسات نعناعية وشاشة رئيسية مقسومة (خريطة + مواقيت الصلاة). الكلاسيكي يحتفظ بالألوان الحالية
-Prayer times card (player)	بطاقة مواقيت الصلاة (المشغّل)
-If you hide it, the map gets more space. It is also the card where the prayer times appear	إذا أخفيتها تتسع الخريطة. وهي أيضاً البطاقة التي تظهر فيها مواقيت الصلاة
-Prayer times on the player card	مواقيت الصلاة على بطاقة المشغّل
-The home player card (the one with the cover and the music again) shows today's prayer times	بطاقة المشغّل في الشاشة الرئيسية (التي فيها الغلاف) تعرض مواقيت الصلاة اليوم
+Prayer times card (right)	بطاقة مواقيت الصلاة (اليمين)
+The home card that shows the prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the player on the right card	بطاقة الشاشة الرئيسية التي تعرض مواقيت الصلاة والإقامة (وفي خلفيتها الغلاف والموسيقى). إذا أخفيتها تتسع الخريطة. أوقف بطاقة الصلاة من الإعدادات ← مواقيت الصلاة لإبقاء المشغّل على بطاقة اليمين
+Prayer times on the right card	مواقيت الصلاة على بطاقة اليمين
+The home card on the right shows today's prayer times and iqama. With the audio player in the extra window (default), turning it off puts the player back on the right card and hides the prayer card	بطاقة الشاشة الرئيسية على اليمين تعرض مواقيت الصلاة اليوم والإقامة. مع وجود مشغّل الصوتيات في النافذة الإضافية (الافتراضي)، إيقافها يعيد المشغّل إلى بطاقة اليمين ويخفي بطاقة الصلاة
 YouTube is not installed	يوتيوب غير مثبّت
 Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	فعّل «عرض الإقامة» في الإعدادات ← مواقيت الصلاة لرؤية أوقات المسجد هنا
 Choose a mosque in Settings → Prayer times to see its iqama here	اختر مسجداً في الإعدادات ← مواقيت الصلاة لرؤية إقامته هنا
 Recitation source	مصدر التلاوة
 Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	تُبثّ التلاوة من mp3quran.net (شبكة توصيل)؛ وإذا لم يستجب هذا الخادم فتُشغّل من quranicaudio.com. لا تُحفظ على الجهاز وتستمر ما دامت السورة الحالية متوقفة مؤقتاً
 Prayer times beside the map	مواقيت الصلاة بجانب الخريطة
-The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed	تصغر الخريطة المباشرة وتبقى مواقيت اليوم (ring العد التنازلي والإقامة) ظاهرة أثناء القيادة أو الملاحة؛ تعمل داخل كويت ستايل فلا حاجة لأي حساب
+The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed. For the audio player in that extra window instead (the default), use Settings → Personalization → Extra window next to the map	تصغر الخريطة المباشرة وتبقى مواقيت اليوم (ring العد التنازلي والإقامة) ظاهرة أثناء القيادة أو الملاحة؛ تعمل داخل كويت ستايل فلا حاجة لأي حساب. ولجعل مشغّل الصوتيات في تلك النافذة الإضافية بدلًا منها (الافتراضي)، استخدم الإعدادات ← التخصيص ← نافذة إضافية بجانب الخريطة
 Custom theme styles build their own home screen; the extra window needs the Classic layout	الأنماط المخصصة تبني شاشتها الرئيسية بنفسها؛ النافذة الإضافية تحتاج تخطيط «كلاسيك»
 The extra window needs the Classic layout. Switch the theme style to Classic first	النافذة الإضافية تحتاج تخطيط «كلاسيك». حوّل نمط المظهر إلى «كلاسيك» أولًا
 Classic only	كلاسيك فقط
+
+Audio player	مشغّل الصوتيات

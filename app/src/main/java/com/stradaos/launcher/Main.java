@@ -133,6 +133,8 @@ public class Main extends Activity {
     private ImageView wifiIc, btIc;
     /** Reproductor vertical (tarjeta alta, p. ej. con la barra lateral): carátula y botones más grandes. */
     private boolean tallPlayer;
+    /** 1.0.15: ancho de la ventana extra junto al mapa (reproductor u oraciones) en el último armado. */
+    private float splitWNow;
     /** Escala de 1024x600 para Ajustes, el cajón y sus ventanas: con la barra lateral el inicio se agranda, pero
      *  esas pantallas deben conservar su tamaño (en un S23 con barra lateral Ajustes quedaba cortado arriba). */
     private float uiS = 1f;
@@ -910,7 +912,7 @@ public class Main extends Activity {
 
     /** force: la ventana extra junto al mapa muestra las oraciones sin depender del ajuste de la tarjeta del reproductor. */
     private void maybePrayerCard(FrameLayout card, float w, float hh, boolean force) {
-        if (card == null || (!force && !prefs.getBoolean("music_prayer", false))) return;
+        if (card == null || (!force && !prefs.getBoolean("music_prayer", !premium))) return;
         prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = null;
         ringIqama = null;
         prayerPager = null;
@@ -1757,8 +1759,8 @@ public class Main extends Activity {
             null, null);
 
         LinearLayout sh = section(body, "On screen");
-        toggle(sh, "Prayer times on the player card", "The home player card (the one with the cover and the music again) shows today's prayer times",
-            prefs.getBoolean("music_prayer", false), new IntCb() { public void on(int i) {
+        toggle(sh, "Prayer times on the right card", "The home card on the right shows today's prayer times and iqama. With the audio player in the extra window (default), turning it off puts the player back on the right card and hides the prayer card",
+            prefs.getBoolean("music_prayer", !premiumActive()), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("music_prayer", i == 1).apply(); rebuild(); showSettings(C_PRAYER);
             }});
         toggle(sh, "On the screensaver", "Times next to the clock and speed",
@@ -2174,7 +2176,7 @@ public class Main extends Activity {
     private void showIdle0() {
         int col = idleColor();
         float f = new float[]{1f, 1.25f, 1.5f}[Math.max(0, Math.min(2, prefs.getInt("idle_size", 0)))];
-        int sp = prefs.getInt("idle_speed", prefs.getInt("speedo", 0));   // 0 digital, 1 analógico, 2 mixto, 3 sin velocidad
+        int sp = prefs.getInt("idle_speed", prefs.getInt("speedo", 2));   // 0 digital, 1 analógico, 2 mixto, 3 sin velocidad
         boolean speedOn = sp != 3 && prefs.getBoolean("car_speed", true);
         if (!vertical && speedOn) f = Math.min(f, 1.25f);   // en horizontal, hora + velocímetro lado a lado deben caber en 1024
         FrameLayout ov = new FrameLayout(this);
@@ -3732,7 +3734,7 @@ public class Main extends Activity {
         carCard = card;
         // barra de abajo compacta: la foto crece y la velocidad baja; sin velocidad (carros sin GPS) la foto llena el resto
         // 2.20: velocímetro analógico o mixto: el recuadro de la velocidad crece 70 y la foto se achica lo mismo
-        final int speedo = carSpeed ? prefs.getInt("speedo", 0) : 0;
+        final int speedo = carSpeed ? prefs.getInt("speedo", 2) : 0;
         // 2.20.1: el velocímetro analógico ocupa todo el ancho y el mantenimiento va debajo, dentro del arco
         // el recuadro y la foto quedan del tamaño de la 2.20; adentro, velocímetro centrado y barrita de mantenimiento abajo
         final float gx = speedo > 0 ? 70 : 0;
@@ -5021,8 +5023,9 @@ public class Main extends Activity {
         }
         FrameLayout card = new FrameLayout(this);
         mapClipView = null;
-        // 1.0.9: el mapa se angosta para dejar sitio a una ventana extra (mapa + oraciones, p. ej. con OTIS)
+        // 1.0.9: el mapa se angosta para dejar sitio a una ventana extra (oraciones, o el reproductor desde 1.0.15)
         float splitW = splitPaneW(mapW);
+        splitWNow = splitW;
         if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
         if (premium) {
             // Aurora: el mapa va dentro de un marco con su tamaño final; al entrar a «Solo mapa» la tarjeta sube
@@ -5105,9 +5108,16 @@ public class Main extends Activity {
         return !premium && "prayer".equals(prefs.getString("map_split", "off"));
     }
 
+    /** 1.0.15: por defecto la ventana extra es el reproductor de audio y la tarjeta de la derecha queda para los
+     *  tiempos de oración y la iqama. */
+    private boolean splitPlayer() {
+        return !premium && "player".equals(prefs.getString("map_split", "player"))
+            && prefs.getBoolean("music_prayer", true) && prefs.getBoolean("show_player", true);
+    }
+
     /** 1.0.12: además de ancho mínimo del mapa, la ventana cabe siempre en el espacio libre del tablero. */
     private float splitPaneW(float slotW) {
-        if (!splitPrayer()) return 0;
+        if (!splitPrayer() && !splitPlayer()) return 0;
         float slim = Math.min(300f, Math.max(170f, slotW * 0.40f));
         float room = slotW - 180f - 12f;
         return room >= 120f ? Math.min(slim, room) : 0;
@@ -6026,26 +6036,80 @@ public class Main extends Activity {
     }
 
     private void buildAudioCard() {
+        if (splitPlayer()) {
+            // 1.0.15: por defecto el reproductor ocupa la ventana extra junto al mapa y la tarjeta de la derecha
+            // muestra los tiempos de oración y la iqama
+            final FrameLayout pane = card(mapX + mapW + 12, mapY, splitWNow, mapH, CARD);
+            playerCard(pane, splitWNow, mapH);
+            final FrameLayout rc = card(audX, rowY, audW, cardH, CARD);
+            maybePrayerCard(rc, audW, cardH);
+            return;
+        }
         final FrameLayout card = card(audX, rowY, audW, cardH, CARD);
+        playerCard(card, audW, cardH);
+        // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
+        if (!showPlayer) board.removeView(card);
+        if (!splitPrayer() || !showMap) maybePrayerCard(card, audW, cardH);
+    }
+
+    /** Arma el reproductor de audio dentro de una tarjeta del tamaño pedido: la tarjeta derecha o la ventana extra. */
+    private void playerCard(final FrameLayout card, final float pw, final float ph) {
+        final boolean narrowPane = pw < 200f;
         // contenido centrado: la tarjeta es más ancha sin la del vehículo y más alta con la barra compacta
-        final float dx = (audW - 248) / 2, dy = (cardH - 380) / 2;
+        final float dx = narrowPane ? 0 : (pw - 248) / 2, dy = (ph - 380) / 2;
         final TextView audioLbl = tv("AUDIO", 11, MUTED, true);
-        placeWrap(card, audioLbl, 18, 14);
+        if (narrowPane) placeWrap(card, audioLbl, 14, 12); else placeWrap(card, audioLbl, 18, 14);
         sourceTv = tv("", 11, RED, true);
         sourceTv.setGravity(Gravity.RIGHT);
         sourceTv.setSingleLine(true);
         sourceTv.setPadding(0, 0, (int) (4 * s), 0);   // la última letra en negrita se recortaba en Android 11
-        place(card, sourceTv, 70, 14, audW - 88, 18);   // ancho de sobra: en Android 11 «BLUETOOTH» salía cortado
+        if (narrowPane) {
+            sourceTv.setGravity(Gravity.LEFT);
+            place(card, sourceTv, 14, 30, pw - 28, 18);
+        } else {
+            place(card, sourceTv, 70, 14, pw - 88, 18);   // ancho de sobra: en Android 11 «BLUETOOTH» salía cortado
+        }
         playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
         // Tarjeta alta (barra lateral): diseño vertical que llena el alto en vez de dejar espacio vacío (Andrés, Picanto)
-        tallPlayer = cardH - 380 >= 60 || shortVertical;   // vertical bajo: el mismo diseño, calculado con el alto real
+        tallPlayer = ph - 380 >= 60 || shortVertical;   // vertical bajo: el mismo diseño, calculado con el alto real
         final View prev, play, next;
-        if (vertical && cardH < 240) {
+        if (narrowPane) {
+            // ventana extra junto al mapa: columna compacta que cabe en el ancho de la ventana
+            tallPlayer = true;
+            float gap = 8, bs = Math.max(30, Math.min(48, (pw - 16 - 56 - 2 * gap) / 2)), ps = bs + 10;
+            float yb = ph - 16 - ps;
+            float yt = yb - 14 - 16;
+            float ya = yt - 4 - 18;
+            float yti = ya - 24;
+            float artTop = 46, area = Math.max(60, yti - 8 - artTop);
+            float A = Math.max(44, Math.min(pw - 44, area));
+            place(card, playerArt, (pw - A) / 2, artTop + Math.max(0, (area - A) / 2), A, A);
+            trackTv = tv("Nothing playing", 16, TEXT, true);
+            trackTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            trackTv.setSingleLine(true);
+            trackTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            place(card, trackTv, 10, yti, pw - 20, 24);
+            artistTv = tv("Radio, Bluetooth or USB", 12, MUTED, false);
+            artistTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            artistTv.setSingleLine(true);
+            artistTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            place(card, artistTv, 10, ya, pw - 20, 18);
+            timePosTv = tv("", 12, MUTED, false);
+            timePosTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            place(card, timePosTv, 10, yt, pw - 20, 16);
+            prev = circleIcon("skip_previous", bs, bs / 2, BTN);
+            play = circleIcon("play_arrow", ps, ps * 0.47f, RED);
+            next = circleIcon("skip_next", bs, bs / 2, BTN);
+            float x0 = (pw - (bs * 2 + ps + gap * 2)) / 2;
+            place(card, prev, x0, yb + (ps - bs) / 2, bs, bs);
+            place(card, play, x0 + bs + gap, yb, ps, ps);
+            place(card, next, x0 + bs + gap + ps + gap, yb + (ps - bs) / 2, bs, bs);
+        } else if (vertical && ph < 240) {
             // Franja ancha (vertical sin la tarjeta del vehículo): carátula a la izquierda, canción al centro y
             // botones grandes a la derecha
             tallPlayer = false;
-            float A = cardH - 28, tx = 14 + A + 18, bs = 60, ps = 78, gap = 10;
-            float bx = audW - 18 - (bs * 2 + ps + gap * 2), tw = bx - tx - 12;
+            float A = ph - 28, tx = 14 + A + 18, bs = 60, ps = 78, gap = 10;
+            float bx = pw - 18 - (bs * 2 + ps + gap * 2), tw = bx - tx - 12;
             place(card, playerArt, 14, 14, A, A);
             card.removeView(audioLbl);
             card.removeView(sourceTv);
@@ -6060,36 +6124,36 @@ public class Main extends Activity {
             prev = circleIcon("skip_previous", bs, bs / 2, BTN);
             play = circleIcon("play_arrow", ps, ps * 0.47f, RED);
             next = circleIcon("skip_next", bs, bs / 2, BTN);
-            place(card, prev, bx, (cardH - bs) / 2, bs, bs);
-            place(card, play, bx + bs + gap, (cardH - ps) / 2, ps, ps);
-            place(card, next, bx + bs + gap + ps + gap, (cardH - bs) / 2, bs, bs);
+            place(card, prev, bx, (ph - bs) / 2, bs, bs);
+            place(card, play, bx + bs + gap, (ph - ps) / 2, ps, ps);
+            place(card, next, bx + bs + gap + ps + gap, (ph - bs) / 2, bs, bs);
         } else if (tallPlayer) {
-            boolean big = audW >= 290, low = cardH < 380;
+            boolean big = pw >= 290, low = ph < 380;
             float bs = low ? 52 : big ? 66 : 60, ps = low ? 66 : big ? 86 : 76, gap = big ? 12 : 10;
-            float yb = cardH - (low ? 16 : 22) - ps;    // botones abajo
+            float yb = ph - (low ? 16 : 22) - ps;    // botones abajo
             float yt = yb - 18 - 18;                    // tiempo (el avance lo muestra el anillo de la carátula)
             float ya = yt - 6 - 20;                     // artista
             float yti = ya - 28;                        // canción
             float area = yti - 10 - 38;
-            float A = Math.min(audW - 56, area);
-            place(card, playerArt, (audW - A) / 2, 38 + (area - A) / 2, A, A);
+            float A = Math.min(pw - 56, area);
+            place(card, playerArt, (pw - A) / 2, 38 + (area - A) / 2, A, A);
             trackTv = tv("Nothing playing", 19, TEXT, true);
             trackTv.setGravity(Gravity.CENTER_HORIZONTAL);
             trackTv.setSingleLine(true);
             trackTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            place(card, trackTv, 18, yti, audW - 36, 26);
+            place(card, trackTv, 18, yti, pw - 36, 26);
             artistTv = tv("Radio, Bluetooth or USB", 14, MUTED, false);
             artistTv.setGravity(Gravity.CENTER_HORIZONTAL);
             artistTv.setSingleLine(true);
             artistTv.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            place(card, artistTv, 18, ya, audW - 36, 20);
+            place(card, artistTv, 18, ya, pw - 36, 20);
             timePosTv = tv("", 13, MUTED, false);
             timePosTv.setGravity(Gravity.CENTER_HORIZONTAL);
-            place(card, timePosTv, 18, yt, audW - 36, 18);
+            place(card, timePosTv, 18, yt, pw - 36, 18);
             prev = circleIcon("skip_previous", bs, bs / 2, BTN);
             play = circleIcon("play_arrow", ps, ps * 0.47f, RED);
             next = circleIcon("skip_next", bs, bs / 2, BTN);
-            float x0 = (audW - (bs * 2 + ps + gap * 2)) / 2;
+            float x0 = (pw - (bs * 2 + ps + gap * 2)) / 2;
             place(card, prev, x0, yb + (ps - bs) / 2, bs, bs);
             place(card, play, x0 + bs + gap, yb, ps, ps);
             place(card, next, x0 + bs + gap + ps + gap, yb + (ps - bs) / 2, bs, bs);
@@ -6099,13 +6163,13 @@ public class Main extends Activity {
         place(card, playerArt, 38 + dx, 32 + dy, 172, 172);
         trackTv = tv("Nothing playing", 17, TEXT, true);
         trackTv.setGravity(Gravity.CENTER);
-        place(card, trackTv, 14, 210 + dy, audW - 28, 28);
+        place(card, trackTv, 14, 210 + dy, pw - 28, 28);
         artistTv = tv("Radio, Bluetooth or USB", 13, MUTED, false);
         artistTv.setGravity(Gravity.CENTER);
-        place(card, artistTv, 14, 240 + dy, audW - 28, 22);
+        place(card, artistTv, 14, 240 + dy, pw - 28, 22);
         timePosTv = tv("", 12, MUTED, false);
         timePosTv.setGravity(Gravity.CENTER);
-        place(card, timePosTv, 14, 264 + dy, audW - 28, 20);
+        place(card, timePosTv, 14, 264 + dy, pw - 28, 20);
         // botones más grandes (antes 52/64): se tocan mejor con el carro en marcha
         prev = circleIcon("skip_previous", 60, 30, BTN);
         play = circleIcon("play_arrow", 74, 36, RED);
@@ -6146,9 +6210,6 @@ public class Main extends Activity {
             public void onClick(View v) { openMusicApp(); }
         });
         renderTrack();
-        // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
-        if (!showPlayer) board.removeView(card);
-        if (!splitPrayer() || !showMap) maybePrayerCard(card, audW, cardH);
     }
 
     private void buildWebCard() {
@@ -15082,17 +15143,18 @@ public class Main extends Activity {
                 e.apply();
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
             }});
-        final boolean splitOn = "prayer".equals(prefs.getString("map_split", "off"));
+        final String splitPref = prefs.getString("map_split", "player");
+        final int splitSel = "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : 2;
         choice(look, "Extra window next to the map", premiumActive()
                 ? "Custom theme styles build their own home screen; the extra window needs the Classic layout"
-                : "Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style",
-            new String[]{"Off", "Prayer times"}, splitOn && !premiumActive() ? 1 : 0, new IntCb() { public void on(int i) {
-                if (i == 1 && premiumActive()) {
+                : "Shrinks the live map and opens a second window next to it. Audio player (default): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window. Also available with the Classic style",
+            new String[]{"Off", "Prayer times", "Audio player"}, splitSel, new IntCb() { public void on(int i) {
+                if (i > 0 && premiumActive()) {
                     toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
                     showSettings(C_STYLE);
                     return;
                 }
-                prefs.edit().putString("map_split", i == 1 ? "prayer" : "off").apply();
+                prefs.edit().putString("map_split", i == 0 ? "off" : i == 1 ? "prayer" : "player").apply();
                 rebuild();
                 showSettings(C_STYLE);
             }});
@@ -15741,9 +15803,9 @@ public class Main extends Activity {
                 prefs.edit().putString(psKey, i == 0 ? "left" : "right").apply(); rebuild();
             }});
         dimLast(lay, themeOff("player_side"));
-        final boolean prayerOnCard = prefs.getBoolean("music_prayer", false);
-        toggle(lay, prayerOnCard ? "Prayer times card (player)" : "Player card",
-            "If you hide it, the map gets more space. It is also the card where the prayer times appear", showPlayer, new IntCb() { public void on(int i) {
+        final boolean prayerOnCard = prefs.getBoolean("music_prayer", !premiumActive());
+        toggle(lay, prayerOnCard ? "Prayer times card (right)" : "Player card",
+            "The home card that shows the prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the player on the right card", showPlayer, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("show_player", i == 1).apply(); rebuild();
         }});
         dimLast(lay, themeOff("show_player"));
@@ -15758,7 +15820,7 @@ public class Main extends Activity {
         // con un tema premium el velocímetro no depende de la tarjeta del vehículo del diseño clásico
         if (carSpeed && (showCar || tid != null)) {
             segmented(lay, "Speedometer", "On the vehicle card. Uses the accent color", new String[]{"Digital", "Analog", "Mixed"},
-                prefs.getInt("speedo", 0), new IntCb() { public void on(int i) {
+                prefs.getInt("speedo", premiumActive() ? 0 : 2), new IntCb() { public void on(int i) {
                     prefs.edit().putInt("speedo", i).apply(); rebuild();
                 }});
             dimLast(lay, themeOff("speedo"));
@@ -16131,7 +16193,7 @@ public class Main extends Activity {
                 showSettings(settingsCat);
             }});
         final boolean besideMap = "prayer".equals(prefs.getString("map_split", "off"));
-        row(mo, "Prayer times beside the map", "The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed",
+        row(mo, "Prayer times beside the map", "The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed. For the audio player in that extra window instead (the default), use Settings → Personalization → Extra window next to the map",
             besideMap ? (premiumActive() ? "Classic only" : "On") : "Off", new Runnable() { public void run() {
                 if (!besideMap && premiumActive()) {
                     toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
