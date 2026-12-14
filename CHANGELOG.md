@@ -2,6 +2,9 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.13
+- **Long place names fit again**: on the prayer card and in the extra prayer-times window, a long place name (for example an area or province outside Kuwait) now gets its own line in the narrow window or is shortened at its end, instead of overlapping «Prayer times». Everything in 1.0.12 is included.
+
 ## KuwaitStyle 1.0.12
 - **Riding du'a corrected and clearer**: the verse now reads «وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ» (it was printed «لمنقلبين»); the whole du'a is bold, clearer and centered, with the hadith narration in gold and the source in green.
 - **The extra prayer-times window now works**: the live map really shrinks and the prayer window opens beside it, including with the map card; with custom theme styles a clear message asks to switch to Classic instead of doing nothing.

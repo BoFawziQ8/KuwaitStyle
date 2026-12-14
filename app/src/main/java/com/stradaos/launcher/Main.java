@@ -905,12 +905,16 @@ public class Main extends Activity {
         p1.setOrientation(LinearLayout.VERTICAL);
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
+        // 1.0.13: el nombre del lugar va con su propio espacio y se recorta; antes un nombre largo
+        // (una provincia fuera de Kuwait) se montaba encima de «Prayer times» en la ventana estrecha.
+        head.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         head.addView(tv(pt("Prayer times"), fs * 0.95f, MUTED, true));
-        head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        prayerPlaceTv = tv(prayerPlace(), fs * 0.95f, RED, true);
+        prayerPlaceTv = tv(prayerPlace(), fs * (narrow ? 0.82f : 0.95f), RED, true);
         prayerPlaceTv.setSingleLine(true);
         prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
-        head.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-2, -2));
+        prayerPlaceTv.setGravity(narrow ? Gravity.START : Gravity.END);
+        head.addView(prayerPlaceTv, narrow ? new LinearLayout.LayoutParams(-1, -2)
+                : new LinearLayout.LayoutParams(0, -2, 1f));
         p1.addView(head, new LinearLayout.LayoutParams(-1, -2));
         if (prefs.getBoolean("hijri_prayer", true)) {
             prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.85f, MUTED, false);

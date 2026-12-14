@@ -36,6 +36,9 @@ write_prefs() {
     <boolean name="welcome_on" value="false" />
     <int name="welcome_dua_mode" value="0" />
     <boolean name="mosque_auto" value="false" />
+    <boolean name="prayer_loc_auto" value="false" />
+    <string name="prayer_lat">29.3759</string>
+    <string name="prayer_lon">47.9774</string>
     <string name="lang">$1</string>
 $([ "$2" = "otis" ] && echo "    <string name=\"skin\">otis</string>" && echo "    <int name=\"accent\" value=\"$3\" />")
 </map>
@@ -55,6 +58,9 @@ write_prefs_dua() {
     <boolean name="welcome_voice" value="false" />
     <int name="welcome_dua_mode" value="3" />
     <boolean name="mosque_auto" value="false" />
+    <boolean name="prayer_loc_auto" value="false" />
+    <string name="prayer_lat">29.3759</string>
+    <string name="prayer_lon">47.9774</string>
     <string name="lang">$1</string>
 </map>
 XML
@@ -81,6 +87,9 @@ write_prefs_split() {   # $1 idioma, $2 página de oraciones (0 tiempos / 1 iqam
     <string name="mosque_lat">29.33311389</string>
     <string name="mosque_lon">48.02704167</string>
     <string name="mosque_timing">{"fajr":"20","fajr_is_fixed":"0","fajr_fixed_time":"","dhuhr":"15","dhuhr_is_fixed":"0","dhuhr_fixed_time":"","asr":"15","asr_is_fixed":"0","asr_fixed_time":"","maghrib":"7","maghrib_is_fixed":"0","maghrib_fixed_time":"","isha":"15","isha_is_fixed":"0","isha_fixed_time":""}</string>
+    <boolean name="prayer_loc_auto" value="false" />
+    <string name="prayer_lat">29.3759</string>
+    <string name="prayer_lon">47.9774</string>
     <string name="lang">$1</string>
 </map>
 XML
@@ -125,7 +134,16 @@ settings_at() {
 welcome() {
   adb shell am force-stop "$PKG" || true
   adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" --es prueba bienvenida >/dev/null
-  sleep 6
+  # La bienvenida se añade encima del inicio, que tarda en montarse: un tiempo fijo dejaba la captura
+  # en gris (1.0.11). Se espera a que la vista Welcome exista y haya pasado el fundido de entrada.
+  for i in $(seq 1 60); do
+    if adb shell dumpsys activity top 2>/dev/null | grep -q "stradaos.launcher.Welcome"; then
+      sleep 2
+      return
+    fi
+    [ $((i % 10)) -eq 0 ] && dismiss_anr
+    sleep 1
+  done
   dismiss_anr
 }
 
