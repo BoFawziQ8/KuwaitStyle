@@ -2641,6 +2641,11 @@ Google-like (Esri)	قريب من Google (Esri)
 Night (dark)	ليلي (خريطة داكنة)
 Standard (OpenStreetMap)	قياسي (OpenStreetMap)
 Terrain (OpenTopoMap)	تضاريس (OpenTopoMap)
+Kuwait Finder (PACI)	كويت فايندر (PACI)
+Kuwait Finder map	خريطة كويت فايندر
+Official PACI map (Kuwait only) · © Public Authority for Civil Information	خريطة PACI الرسمية (داخل الكويت فقط) · © الهيئة العامة للمعلومات المدنية
+Official Kuwait Finder map tiles, from the Public Authority for Civil Information (PACI). Used only when Map style is «Kuwait Finder».	بلاطات خرائط كويت فايندر الرسمية من الهيئة العامة للمعلومات المدنية (PACI)، وتُستخدم فقط عند اختيار شكل الخريطة «كويت فايندر».
+Kuwait Finder	كويت فايندر
 Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.	الخرائط الأساسية: © مساهمو OpenStreetMap · OpenTopoMap · Esri. لكل مصدر إسناده الظاهر على الخريطة.
 Google account	حساب Google
 Only for Google Maps navigation: the sign-in screen is Android's own, never inside KuwaitStyle	لملاحة Google Maps فقط: شاشة تسجيل الدخول من أندرويد نفسه وليست داخل KuwaitStyle

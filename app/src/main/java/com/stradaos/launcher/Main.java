@@ -258,7 +258,7 @@ public class Main extends Activity {
         if (!Double.isNaN(wLat)) sunSpot(wLat, wLon);
         loadApps();
         startOdo();
-        if ("internal".equals(prefs.getString("nav_app", null)) && Nav.restore(this)) LiveMapView.headingUp = true;
+        if (navInternal() && Nav.restore(this)) LiveMapView.headingUp = true;
         // mapa sin conexión: aviso al terminar la descarga y, si quedó a medias (se apagó el carro), continuarla
         MapDownload.onFinish = new Runnable() { public void run() { onMapDownloadFinished(); } };
         if (MapDownload.paused(this) && !prefs.getBoolean("map_dl_user_paused", false)) {
@@ -3195,7 +3195,7 @@ public class Main extends Activity {
         playerLeft = "left".equals(prefs.getString("player_side", "right"));
         showCar = prefs.getBoolean("show_car", true);
         showMap = true;   // «ocultar el mapa» del PR #35 queda para más adelante
-        if (Nav.active != null && !"internal".equals(prefs.getString("nav_app", null))) {
+        if (Nav.active != null && !navInternal()) {
             Nav.stop(this);
             LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         }
@@ -5083,7 +5083,7 @@ public class Main extends Activity {
         // integrada, «Navegar hasta aquí» al punto tocado (también explorando); si no, el diagnóstico de siempre
         liveMap.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) {
-                double[] p = "internal".equals(prefs.getString("nav_app", null)) && liveMap != null ? liveMap.pressedLatLon() : null;
+                double[] p = navInternal() && liveMap != null ? liveMap.pressedLatLon() : null;
                 if (p != null) askNavHere(p[0], p[1]);
                 else showMapDiag();
                 return true;
@@ -5194,7 +5194,7 @@ public class Main extends Activity {
         goBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openNavSearch(); }
         });
-        if (!prefs.getBoolean("map_live", true) || !"internal".equals(prefs.getString("nav_app", null))) goBtn.setVisibility(View.GONE);
+        if (!prefs.getBoolean("map_live", true) || !navInternal()) goBtn.setVisibility(View.GONE);
         navSearchBtn = goBtn;
         mapTagBox = topRow;
         // Mirage Glass: la ventana es angosta; arriba solo «Ir a…» (con la navegación integrada) y sin la etiqueta del GPS
@@ -7512,7 +7512,7 @@ public class Main extends Activity {
         place(box, pill, 12, 12, pw, 40);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
-            if ("internal".equals(prefs.getString("nav_app", null))) openNavSearch(); else openNavApp();
+            if (navInternal()) openNavSearch(); else openNavApp();
         }});
         pill.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("nav_app", "Navigation"); return true; } });
         // centrar + acercar / alejar
@@ -7554,7 +7554,7 @@ public class Main extends Activity {
             faroPillTv.setTextColor(MUTED);
             faroPillIc.set(Faro.I_LOCATE);
         } else {
-            faroPillTv.setText(I18n.t("internal".equals(prefs.getString("nav_app", null)) ? "Go to…" : "Navigate"));
+            faroPillTv.setText(I18n.t(navInternal() ? "Go to…" : "Navigate"));
             faroPillTv.setTextColor(Prem.cards() || Prem.cockpit() ? MUTED : TEXT);   // Premium Cards: la ciudad arriba, esto debajo
             faroPillIc.set(Faro.I_SEARCH);
         }
@@ -7887,7 +7887,7 @@ public class Main extends Activity {
         if (!cdRight) cdMapShift.add(blk);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
-            if ("internal".equals(prefs.getString("nav_app", null))) openNavSearch(); else openNavApp();
+            if (navInternal()) openNavSearch(); else openNavApp();
         }});
         blk.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("nav_app", "Navigation"); return true; } });
         int btnBg = LIGHT ? 0xF2FFFFFF : 0xEB1C1D21;
@@ -9769,7 +9769,7 @@ public class Main extends Activity {
         place(box, blk, (mapW - bw) / 2, 12, bw, 48);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
-            if ("internal".equals(prefs.getString("nav_app", null))) openNavSearch(); else openNavApp();
+            if (navInternal()) openNavSearch(); else openNavApp();
         }});
         blk.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("nav_app", "Navigation"); return true; } });
         int btnBg = LIGHT ? 0xF2FFFFFF : 0xEB1B1C22;
@@ -11710,9 +11710,14 @@ public class Main extends Activity {
     }
 
     /** App de navegación elegida; si se elige integrada en el mapa, abre búsqueda/menú interno. */
+    /** 1.0.15: la navegación integrada (con la «Live map» de la pantalla) es la principal salvo que se elija otra app. */
+    private boolean navInternal() {
+        String v = prefs.getString("nav_app", null);
+        return v == null || "internal".equals(v);
+    }
+
     private void openNavApp() {
-        String navPref = prefs.getString("nav_app", null);
-        if (prefs.getBoolean("map_live", true) && "internal".equals(navPref)) {
+        if (prefs.getBoolean("map_live", true) && navInternal()) {
             if (Nav.active != null) openNavMenu();
             else openNavSearch();
             return;
@@ -16114,14 +16119,14 @@ public class Main extends Activity {
                 prefs.edit().putBoolean("map_tilt", i == 1).apply(); LiveMapView.tilt3d = i == 1;
                 if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); } showSettings(settingsCat);
             }});
-        String msStyle = prefs.getString("map_style", "carto");
-        int msIdx = "dark".equals(msStyle) ? 1 : "osm".equals(msStyle) ? 2 : "topo".equals(msStyle) ? 3 : 0;
+        String msStyle = prefs.getString("map_style", "kf");
+        int msIdx = "carto".equals(msStyle) ? 1 : "dark".equals(msStyle) ? 2 : "osm".equals(msStyle) ? 3 : "topo".equals(msStyle) ? 4 : 0;
         choice(mo, "Map style", "The online map look. Without connection it uses the stored map or the last source that worked",
-            new String[]{"Google-like (Esri)", "Night (dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
+            new String[]{"Kuwait Finder (PACI)", "Google-like (Esri)", "Night (dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
             msIdx, new IntCb() { public void on(int i) {
-                prefs.edit().putString("map_style", i == 0 ? "carto" : i == 1 ? "dark" : i == 2 ? "osm" : "topo")
+                prefs.edit().putString("map_style", i == 0 ? "kf" : i == 1 ? "carto" : i == 2 ? "dark" : i == 3 ? "osm" : "topo")
                     .remove("map_provider").apply();
-                LiveMapView.setStyle(i == 0 ? 7 : i == 1 ? 8 : i == 2 ? 1 : 4);
+                LiveMapView.setStyle(i == 0 ? LiveMapView.PACI_IDX : i == 1 ? 7 : i == 2 ? 8 : i == 3 ? 1 : 4);
                 if (liveMap != null) liveMap.invalidate();
                 showSettings(settingsCat);
             }});
@@ -16167,7 +16172,7 @@ public class Main extends Activity {
         // 1.0.6: el método de navegación se elige aquí, sin menús intermedios
         final String gmapsNow = googleMapsApp();
         String navPrefNow = prefs.getString("nav_app", null);
-        int navIdx = "internal".equals(navPrefNow) ? 0 : (gmapsNow != null && gmapsNow.equals(navPrefNow)) ? 1 : 2;
+        int navIdx = (navPrefNow == null || "internal".equals(navPrefNow)) ? 0 : (gmapsNow != null && gmapsNow.equals(navPrefNow)) ? 1 : 2;
         choice(nv, "Navigation method", "Built-in map: KuwaitStyle's own routes, voice and alerts, also without internet. Google Maps: the Google app with its live traffic and alerts. Another app: Waze, OsmAnd…",
             new String[]{"Built-in map", "Google Maps", "Another app or automatic"}, navIdx, new IntCb() { public void on(int i) {
                 if (i == 1 && gmapsNow == null) { toast("Google Maps not installed"); showSettings(settingsCat); return; }
@@ -16182,7 +16187,7 @@ public class Main extends Activity {
                 }
                 rebuild(); showSettings(settingsCat);
             }});
-        final boolean navIn = "internal".equals(prefs.getString("nav_app", null));
+        final boolean navIn = navInternal();
         if (navIn) {
             toggle(nv, "Navigation voice", "Spoken turn-by-turn directions during the trip", prefs.getBoolean("nav_voice", true), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("nav_voice", i == 1).apply(); showSettings(settingsCat);
@@ -17693,6 +17698,8 @@ public class Main extends Activity {
         row(l, "License", "GNU General Public License v3.0", null, null);
         row(l, "Maps", "© OpenStreetMap contributors, OpenTopoMap, Esri · Nominatim area names", null,
             new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.", "https://www.openstreetmap.org/copyright"); } });
+        row(l, "Kuwait Finder map", "Official PACI map (Kuwait only) · © Public Authority for Civil Information", null,
+            new Runnable() { public void run() { linkDialog("Kuwait Finder", "Official Kuwait Finder map tiles, from the Public Authority for Civil Information (PACI). Used only when Map style is «Kuwait Finder».", "https://gis.paci.gov.kw/"); } });
         row(l, "Weather", "Open-Meteo.com (CC BY 4.0)", null, null);
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);
@@ -17987,7 +17994,7 @@ public class Main extends Activity {
 
     private void refreshStates() {
         if (navSearchBtn != null) {
-            boolean showGo = prefs.getBoolean("map_live", true) && "internal".equals(prefs.getString("nav_app", null));
+            boolean showGo = prefs.getBoolean("map_live", true) && navInternal();
             navSearchBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
         }
         if (aaBtnTv == null && cpSubTv == null) return;

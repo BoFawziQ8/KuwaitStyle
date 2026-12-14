@@ -2,6 +2,9 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.15
+- **Kuwait Finder is now the default map**: **Settings → Map & weather → Map style** lists **Kuwait Finder (PACI)** first and uses it by default as the live map and the main navigation map on the home screen. It is the official Kuwait Finder basemap from the Public Authority for Civil Information: bilingual Arabic and English road, block and building names, down to the closest zoom level, with built-in live navigation (route, voice, guidance) running on it inside KuwaitStyle without opening any other app. Kuwait Finder covers Kuwait only; outside the country the map switches to the standard street map by itself, and its tiles are cached like the other styles. **Navigation method** is also the **Built-in map** by default (another app can still be picked). Also fixed the **Night (dark)** style, which could fall back to the daytime streets because the tile cache mixed up the map source with the look.
+
 ## KuwaitStyle 1.0.14
 - **The nearest mosque now updates by itself with the prayer times and the area**: as the car moves, the nearest mosque is re-checked with the same position update (every kilometre checked, and replaced when the car is more than 5 km from it), instead of waiting for the hourly check or a tap on refresh. Mosques saved by versions before 1.0.12 are treated as automatic again (a mosque picked by hand from the list in 1.0.12 or later stays fixed). The prayer-times table on the screen is also rebuilt when the area changes, so times, area and mosque refresh together. Everything in 1.0.13 is included.
 

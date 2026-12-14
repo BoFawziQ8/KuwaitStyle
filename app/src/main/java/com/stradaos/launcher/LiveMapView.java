@@ -43,6 +43,12 @@ public class LiveMapView extends View {
     // Las fuentes por http redirigen a https (HTTP 301), y los CDN grandes (Esri, OSM) exigen cifrados
     // que Android 4.x no tiene. Los servidores comunitarios (Alemania, Francia, OpenTopoMap) suelen
     // aceptar cifrados más antiguos. El usuario también puede poner su propia fuente.
+    // 1.0.15: خرائط كويت فايندر الرسمية (PACI): teselas raster bilingües del portal gis.paci.gov.kw, solo Kuwait
+    // Hosted/PACIBasemap: teselas 256 px en Web Mercator, niveles 0–19, con los nombres en árabe e inglés.
+    // Solo cubre Kuwait: fuera de su extensión (EPSG:3857) se usa el mapa estándar de Esri.
+    static final String PACI_TILES = "https://kuwaitportal.paci.gov.kw/arcgisportal/rest/services/Hosted/PACIBasemap/MapServer/tile/{z}/{y}/{x}";
+    static final int PACI_IDX = 10, PACI_FALLBACK = 7;
+    private static final double PACI_MINX = 5022606.0, PACI_MAXX = 5594967.0, PACI_MINY = 3274905.0, PACI_MAXY = 3547633.0;
     static final String[] URLS = {
         "",                                                          // 0: fuente personalizada (ajustes)
         "https://tile.openstreetmap.de/{z}/{x}/{y}.png",
@@ -55,13 +61,14 @@ public class LiveMapView extends View {
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 7: al estilo de Google
         ESRI + "World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",    // 8: nocturno
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", // 9
+        PACI_TILES, // 10: Kuwait Finder
     };
-    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null};
-    static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true};
+    static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null};
+    static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true, true};
     static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap",
-        "Esri streets", "Esri dark gray", "Esri streets"};
-    static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18, 18, 18, 18};
-    static final String[] ERR = new String[10];
+        "Esri streets", "Esri dark gray", "Esri streets", "Kuwait Finder (PACI)"};
+    static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18, 18, 18, 18, 19};
+    static final String[] ERR = new String[11];
     static int rounds;      // vueltas completas sin éxito
     static int provider = 1;             // índice del que funciona
     static String lastError = "—";
@@ -74,10 +81,17 @@ public class LiveMapView extends View {
     static volatile int trafficGen;
     public static void clearTrafficCache() { trafficGen++; mem.evictAll(); }
 
-    /** Fuente del ajuste «Map style»: carto = estilo Google, dark = nocturno, osm = clásico, topo = relieve. */
+    /** Fuente del ajuste «Map style»: kf = Kuwait Finder (por defecto), carto = estilo Google, dark = nocturno, osm = clásico, topo = relieve. */
     static int preferred(android.content.SharedPreferences sp) {
-        String s = sp.getString("map_style", "carto");
-        return "dark".equals(s) ? 8 : "osm".equals(s) ? 1 : "topo".equals(s) ? 4 : 7;
+        String s = sp.getString("map_style", "kf");
+        return "carto".equals(s) ? 7 : "dark".equals(s) ? 8 : "osm".equals(s) ? 1 : "topo".equals(s) ? 4 : PACI_IDX;
+    }
+
+    /** ¿La tesela z/x/y cae dentro de la extensión que cubre Kuwait Finder? */
+    static boolean paciCovers(int z, int x, int y) {
+        double size = 40075016.68557849 / (double) (1L << z);
+        double x0 = x * size - 20037508.342789244, y1 = 20037508.342789244 - y * size;
+        return x0 + size > PACI_MINX && x0 < PACI_MAXX && y1 - size < PACI_MAXY && y1 > PACI_MINY;
     }
 
     /** Cambia la fuente al momento y olvida los fallos de la vuelta anterior. */
@@ -604,7 +618,8 @@ public class LiveMapView extends View {
     /** Clave de una tesela: capa, estilo (claro/oscuro y brillo), fuente, zoom, x, y. */
     private long key(int layer, int pv, int z, int x, int y) {
         int style = (Main.MAP_LIGHT ? 4 : 0) | (bright & 3);
-        return ((long) layer << 61) | ((long) style << 58) | ((long) pv << 55) | ((long) z << 48) | ((long) x << 24) | (long) y;
+        // 1.0.15: 5 bits para la fuente (antes 3: las fuentes 8, 9 y 10 se confundían con el estilo)
+        return ((long) layer << 61) | ((long) style << 58) | ((long) pv << 53) | ((long) z << 48) | ((long) x << 24) | (long) y;
     }
 
     /** Tesela guardada de cualquier fuente (sin internet vale cualquiera). Devuelve {bitmap, fuente} o null. */
@@ -1436,6 +1451,7 @@ public class LiveMapView extends View {
             if (ex && pinch != 1f) c.restore();
             if (bd) drawFade(c, w, h);
             String attr = anyFile ? I18n.t("© OpenStreetMap contributors") + " · mapsforge"
+                    : provider == PACI_IDX ? (paciCovers(lv, (int) Math.floor(fx), (int) Math.floor(fy)) ? "© PACI · Kuwait Finder" : "© Esri, HERE, Garmin, © OpenStreetMap")
                     : provider == 7 || provider == 8 || provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
                     : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
@@ -1904,7 +1920,7 @@ public class LiveMapView extends View {
                     k = queue.removeFirst();
                 }
                 Bitmap b = null;
-                int layer = (int) (k >>> 61) & 3, pv = (int) (k >>> 55) & 7, z = (int) (k >>> 48) & 31;
+                int layer = (int) (k >>> 61) & 3, pv = (int) (k >>> 53) & 31, z = (int) (k >>> 48) & 31;
                 int x = (int) (k >>> 24) & 0xFFFFFF, y = (int) k & 0xFFFFFF;
                 try {
                     if (layer == L_FILE) {
@@ -1913,23 +1929,25 @@ public class LiveMapView extends View {
                     } else if (layer == L_TRAFFIC) {
                         b = fetchTrafficTile(z, x, y);
                     } else {
-                        File f = tileFile(pv, layer, z, x, y);
+                        // 1.0.15: Kuwait Finder solo cubre Kuwait; fuera de su área sigue el mapa estándar de Esri
+                        int fpv = pv == PACI_IDX && !paciCovers(z, x, y) ? PACI_FALLBACK : pv;
+                        File f = tileFile(fpv, layer, z, x, y);
                         if (f.exists()) b = BitmapFactory.decodeFile(f.getAbsolutePath());
                         // sin internet: no esperar a que falle la descarga si ya hay una tesela guardada de otra fuente
                         if (b == null && layer == 0 && offline()) {
                             Object[] any = cachedAny(z, x, y);
-                            if (any != null) { b = (Bitmap) any[0]; pv = (Integer) any[1]; }
+                            if (any != null) { b = (Bitmap) any[0]; fpv = (Integer) any[1]; }
                         }
                         if (b == null) {
-                            String tpl = layer == 1 ? LABELS[pv] : URLS[pv];
+                            String tpl = layer == 1 ? LABELS[fpv] : URLS[fpv];
                             if (Main.MAP_LIGHT) tpl = tpl.replace("Dark_Gray", "Light_Gray");
                             String url = tpl.replace("{z}", String.valueOf(z)).replace("{x}", String.valueOf(x)).replace("{y}", String.valueOf(y));
                             byte[] data;
                             try {
                                 data = Net.get(url, 8000);
                             } catch (Throwable ex) {
-                                lastError = "[" + NAMES[pv] + "] " + ex;
-                                if (layer == 0) ERR[pv] = shortErr(ex);
+                                lastError = "[" + NAMES[fpv] + "] " + ex;
+                                if (layer == 0) ERR[fpv] = shortErr(ex);
                                 // Sin internet (no resuelve el nombre) no es culpa de la fuente: no se cambia de fuente,
                                 // y si hay una tesela guardada de otra fuente se muestra esa.
                                 boolean noNet = ex instanceof java.net.UnknownHostException || ex instanceof java.net.ConnectException;
@@ -1955,7 +1973,7 @@ public class LiveMapView extends View {
                                 throw ex;
                             }
                             okCount++;
-                            if (layer == 0) ERR[pv] = "OK";
+                            if (layer == 0) ERR[fpv] = "OK";
                             if (layer == 0 && pv > 0 && sp.getInt("map_provider", 0) != pv) sp.edit().putInt("map_provider", pv).apply();
                             b = BitmapFactory.decodeByteArray(data, 0, data.length);
                             if (b != null) {
@@ -1966,7 +1984,7 @@ public class LiveMapView extends View {
                                 netOffline = false;
                             }
                         }
-                        if (b != null && DARKEN[pv] && layer == 0 && !Main.MAP_LIGHT) b = darken(b, bright);
+                        if (b != null && DARKEN[fpv] && layer == 0 && !Main.MAP_LIGHT) b = darken(b, bright);
                     }
                 } catch (Throwable e) {
                     if (layer != L_FILE && layer != L_TRAFFIC) { netErrors++; netOffline = netErrors >= 3; }
