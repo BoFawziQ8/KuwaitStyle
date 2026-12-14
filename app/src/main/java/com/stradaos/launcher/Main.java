@@ -804,7 +804,7 @@ public class Main extends Activity {
 
     /** KuwaitStyle: la tarjeta de música se convierte en la tabla de oración (Ajustes → Oraciones). */
     private CenterPager prayerPager;
-    private TextView prayerCountTv, prayerPlaceTv, prayerMosqueTv, prayerIqamaTv, prayerIqamaCountTv, prayerHijriTv;
+    private TextView prayerCountTv, prayerPlaceTv, prayerMosqueTv, prayerIqamaTv, prayerIqamaCountTv, prayerHijriTv, prayerNextTv;
     /** 1.0.9: anillo con la cuenta atrás de la próxima iqama. */
     private RingView ringIqama;
     private int prayerNextSeen = -1;
@@ -912,14 +912,25 @@ public class Main extends Activity {
 
     /** force: la ventana extra junto al mapa muestra las oraciones sin depender del ajuste de la tarjeta del reproductor. */
     private void maybePrayerCard(FrameLayout card, float w, float hh, boolean force) {
-        if (card == null || (!force && !prefs.getBoolean("music_prayer", !premium))) return;
-        prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = null;
+        if (card == null || (!force && !prefs.getBoolean("music_prayer", true))) return;
+        prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = prayerNextTv = null;
         ringIqama = null;
         prayerPager = null;
         final FrameLayout cover = new FrameLayout(this);
         cover.setBackground(round(Prem.base(LIGHT), 18));
         float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
         cover.setPadding((int) (pad * s), (int) (pad * 0.55f * s), (int) (pad * s), (int) (pad * 0.55f * s));
+        // 1.0.16: tarjetas bajas o muy anchas de los temas (barra de Faro, reproductor de Carbono, cabecera de
+        // Aurora…): una franja compacta con lugar, próxima oración con su cuenta atrás y la iqama, sin tabla.
+        if (hh < 178f || w > 3f * hh) {
+            cover.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (4 * s));
+            buildPrayerStrip(cover, w, hh);
+            cover.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
+            if (SDK >= 17 && prayerArabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+            updatePrayerLive();
+            return;
+        }
         float fs = Math.max(9.5f, Math.min(17f, Math.min(w * 0.078f, hh * 0.058f)));
         boolean narrow = w < 220f;   // ventana extra junto al mapa: textos en columna para no cortarse
         CenterPager pager = new CenterPager(this, s);
@@ -1049,6 +1060,120 @@ public class Main extends Activity {
         prayerPager = pager;
         pager.setPage(prefs.getInt("prayer_page", 0) % 2);
         updatePrayerLive();
+    }
+
+    /** 1.0.16: franja de oraciones para las tarjetas bajas o anchas de los temas (ver maybePrayerCard). */
+    private void buildPrayerStrip(FrameLayout cover, float w, float hh) {
+        final boolean wide = w >= 360f;
+        float fs = Math.max(9.5f, Math.min(15f, Math.min(hh * 0.17f, w * 0.065f)));
+        if (wide) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.CENTER_VERTICAL);
+            left.addView(tv(pt("Prayer times"), fs * 0.8f, MUTED, true), new LinearLayout.LayoutParams(-1, -2));
+            prayerPlaceTv = tv(prayerPlace(), fs * 0.98f, RED, true);
+            prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+            left.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-1, -2));
+            if (prefs.getBoolean("hijri_prayer", true)) {
+                prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.78f, MUTED, false);
+                prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
+                left.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
+            }
+            row.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout mid = new LinearLayout(this);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            mid.setGravity(Gravity.CENTER);
+            mid.setPadding((int) (10 * s), 0, (int) (10 * s), 0);
+            prayerNextTv = tv("", fs * 0.9f, TEXT, true);
+            prayerNextTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerNextTv, fs * 0.72f, fs * 0.9f);
+            mid.addView(prayerNextTv, new LinearLayout.LayoutParams(-2, -2));
+            prayerCountTv = tv("--:--:--", fs * 1.7f, RED, true);
+            prayerCountTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            autoShrink(prayerCountTv, fs * 0.9f, fs * 1.7f);
+            mid.addView(prayerCountTv, new LinearLayout.LayoutParams(-2, -2));
+            row.addView(mid, new LinearLayout.LayoutParams(-2, -2));
+            float ringD = Math.max(42f, Math.min(76f, hh - 14f));
+            LinearLayout iq = new LinearLayout(this);
+            iq.setOrientation(LinearLayout.HORIZONTAL);
+            iq.setGravity(Gravity.CENTER_VERTICAL);
+            iq.setPadding((int) (12 * s), 0, 0, 0);
+            ringIqama = new RingView(this);
+            ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
+            ringIqama.setTextColor(TEXT);
+            ringIqama.setTextSizePx(ringD * 0.165f * s);
+            iq.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
+            LinearLayout iqCol = new LinearLayout(this);
+            iqCol.setOrientation(LinearLayout.VERTICAL);
+            iqCol.setPadding((int) (8 * s), 0, 0, 0);
+            iqCol.addView(tv(pt("Next iqama"), fs * 0.75f, MUTED, false), new LinearLayout.LayoutParams(-1, -2));
+            prayerIqamaTv = tv("", fs * 0.92f, RED, true);
+            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.92f);
+            iqCol.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+            prayerMosqueTv = tv("", fs * 0.75f, MUTED, true);
+            prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            iqCol.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            iq.addView(iqCol, new LinearLayout.LayoutParams(0, -2, 1f));
+            float iqW = Math.max(190f, Math.min(w * 0.42f, 340f));
+            row.addView(iq, new LinearLayout.LayoutParams((int) (iqW * s), -2));
+            cover.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout head = new LinearLayout(this);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(tv(pt("Prayer times"), fs * 0.85f, MUTED, true));
+            head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            prayerPlaceTv = tv(prayerPlace(), fs * 0.95f, RED, true);
+            prayerPlaceTv.setGravity(Gravity.END);
+            prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+            head.addView(prayerPlaceTv, new LinearLayout.LayoutParams(0, -2, 1.2f));
+            col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+            if (prefs.getBoolean("hijri_prayer", true)) {
+                prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.8f, MUTED, false);
+                prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
+                col.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
+            }
+            LinearLayout cd = new LinearLayout(this);
+            cd.setGravity(Gravity.CENTER_VERTICAL);
+            prayerNextTv = tv("", fs * 0.95f, TEXT, true);
+            prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerNextTv, fs * 0.75f, fs * 0.95f);
+            cd.addView(prayerNextTv, new LinearLayout.LayoutParams(0, -2, 1f));
+            prayerCountTv = tv("--:--:--", fs * 1.5f, RED, true);
+            autoShrink(prayerCountTv, fs * 0.9f, fs * 1.5f);
+            cd.addView(prayerCountTv);
+            col.addView(cd, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout iq = new LinearLayout(this);
+            iq.setGravity(Gravity.CENTER_VERTICAL);
+            float ringD = Math.max(42f, Math.min(72f, hh * 0.34f));
+            ringIqama = new RingView(this);
+            ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
+            ringIqama.setTextColor(TEXT);
+            ringIqama.setTextSizePx(ringD * 0.165f * s);
+            iq.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
+            LinearLayout iqCol = new LinearLayout(this);
+            iqCol.setOrientation(LinearLayout.VERTICAL);
+            iqCol.setPadding((int) (10 * s), 0, 0, 0);
+            prayerMosqueTv = tv("", fs * 0.82f, TEXT, true);
+            prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            iqCol.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            prayerIqamaTv = tv("", fs * 0.95f, RED, true);
+            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.95f);
+            iqCol.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+            iq.addView(iqCol, new LinearLayout.LayoutParams(0, -2, 1f));
+            col.addView(iq, new LinearLayout.LayoutParams(-1, 0, 1f));
+            cover.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        }
     }
 
     /** Nombre del lugar donde están las oraciones: la ciudad escrita, el área del GPS, la del clima o las coordenadas. */
@@ -1232,7 +1357,7 @@ public class Main extends Activity {
     /** Actualiza las cuentas atrás de la tarjeta y de la pantalla en reposo (cada 2 s). */
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
-                && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
+                && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
         AreaName.ensure(this, prayerLat(), prayerLon(), prayerLang(), new Runnable() { public void run() {
             String a = prayerPlace();
             if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
@@ -1244,6 +1369,11 @@ public class Main extends Activity {
         String pl = prayerPlace();
         if (prayerCountTv != null) prayerCountTv.setText(pc);
         if (prayerPlaceTv != null) prayerPlaceTv.setText(pl);
+        if (prayerNextTv != null) {
+            double[] tNow = prayerTimes(new Date());
+            prayerNextTv.setText(np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
+                    ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) : "");
+        }
         if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
         if (idleHijriTv != null) idleHijriTv.setText(hijriDate());
         if (idlePlaceTv != null) idlePlaceTv.setText(pl);
@@ -1759,8 +1889,8 @@ public class Main extends Activity {
             null, null);
 
         LinearLayout sh = section(body, "On screen");
-        toggle(sh, "Prayer times on the right card", "The home card on the right shows today's prayer times and iqama. With the audio player in the extra window (default), turning it off puts the player back on the right card and hides the prayer card",
-            prefs.getBoolean("music_prayer", !premiumActive()), new IntCb() { public void on(int i) {
+        toggle(sh, "Prayer times card", "The home card shows today's prayer times, the countdown to the next prayer and the mosque's iqama. In the Classic layout it sits on the right card while the audio player moves to the extra window next to the map; in the other layouts and themes it takes the place of the player card",
+            prefs.getBoolean("music_prayer", true), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("music_prayer", i == 1).apply(); rebuild(); showSettings(C_PRAYER);
             }});
         toggle(sh, "On the screensaver", "Times next to the clock and speed",
@@ -5124,7 +5254,7 @@ public class Main extends Activity {
     }
 
     private void buildSplitPane(float splitW) {
-        if (splitW <= 0) return;
+        if (splitW <= 0 || !splitPrayer()) return;
         FrameLayout pane = new FrameLayout(this);
         place(board, pane, mapX + mapW + 12, mapY, splitW, mapH);
         maybePrayerCard(pane, splitW, mapH, true);
@@ -15081,13 +15211,20 @@ public class Main extends Activity {
     }
 
     private void applyFreeTheme(FreeTheme t) {
+        boolean classic = t == FREE_THEMES[0];
+        boolean otis = "otis".equals(prefs.getString("skin", "classic"));
         SharedPreferences.Editor e = prefs.edit()
             .putBoolean("show_car", t.car).putBoolean("show_player", true)
+            .putBoolean("music_prayer", true)
             .putString("player_side", t.left ? "left" : "right")
             .putString("nav_btn_side", "auto")
             .putBoolean("aa_panel_open", t.panel)
             .putString("dock_mode", t.compact ? "compact" : "normal")
             .remove("premium_theme");   // un tema gratis quita el premium
+        // 1.0.16: cada tema gratis conserva su diseño. Classic usa la ventana extra para el reproductor
+        // (y las oraciones en la tarjeta de la derecha); los demás abren ahí las oraciones y dejan el
+        // reproductor en su sitio (izquierda, derecha…).
+        if (!otis) e.putString("map_split", classic ? "player" : "prayer");
         if (!t.car) e.putBoolean("map_gauge", t.gauge).putBoolean("car_speed", true).putString("map_gauge_corner", t.corner);
         e.apply();
         rebuild();
@@ -15129,7 +15266,11 @@ public class Main extends Activity {
             new String[]{"Classic", "OTIS"}, otisSkin ? 1 : 0, new IntCb() { public void on(int i) {
                 SharedPreferences.Editor e = prefs.edit();
                 if (i == 1) {
-                    if (!otisSkin) e.putInt("accent_before_otis", prefs.getInt("accent", 0xFFFE3211));
+                    if (!otisSkin) {
+                        e.putInt("accent_before_otis", prefs.getInt("accent", 0xFFFE3211));
+                        if (prefs.contains("map_split")) e.putString("split_before_otis", prefs.getString("map_split", "player"));
+                        else e.remove("split_before_otis");
+                    }
                     // pantalla dividida: el mapa de un lado y el cuadro de oraciones del otro (la tarjeta del
                     // reproductor pasa a mostrar las oraciones; se respeta su lado y las demás tarjetas)
                     e.putString("skin", "otis").putInt("accent", 0xFF17C3A2)
@@ -15139,6 +15280,11 @@ public class Main extends Activity {
                     e.putString("skin", "classic");
                     if (prefs.contains("accent_before_otis"))
                         e.putInt("accent", prefs.getInt("accent_before_otis", 0xFFFE3211)).remove("accent_before_otis");
+                    if (prefs.contains("split_before_otis")) {
+                        String sp = prefs.getString("split_before_otis", "player");
+                        if (sp.length() == 0) e.remove("map_split"); else e.putString("map_split", sp);
+                        e.remove("split_before_otis");
+                    }
                 }
                 e.apply();
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
@@ -15147,7 +15293,7 @@ public class Main extends Activity {
         final int splitSel = "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : 2;
         choice(look, "Extra window next to the map", premiumActive()
                 ? "Custom theme styles build their own home screen; the extra window needs the Classic layout"
-                : "Shrinks the live map and opens a second window next to it. Audio player (default): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window. Also available with the Classic style",
+                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). With the Classic style both are available",
             new String[]{"Off", "Prayer times", "Audio player"}, splitSel, new IntCb() { public void on(int i) {
                 if (i > 0 && premiumActive()) {
                     toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
@@ -15803,9 +15949,9 @@ public class Main extends Activity {
                 prefs.edit().putString(psKey, i == 0 ? "left" : "right").apply(); rebuild();
             }});
         dimLast(lay, themeOff("player_side"));
-        final boolean prayerOnCard = prefs.getBoolean("music_prayer", !premiumActive());
-        toggle(lay, prayerOnCard ? "Prayer times card (right)" : "Player card",
-            "The home card that shows the prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the player on the right card", showPlayer, new IntCb() { public void on(int i) {
+        final boolean prayerOnCard = prefs.getBoolean("music_prayer", true);
+        toggle(lay, prayerOnCard ? "Prayer times card" : "Player card",
+            "The player card shows today's prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the music player on that card", showPlayer, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("show_player", i == 1).apply(); rebuild();
         }});
         dimLast(lay, themeOff("show_player"));
