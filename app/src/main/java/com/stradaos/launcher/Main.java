@@ -6071,7 +6071,7 @@ public class Main extends Activity {
         }
         playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
         // Tarjeta alta (barra lateral): diseño vertical que llena el alto en vez de dejar espacio vacío (Andrés, Picanto)
-        tallPlayer = ph - 380 >= 60 || shortVertical;   // vertical bajo: el mismo diseño, calculado con el alto real
+        tallPlayer = ph - 380 >= 60 || ph < 380 || shortVertical;   // vertical bajo: el mismo diseño, calculado con el alto real
         final View prev, play, next;
         if (narrowPane) {
             // ventana extra junto al mapa: columna compacta que cabe en el ancho de la ventana
