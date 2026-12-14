@@ -17,8 +17,11 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.text.Layout;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.style.ForegroundColorSpan;
 import android.view.MotionEvent;
 import android.view.View;
 
@@ -74,7 +77,7 @@ final class Welcome extends View {
             bodyP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG),
             sourceP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG),
             hintP = new TextPaint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-    private final RectF bgRect = new RectF();
+    private final RectF bgRect = new RectF(), fullRect = new RectF();
     private StaticLayout dua1, dua2, dua3;
     private float blockLeft, blockW, bodyTop, srcBase, hintBase;
     private int bodyGap, divY, divW;
@@ -85,13 +88,23 @@ final class Welcome extends View {
     private static final String DUA_2 =
             "فَلَمَّا اسْتَوَى عَلَى ظَهْرِهَا قَالَ: الْحَمْدُ لِلهِ،";
     private static final String DUA_3 =
-            "ثُمَّ قَالَ: سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ * وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبِينَ،";
+            "ثُمَّ قَالَ: سُبْحَانَ الَّذِي سَخَّرَ لَنَا هَذَا وَمَا كُنَّا لَهُ مُقْرِنِينَ * وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ،";
     private static final String DUA_4 =
             "ثُمَّ قَالَ: الْحَمْدُ لِلهِ، ثَلَاثَ مَرَّاتٍ، ثُمَّ قَالَ: اللهُ أَكْبَرُ، ثَلَاثَ مَرَّاتٍ،";
     private static final String DUA_5 =
             "ثُمَّ قَالَ: سُبْحَانَكَ إِنِّي ظَلَمْتُ نَفْسِي فَاغْفِرْ لِي؛ فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ.";
     private static final String DUA_SOURCE = "صحيح أبي داود";
     private static final String DUA_HINT = "المس الشاشة للتخطي";
+
+    // 1.0.12: el texto del dua va en negrita y centrado; la narración del hadiz y la fuente se distinguen por color
+    private static final int DUA_INK = 0xFFF6F3EB, DUA_NARR = 0xFFDDB25C, DUA_TEAL = 0xFF17C3A2;
+    private static final String[] DUA_NARRATION = {
+            "عن علي بن ربيعة قال:",
+            "فَلَمَّا وَضَعَ رِجْلَهُ فِي الرِّكَابِ قَالَ:",
+            "فَلَمَّا اسْتَوَى عَلَى ظَهْرِهَا قَالَ:",
+            "ثُمَّ قَالَ:",
+            "ثَلَاثَ مَرَّاتٍ"
+    };
 
     private final Paint dimP = text(0xFF202227), litP = text(Color.WHITE), fullP = text(Color.WHITE);
     private final Paint gDimP = text(0xFF1F2126), gLitP = text(Color.WHITE), gFullP = text(0xFFD3D6DD);
@@ -122,11 +135,11 @@ final class Welcome extends View {
             catch (Throwable e) { reg = Typeface.SERIF; }
             try { bold = Typeface.createFromAsset(c.getAssets(), "fonts/Amiri-Bold.ttf"); }
             catch (Throwable e) { bold = Typeface.create(reg, Typeface.BOLD); }
-            titleP.setTypeface(bold); titleP.setColor(0xFF17C3A2); titleP.setTextAlign(Paint.Align.CENTER);
-            bodyP.setTypeface(reg); bodyP.setColor(0xFFF6F3EB);
-            sourceP.setTypeface(bold); sourceP.setColor(0xFF17C3A2); sourceP.setTextAlign(Paint.Align.RIGHT);
+            titleP.setTypeface(bold); titleP.setColor(DUA_TEAL); titleP.setTextAlign(Paint.Align.CENTER);
+            bodyP.setTypeface(bold); bodyP.setColor(DUA_INK);
+            sourceP.setTypeface(bold); sourceP.setColor(DUA_TEAL); sourceP.setTextAlign(Paint.Align.CENTER);
             hintP.setTypeface(reg); hintP.setColor(0xFF8C9499); hintP.setTextAlign(Paint.Align.CENTER);
-            dotP.setColor(0xFF17C3A2);
+            dotP.setColor(DUA_TEAL);
         } else {
             try {
                 InputStream in = c.getAssets().open("logo_kuwait.png");
@@ -151,19 +164,24 @@ final class Welcome extends View {
 
     private void sizeDua() {
         titleP.setTextSize(32 * u);
-        bodyP.setTextSize(23 * u);
         sourceP.setTextSize(18 * u);
         hintP.setTextSize(12 * u);
-        blockW = Math.max(1, Math.round(W * 0.775f));
+        blockW = Math.max(1, Math.round(W * 0.80f));
         blockLeft = (W - blockW) / 2f;
-        bodyTop = 125 * u;
-        dua1 = duaLayout(DUA_1 + "\n" + DUA_2);
-        dua2 = duaLayout(DUA_3);
-        dua3 = duaLayout(DUA_4 + "\n" + DUA_5);
-        bodyGap = Math.round(10 * u);
-        float bottom = bodyTop + dua1.getHeight() + bodyGap + dua2.getHeight() + bodyGap + dua3.getHeight();
-        srcBase = bottom + 40 * u - sourceP.ascent();
-        hintBase = H - 16 * u;
+        bodyTop = 118 * u;
+        bodyGap = Math.round(9 * u);
+        float bottom = bodyTop;
+        // negrita y más grande; si no cabe entre el título y la fuente, se reduce sola (pantallas bajas)
+        for (int k = 0; k < 9; k++) {
+            bodyP.setTextSize(24 * u * (float) Math.pow(0.94, k));
+            dua1 = duaLayout(duaText(DUA_1 + "\n" + DUA_2));
+            dua2 = duaLayout(duaText(DUA_3));
+            dua3 = duaLayout(duaText(DUA_4 + "\n" + DUA_5));
+            bottom = bodyTop + dua1.getHeight() + bodyGap + dua2.getHeight() + bodyGap + dua3.getHeight();
+            if (bottom + 40 * u <= H - 40 * u) break;
+        }
+        srcBase = Math.min(H - 34 * u, bottom + 36 * u) - sourceP.ascent();
+        hintBase = H - 14 * u;
         divY = Math.round(101 * u);
         divW = Math.round(82 * u);
         if (bg != null) {
@@ -173,8 +191,24 @@ final class Welcome extends View {
         }
     }
 
-    private StaticLayout duaLayout(String s) {
-        return new StaticLayout(s, bodyP, (int) blockW, Layout.Alignment.ALIGN_NORMAL, 1.22f, 0f, false);
+    /** Texto del dua con la narración del hadiz en color propio, para separarla de las palabras del dua. */
+    private SpannableStringBuilder duaText(String s) {
+        SpannableStringBuilder b = new SpannableStringBuilder(s);
+        for (String phrase : DUA_NARRATION) {
+            int at = 0;
+            while (true) {
+                int i = s.indexOf(phrase, at);
+                if (i < 0) break;
+                b.setSpan(new ForegroundColorSpan(DUA_NARR), i, i + phrase.length(),
+                        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                at = i + phrase.length();
+            }
+        }
+        return b;
+    }
+
+    private StaticLayout duaLayout(CharSequence s) {
+        return new StaticLayout(s, bodyP, (int) blockW, Layout.Alignment.ALIGN_CENTER, 1.20f, 0f, false);
     }
 
     private void drawDua(Canvas c, float t, float ga) {
@@ -191,12 +225,20 @@ final class Welcome extends View {
         }
         if (dua1 == null) return;
 
-        titleP.setAlpha(alpha);
+        // una sola capa con la transparencia del cuadro: así el texto con colores (spans) también aparece suave
+        int layer = -1;
+        if (alpha < 255) {
+            try {
+                fullRect.set(0, 0, W, H);
+                layer = c.saveLayerAlpha(fullRect, alpha, Canvas.ALL_SAVE_FLAG);
+            } catch (Throwable e) { layer = -1; }
+        }
+        if (layer < 0) { titleP.setAlpha(alpha); dotP.setAlpha(alpha); bodyP.setAlpha(alpha); sourceP.setAlpha(alpha); }
+        else { titleP.setAlpha(255); dotP.setAlpha(255); bodyP.setAlpha(255); sourceP.setAlpha(255); }
+
         c.drawText(DUA_TITLE, W / 2f, 80 * u, titleP);
-        dotP.setAlpha(alpha);
         c.drawRect(W / 2f - divW / 2f, divY, W / 2f + divW / 2f, divY + Math.max(1f, 1.5f * u), dotP);
 
-        bodyP.setAlpha(alpha);
         float y = bodyTop;
         drawLayout(c, dua1, y);
         y += dua1.getHeight() + bodyGap;
@@ -204,10 +246,10 @@ final class Welcome extends View {
         y += dua2.getHeight() + bodyGap;
         drawLayout(c, dua3, y);
 
-        sourceP.setAlpha(alpha);
-        c.drawText(DUA_SOURCE, blockLeft + blockW, srcBase, sourceP);
-        hintP.setAlpha(a(al * 0.85f));
+        c.drawText(DUA_SOURCE, W / 2f, srcBase, sourceP);
+        hintP.setAlpha(layer < 0 ? a(al * 0.85f) : 217);
         c.drawText(DUA_HINT, W / 2f, hintBase, hintP);
+        if (layer >= 0) c.restoreToCount(layer);
     }
 
     private void drawLayout(Canvas c, StaticLayout l, float y) {

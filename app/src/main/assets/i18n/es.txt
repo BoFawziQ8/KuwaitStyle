@@ -2354,6 +2354,12 @@ Updating the mosque data…	Actualizando los datos de la mezquita…
 Could not update the data. The last saved data is kept	No se pudieron actualizar los datos. Se mantienen los últimos guardados
 Mosque data updated	Datos de la mezquita actualizados
 Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above	Aplicación oficial «مساجد الكويت» del Ministerio de Awqaf de Kuwait. Se actualiza al elegir la mezquita y según la frecuencia de arriba
+Searches OpenStreetMap for the nearest mosque using the car's location	Busca en OpenStreetMap la mezquita más cercana con la ubicación del coche
+Searches OpenStreetMap again from the car's location and takes the nearest mosque	Busca de nuevo en OpenStreetMap con la ubicación del coche y toma la mezquita más cercana
+OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques	OpenStreetMap (datos abiertos): la mezquita más cercana se toma de la ubicación del coche. La iqama solo existe para las mezquitas oficiales de Kuwait
+The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques	La mezquita más cercana viene de OpenStreetMap; la iqama solo está disponible para las mezquitas oficiales de Kuwait
+Follows the car's location automatically. Tap to fix Kuwait or enter coordinates	Sigue la ubicación del coche automáticamente. Toca para fijar Kuwait o introducir coordenadas
+There is no GPS location yet. It will follow the GPS when it arrives	Todavía no hay ubicación GPS. Seguirá el GPS cuando llegue
 Remaining	Faltan
 Next iqama	Próxima iqama
 No iqama data	Sin datos de iqama
@@ -2429,3 +2435,6 @@ StradaOS (original project)	StradaOS (proyecto original)
 Clear sky	Despejado
 Mark as done	Ya lo hice
 Test song	Canción de prueba
+Custom theme styles build their own home screen; the extra window needs the Classic layout	Los estilos personalizados crean su propia pantalla de inicio; la ventana extra necesita el diseño Classic
+The extra window needs the Classic layout. Switch the theme style to Classic first	La ventana extra necesita el diseño Classic. Cambia primero el estilo del tema a Classic
+Classic only	Solo Classic

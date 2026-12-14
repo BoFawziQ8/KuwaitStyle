@@ -2354,6 +2354,12 @@ Updating the mosque data…	Updating the mosque data…
 Could not update the data. The last saved data is kept	Could not update the data. The last saved data is kept
 Mosque data updated	Mosque data updated
 Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above	Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above
+Searches OpenStreetMap for the nearest mosque using the car's location	Searches OpenStreetMap for the nearest mosque using the car's location
+Searches OpenStreetMap again from the car's location and takes the nearest mosque	Searches OpenStreetMap again from the car's location and takes the nearest mosque
+OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques	OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques
+The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques	The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques
+Follows the car's location automatically. Tap to fix Kuwait or enter coordinates	Follows the car's location automatically. Tap to fix Kuwait or enter coordinates
+There is no GPS location yet. It will follow the GPS when it arrives	There is no GPS location yet. It will follow the GPS when it arrives
 Remaining	Remaining
 Next iqama	Next iqama
 No iqama data	No iqama data
@@ -2725,3 +2731,6 @@ Recitation source	Recitation source
 Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused
 Prayer times beside the map	Prayer times beside the map
 The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed	The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed
+Custom theme styles build their own home screen; the extra window needs the Classic layout	Custom theme styles build their own home screen; the extra window needs the Classic layout
+The extra window needs the Classic layout. Switch the theme style to Classic first	The extra window needs the Classic layout. Switch the theme style to Classic first
+Classic only	Classic only

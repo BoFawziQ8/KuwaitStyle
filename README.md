@@ -60,7 +60,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 
 ### Install
 
-1. Download **`KuwaitStyle-1.0.11.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
+1. Download **`KuwaitStyle-1.0.12.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
@@ -122,7 +122,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### التثبيت
 
-1. نزّل **`KuwaitStyle-1.0.11.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
+1. نزّل **`KuwaitStyle-1.0.12.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 

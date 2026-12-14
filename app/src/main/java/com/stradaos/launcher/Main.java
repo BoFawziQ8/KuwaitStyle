@@ -147,6 +147,11 @@ public class Main extends Activity {
     private double sunLat = Double.NaN, sunLon = Double.NaN;
     private long weatherAt;
     private Weather.Now weatherNow;
+    /** Ubicación con la que se pidió el clima que hay en pantalla (para refrescarlo al cambiar de zona). */
+    private double weatherAtLat = Double.NaN, weatherAtLon = Double.NaN;
+    /** 1.0.12: la primera ubicación del aparato tras abrir; con ella se ponen clima, oración y mezquita. */
+    private boolean locatedThisRun;
+    private float prayerAutoLat = Float.NaN, prayerAutoLon = Float.NaN;
     private LinearLayout panelWx, panelWxHours;
     private ImageView panelWxIc;
     private TextView panelWxTemp, panelWxDesc, panelWxHiLo;
@@ -989,8 +994,11 @@ public class Main extends Activity {
                 new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
-            TextView hint = tv(mosqueChosen
+            boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
+            TextView hint = tv(!prefs.getBoolean("iqama_on", true) && mosqueChosen
                     ? "Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here"
+                    : osmMosque
+                    ? "The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques"
                     : "Choose a mosque in Settings → Prayer times to see its iqama here", fs * 0.9f, MUTED, false);
             hint.setSingleLine(false);
             hint.setMaxLines(3);
@@ -1411,6 +1419,193 @@ public class Main extends Activity {
     }
 
     private static final String WAQF_API = "https://masajedq8.awqaf.gov.kw/api/mobile/masaajid/";
+    private static final String OVERPASS_1 = "https://overpass-api.de/api/interpreter";
+    private static final String OVERPASS_2 = "https://overpass.kumi.systems/api/interpreter";
+    private static final String MOSQUE_KW = "kw", MOSQUE_OSM = "osm";
+
+    /** Mezquita más cercana: de la API oficial de Kuwait o de OpenStreetMap. */
+    private static final class NearestMosque {
+        String id, name, area, timing = "", lat = "", lon = "", source = MOSQUE_KW;
+        double km;
+    }
+
+    /** 1.0.12: dentro de Kuwait manda la API oficial; fuera, OpenStreetMap. Se comparan
+     *  (mismo nombre o menos de 150 m) para quedarse con la mezquita correcta, no con una de otro país. */
+    private NearestMosque findNearestMosque(float la, float lo, boolean kuwait) {
+        if (kuwait) {
+            NearestMosque kw = null;
+            try { kw = waqfNearest(la, lo); } catch (Throwable e) { Guard.log("Mezquita oficial: " + e); }
+            if (kw != null) {
+                try {
+                    NearestMosque osm = osmNearest(la, lo);
+                    if (osm != null && !sameMosque(kw, osm))
+                        Guard.log("OSM no coincide con Kuwait (" + osm.name + " / " + kw.name + "): se usa la oficial");
+                } catch (Throwable e) { Guard.log("OSM: " + e); }
+                return kw;
+            }
+            try { return osmNearest(la, lo); } catch (Throwable e) { Guard.log("OSM: " + e); return null; }
+        }
+        NearestMosque osm = null;
+        try { osm = osmNearest(la, lo); } catch (Throwable e) { Guard.log("OSM: " + e); }
+        if (osm == null) return null;
+        // fuera de Kuwait: si la mezquita abierta es una de las oficiales de Kuwait, se usa la ficha oficial (con iqama)
+        try {
+            NearestMosque kw = waqfNearest(la, lo);
+            if (kw != null && sameMosque(kw, osm)) return kw;
+        } catch (Throwable e) { Guard.log("Mezquita oficial: " + e); }
+        return osm;
+    }
+
+    /** La mezquita oficial más cercana con su iqama; si la lista viene sin tiempos se piden los detalles. */
+    private NearestMosque waqfNearest(float la, float lo) throws Exception {
+        String req = "{\"request\":\"\",\"latitude\":\"" + la + "\",\"longitude\":\"" + lo
+                + "\",\"language_id\":\"" + (arabic() ? 2 : 1) + "\"}";
+        String json = postJson(WAQF_API + "get_masaajid_list", req);
+        org.json.JSONArray arr = new org.json.JSONObject(json).optJSONArray("masaajid");
+        if (arr == null) return null;
+        org.json.JSONObject best = null;
+        double bestKm = Double.MAX_VALUE;
+        for (int i = 0; i < arr.length(); i++) {
+            org.json.JSONObject m = arr.getJSONObject(i);
+            double km = m.optDouble("distance", Double.NaN);
+            if (Double.isNaN(km)) km = distKm(la, lo, m.optDouble("latitude", la), m.optDouble("longitude", lo));
+            if (km < bestKm) { bestKm = km; best = m; }
+        }
+        if (best == null) return null;
+        NearestMosque out = new NearestMosque();
+        out.km = bestKm;
+        out.id = best.optString("masaajid_id", "");
+        out.name = best.optString("masaajid_name", best.optString("masaajid_name_ar", ""));
+        out.area = best.optString("area", "");
+        out.lat = best.optString("latitude", "");
+        out.lon = best.optString("longitude", "");
+        org.json.JSONObject t = best.optJSONObject("timing");
+        out.timing = t == null ? "" : t.toString();
+        if (out.timing.length() == 0 && out.id.length() > 0) {
+            try {
+                String req2 = "{\"request\":\"\",\"masaajid_id\":\"" + out.id + "\",\"language_id\":\""
+                        + (arabic() ? 2 : 1) + "\"}";
+                org.json.JSONObject m2 = new org.json.JSONObject(postJson(WAQF_API + "get_masaajid_details", req2))
+                        .optJSONObject("masaajid");
+                if (m2 != null) {
+                    org.json.JSONObject t2 = m2.optJSONObject("timing");
+                    if (t2 != null) out.timing = t2.toString();
+                    String n2 = m2.optString("masaajid_name", ""), a2 = m2.optString("area", "");
+                    if (n2.length() > 0) out.name = n2;
+                    if (a2.length() > 0) out.area = a2;
+                }
+            } catch (Throwable e) { Guard.log("Detalle mezquita: " + e); }
+        }
+        return out.id.length() > 0 ? out : null;
+    }
+
+    /** Mezquita musulmana más cercana en OpenStreetMap (Overpass, 3 km). Sin tiempos de iqama. */
+    private NearestMosque osmNearest(double la, double lo) {
+        String q = "[out:json][timeout:12];(node(around:3000," + la + "," + lo
+                + ")[amenity=place_of_worship][religion=muslim];way(around:3000," + la + "," + lo
+                + ")[amenity=place_of_worship][religion=muslim];);out center tags;";
+        String body;
+        try { body = "data=" + java.net.URLEncoder.encode(q, "UTF-8"); }
+        catch (Throwable e) { return null; }
+        String json = null;
+        try { json = postForm(OVERPASS_1, body); } catch (Throwable e) { Guard.log("OSM 1: " + e); }
+        if (json == null) {
+            try { json = postForm(OVERPASS_2, body); } catch (Throwable e) { Guard.log("OSM 2: " + e); }
+        }
+        if (json == null) return null;
+        try {
+            org.json.JSONArray els = new org.json.JSONObject(json).optJSONArray("elements");
+            NearestMosque best = null;
+            double bestKm = 3.01;
+            for (int i = 0; els != null && i < els.length(); i++) {
+                org.json.JSONObject e = els.getJSONObject(i);
+                double y = e.optDouble("lat", Double.NaN), x = e.optDouble("lon", Double.NaN);
+                org.json.JSONObject cen = e.optJSONObject("center");
+                if ((Double.isNaN(y) || Double.isNaN(x)) && cen != null) {
+                    y = cen.optDouble("lat", Double.NaN);
+                    x = cen.optDouble("lon", Double.NaN);
+                }
+                if (Double.isNaN(y) || Double.isNaN(x)) continue;
+                double km = distKm(la, lo, y, x);
+                if (km >= bestKm) continue;
+                org.json.JSONObject t = e.optJSONObject("tags");
+                String name = t == null ? "" : t.optString("name", t.optString("name:ar",
+                        t.optString("name:en", t.optString("name:ar", ""))));
+                NearestMosque m = new NearestMosque();
+                m.source = MOSQUE_OSM;
+                m.km = km;
+                m.id = "osm:" + e.optLong("id", i);
+                m.name = name.length() > 0 ? name : I18n.t("Mosque");
+                m.area = t == null ? "" : t.optString("addr:city", t.optString("addr:district", ""));
+                m.lat = String.valueOf(y);
+                m.lon = String.valueOf(x);
+                best = m;
+                bestKm = km;
+            }
+            return best;
+        } catch (Throwable e) { Guard.log("OSM datos: " + e); return null; }
+    }
+
+    private static boolean sameMosque(NearestMosque a, NearestMosque b) {
+        if (a == null || b == null) return false;
+        String na = normName(a.name), nb = normName(b.name);
+        if (na.length() > 0 && na.equals(nb)) return true;
+        try {
+            return distKm(Double.parseDouble(a.lat), Double.parseDouble(a.lon),
+                    Double.parseDouble(b.lat), Double.parseDouble(b.lon)) < 0.15;
+        } catch (Throwable e) { return false; }
+    }
+
+    private static String normName(String s) {
+        if (s == null) return "";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch >= '\u064B' && ch <= '\u0652') continue;   // tashkil
+            if (ch == '\u0640') continue;                     // tatweel
+            if (Character.isWhitespace(ch) || ch == '-' || ch == '.' || ch == '،' || ch == '(' || ch == ')') continue;
+            b.append(Character.toLowerCase(ch));
+        }
+        String t = b.toString();
+        for (String w : new String[]{"مسجد", "جامع", "mosque", "masjid"}) t = t.replace(w, "");
+        while (t.startsWith("ال")) t = t.substring(2);
+        return t;
+    }
+
+    private static double distKm(double la1, double lo1, double la2, double lo2) {
+        double p = Math.toRadians(la2 - la1), q = Math.toRadians(lo2 - lo1);
+        double a = Math.sin(p / 2) * Math.sin(p / 2)
+                + Math.cos(Math.toRadians(la1)) * Math.cos(Math.toRadians(la2)) * Math.sin(q / 2) * Math.sin(q / 2);
+        return 2 * 6371.0 * Math.asin(Math.sqrt(Math.min(1, a)));
+    }
+
+    private static String errText(Throwable e) {
+        if (e == null) return "";
+        if (e instanceof java.net.UnknownHostException) return "DNS";
+        if (e instanceof java.net.SocketTimeoutException) return "timeout";
+        String m = String.valueOf(e.getMessage());
+        return m.startsWith("HTTP") ? m : e.getClass().getSimpleName();
+    }
+
+    /** Guarda la mezquita elegida (oficial o abierta) con su origen. */
+    private void saveMosque(NearestMosque m) {
+        if (m == null || m.id == null || m.id.length() == 0) return;
+        long now = System.currentTimeMillis();
+        SharedPreferences.Editor e = prefs.edit()
+            .putString("mosque_id", m.id)
+            .putString("mosque_name", m.name == null ? "" : m.name)
+            .putString("mosque_area", m.area == null ? "" : m.area)
+            .putString("mosque_timing", m.timing == null ? "" : m.timing)
+            .putString("mosque_lat", m.lat == null ? "" : m.lat)
+            .putString("mosque_lon", m.lon == null ? "" : m.lon)
+            .putString("mosque_source", m.source)
+            .putLong("mosque_try_at", now).putLong("mosque_auto_at", now);
+        int days = iqamaRateDays();
+        if (days > 0 && m.timing != null && m.timing.length() > 0)
+            e.putLong("mosque_refresh_at", now + days * 86400000L);
+        else e.remove("mosque_refresh_at");
+        e.apply();
+    }
 
     private void catPrayer(LinearLayout body) {
         boolean official = prefs.getBoolean("prayer_official", true);
@@ -1434,7 +1629,9 @@ public class Main extends Activity {
                 Adhan.schedule(Main.this);
                 if (settingsView != null) showSettings(C_PRAYER);
             }});
-        row(pr, "Location", "Kuwait by default. With GPS, tap to use where you are",
+        row(pr, "Location", prefs.getBoolean("prayer_loc_auto", true)
+                ? "Follows the car's location automatically. Tap to fix Kuwait or enter coordinates"
+                : "Kuwait by default. With GPS, tap to use where you are",
             String.format(java.util.Locale.US, "%.3f, %.3f", prayerLat(), prayerLon()),
             new Runnable() { public void run() { prayerLocation(); } });
         choice(pr, "Refresh rate", "How often the table and the next-prayer highlight update on screen",
@@ -1487,15 +1684,25 @@ public class Main extends Activity {
 
         LinearLayout ms = section(body, "Mosque and iqama");
         final boolean mosque = prefs.getString("mosque_id", "").length() > 0;
-        row(ms, "Mosque", mosque ? mosqueLabel() : "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app",
-            mosque ? "Change" : "Choose", new Runnable() { public void run() { pickMosque(); } });
-        row(ms, "Refresh the nearest mosque", "Looks for it again now with your location and updates the iqama",
+        final boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
+        final boolean deviceKw = inKuwaitCoords(deviceLat(), deviceLon());
+        row(ms, "Mosque", mosque ? mosqueLabel()
+                : deviceKw ? "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app"
+                : "Searches OpenStreetMap for the nearest mosque using the car's location",
+            mosque ? "Change" : "Choose", new Runnable() { public void run() {
+                if (inKuwaitCoords(deviceLat(), deviceLon())) pickMosque(); else refreshNearestMosqueNow();
+            }});
+        row(ms, "Refresh the nearest mosque", osmMosque || !deviceKw
+                ? "Searches OpenStreetMap again from the car's location and takes the nearest mosque"
+                : "Looks for it again now with your location and updates the iqama",
             "Now", new Runnable() { public void run() { refreshNearestMosqueNow(); } });
         if (mosque) {
-            row(ms, "Iqama update", "How often the iqama of the chosen mosque is checked",
-                iqamaRateLabel(), new Runnable() { public void run() { pickIqamaRate(); } });
-            row(ms, "Update now", "Reads the mosque data again from the official app", null,
-                new Runnable() { public void run() { refreshMosque(prefs.getString("mosque_id", ""), true); } });
+            if (!osmMosque) {
+                row(ms, "Iqama update", "How often the iqama of the chosen mosque is checked",
+                    iqamaRateLabel(), new Runnable() { public void run() { pickIqamaRate(); } });
+                row(ms, "Update now", "Reads the mosque data again from the official app", null,
+                    new Runnable() { public void run() { refreshMosque(prefs.getString("mosque_id", ""), true); } });
+            }
             row(ms, "Open in maps", "Opens the chosen mosque in the maps app", null,
                 new Runnable() { public void run() { openMosqueMap(); } });
             row(ms, "Remove the mosque", "Shows only the adhan again, without iqama", null, new Runnable() { public void run() { clearMosque(); } });
@@ -1515,7 +1722,9 @@ public class Main extends Activity {
                     Prayer.hm(today[i], hour24()) + "  ·  " + Prayer.hm(iq[i], hour24()), null);
             }
         }
-        row(ms, "Iqama source", "Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above",
+        row(ms, "Iqama source", osmMosque
+                ? "OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques"
+                : "Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above",
             null, null);
 
         LinearLayout sh = section(body, "On screen");
@@ -1610,6 +1819,7 @@ public class Main extends Activity {
     private void maybeRefreshMosque() {
         String id = prefs.getString("mosque_id", "");
         if (id.length() == 0 || iqamaRateDays() <= 0) return;
+        if (id.startsWith("osm:") || MOSQUE_OSM.equals(prefs.getString("mosque_source", ""))) return;   // sin iqama que refrescar
         long now = System.currentTimeMillis();
         if (prefs.getLong("mosque_refresh_at", 0) > now) return;
         if (now - prefs.getLong("mosque_try_at", 0) < 6 * 3600000L) return;
@@ -1619,6 +1829,10 @@ public class Main extends Activity {
     /** Vuelve a leer los datos de la mezquita (nombre, zona e iqama) desde la app oficial de Awqaf. */
     private void refreshMosque(final String id, final boolean asked) {
         if (id == null || id.length() == 0) return;
+        if (id.startsWith("osm:") || MOSQUE_OSM.equals(prefs.getString("mosque_source", ""))) {
+            refreshNearestMosqueNow();   // la abierta no tiene ficha oficial: se busca de nuevo la más cercana
+            return;
+        }
         if (mosqueBusy) { if (asked) toast("An update is already in progress"); return; }
         mosqueBusy = true;
         prefs.edit().putLong("mosque_try_at", System.currentTimeMillis()).apply();
@@ -1673,102 +1887,73 @@ public class Main extends Activity {
         h.postDelayed(this, 6 * 3600000L);
     }};
 
-    /** 1.0.9: botón de refresco rápido: vuelve a buscar la mezquita más cercana ahora mismo. */
+    /** 1.0.12: botón de refresco rápido: busca ahora la mezquita más cercana al aparato
+     *  (oficial dentro de Kuwait, OpenStreetMap fuera o si la oficial no responde) y guarda su iqama. */
     private void refreshNearestMosqueNow() {
         if (mosqueBusy) { toast("An update is already in progress"); return; }
-        if (!Nav.hasNetwork(this)) { toast("No connection"); return; }
         mosqueBusy = true;
         toast("Looking for the nearest mosque…");
-        final float la = prayerLat(), lo = prayerLon();
+        final float la = deviceLat(), lo = deviceLon();
+        final boolean kw = inKuwaitCoords(la, lo);
         new Thread(new Runnable() { public void run() {
-            String json = null;
-            try {
-                String req = "{\"request\":\"\",\"latitude\":\"" + la + "\",\"longitude\":\"" + lo
-                        + "\",\"language_id\":\"" + (arabic() ? 2 : 1) + "\"}";
-                json = postJson(WAQF_API + "get_masaajid_list", req);
-            } catch (Throwable e) { Guard.log("Mezquita más cercana: " + e); }
-            final String[] v = new String[6];
-            try {
-                org.json.JSONArray arr = json == null ? null : new org.json.JSONObject(json).optJSONArray("masaajid");
-                if (arr != null && arr.length() > 0) {
-                    org.json.JSONObject m = arr.getJSONObject(0);
-                    v[0] = m.optString("masaajid_id", "");
-                    v[1] = m.optString("masaajid_name", m.optString("masaajid_name_ar", ""));
-                    v[2] = m.optString("area", "");
-                    org.json.JSONObject t = m.optJSONObject("timing");
-                    v[3] = t == null ? "" : t.toString();
-                    v[4] = m.optString("latitude", "");
-                    v[5] = m.optString("longitude", "");
-                }
-            } catch (Throwable ignored) { }
-            final boolean ok = v[0] != null && v[0].length() > 0 && v[3] != null && v[3].length() > 0;
-            if (ok) {
-                long now = System.currentTimeMillis();
-                SharedPreferences.Editor e = prefs.edit()
-                    .putString("mosque_id", v[0]).putString("mosque_name", v[1]).putString("mosque_area", v[2])
-                    .putString("mosque_timing", v[3]).putString("mosque_lat", v[4]).putString("mosque_lon", v[5])
-                    .putLong("mosque_try_at", now).putLong("mosque_auto_at", now);
-                int days = iqamaRateDays();
-                if (days > 0) e.putLong("mosque_refresh_at", now + days * 86400000L);
-                e.apply();
+            NearestMosque found = null;
+            Throwable err = null;
+            try { found = findNearestMosque(la, lo, kw); } catch (Throwable e) { err = e; Guard.log("Mezquita más cercana: " + e); }
+            final NearestMosque f = found;
+            final String why = errText(err);
+            if (f != null) {
+                saveMosque(f);
+                prefs.edit().putBoolean("mosque_pick_auto", true).apply();
             }
             runOnUiThread(new Runnable() { public void run() {
                 mosqueBusy = false;
-                if (!ok) { toast("Could not find a nearby mosque. Check the connection or the location"); return; }
+                if (f == null) {
+                    toast("Could not find a nearby mosque. Check the connection or the location"
+                        + (why.length() > 0 ? " [" + why + "]" : ""));
+                    return;
+                }
                 rebuild();
                 if (settingsView != null) showSettings(C_PRAYER);
-                toast("Mosque saved");
+                toast(I18n.t("Mosque saved") + ": " + f.name);
             }});
         }}).start();
     }
 
-    /** 1.0.8: sin mezquita elegida, toma la más cercana (una vez al día) para que la iqama aparezca sola. */
+    /** 1.0.8/1.0.12: sin mezquita elegida a mano, toma la más cercana al aparato (una vez al día o si el carro
+     *  se aleja más de 5 km de la mezquita automática). Dentro de Kuwait manda la API oficial; fuera, OpenStreetMap. */
     private void maybeAutoMosque() {
         if (!prefs.getBoolean("setup_done", false)) return;
         if (!prefs.getBoolean("mosque_auto", true)) return;
-        if (prefs.getString("mosque_id", "").length() > 0) return;
         long now = System.currentTimeMillis();
-        if (now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
+        boolean have = prefs.getString("mosque_id", "").length() > 0;
+        if (have && !prefs.getBoolean("mosque_pick_auto", false)) return;
+        if (!have && now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
         if (now - prefs.getLong("mosque_auto_try", 0) < 30 * 60000L) return;   // si falló, reintenta cada media hora
-        if (!Nav.hasNetwork(this) || mosqueBusy) return;
+        if (mosqueBusy) return;
+        final float la = deviceLat(), lo = deviceLon();
+        if (have) {
+            try {
+                double mlat = Double.parseDouble(prefs.getString("mosque_lat", ""));
+                double mlon = Double.parseDouble(prefs.getString("mosque_lon", ""));
+                if (distKm(mlat, mlon, la, lo) < 5) return;
+            } catch (Throwable e) {
+                if (now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
+            }
+        }
         mosqueBusy = true;
         prefs.edit().putLong("mosque_auto_try", now).apply();
-        final float la = prayerLat(), lo = prayerLon();
+        final boolean kw = inKuwaitCoords(la, lo);
         new Thread(new Runnable() { public void run() {
-            String json = null;
-            try {
-                String req = "{\"request\":\"\",\"latitude\":\"" + la + "\",\"longitude\":\"" + lo
-                        + "\",\"language_id\":\"" + (arabic() ? 2 : 1) + "\"}";
-                json = postJson(WAQF_API + "get_masaajid_list", req);
-            } catch (Throwable e) { Guard.log("Mezquita automática: " + e); }
-            final String[] v = new String[6];
-            try {
-                org.json.JSONArray arr = json == null ? null : new org.json.JSONObject(json).optJSONArray("masaajid");
-                if (arr != null && arr.length() > 0) {
-                    org.json.JSONObject m = arr.getJSONObject(0);
-                    v[0] = m.optString("masaajid_id", "");
-                    v[1] = m.optString("masaajid_name", m.optString("masaajid_name_ar", ""));
-                    v[2] = m.optString("area", "");
-                    org.json.JSONObject t = m.optJSONObject("timing");
-                    v[3] = t == null ? "" : t.toString();
-                    v[4] = m.optString("latitude", "");
-                    v[5] = m.optString("longitude", "");
-                }
-            } catch (Throwable ignored) { }
-            final boolean ok = v[0] != null && v[0].length() > 0 && v[3] != null && v[3].length() > 0;
-            if (ok) {
-                SharedPreferences.Editor e = prefs.edit()
-                    .putString("mosque_id", v[0]).putString("mosque_name", v[1]).putString("mosque_area", v[2])
-                    .putString("mosque_timing", v[3]).putString("mosque_lat", v[4]).putString("mosque_lon", v[5])
-                    .putLong("mosque_try_at", System.currentTimeMillis())
-                    .putLong("mosque_auto_at", System.currentTimeMillis());
-                int days = iqamaRateDays();
-                if (days > 0) e.putLong("mosque_refresh_at", System.currentTimeMillis() + days * 86400000L);
-                e.apply();
+            NearestMosque found = null;
+            try { found = findNearestMosque(la, lo, kw); } catch (Throwable e) { Guard.log("Mezquita automática: " + e); }
+            final NearestMosque f = found;
+            if (f != null) {
+                saveMosque(f);
+                prefs.edit().putBoolean("mosque_pick_auto", true).apply();
             }
             runOnUiThread(new Runnable() { public void run() {
                 mosqueBusy = false;
-                if (!ok) return;
+                if (f == null) return;
                 rebuild();
                 if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
             }});
@@ -1777,7 +1962,7 @@ public class Main extends Activity {
 
     /** Elige entre las 15 mezquitas más cercanas (API oficial de Awqaf) y guarda sus tiempos de iqama. */
     private void pickMosque() {
-        final float la = prayerLat(), lo = prayerLon();
+        final float la = deviceLat(), lo = deviceLon();
         toast("Looking for nearby mosques…");
         new Thread(new Runnable() { public void run() {
             String json = null;
@@ -1820,6 +2005,8 @@ public class Main extends Activity {
                             .putString("mosque_timing", timings[w])
                             .putString("mosque_lat", lats[w])
                             .putString("mosque_lon", lons[w])
+                            .putString("mosque_source", MOSQUE_KW)
+                            .putBoolean("mosque_pick_auto", false)
                             .putLong("mosque_try_at", System.currentTimeMillis());
                         int days = iqamaRateDays();
                         if (days > 0) e.putLong("mosque_refresh_at", System.currentTimeMillis() + days * 86400000L);
@@ -1837,8 +2024,9 @@ public class Main extends Activity {
             .setMessage(I18n.t("Iqama will no longer be shown. You can choose another mosque at any time."))
             .setPositiveButton(I18n.t("Remove"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 prefs.edit().remove("mosque_id").remove("mosque_name").remove("mosque_area").remove("mosque_timing")
-                    .remove("mosque_lat").remove("mosque_lon")
-                    .remove("mosque_refresh_at").remove("mosque_try_at").apply();
+                    .remove("mosque_lat").remove("mosque_lon").remove("mosque_source").remove("mosque_pick_auto")
+                    .remove("mosque_refresh_at").remove("mosque_try_at")
+                    .putLong("mosque_auto_at", System.currentTimeMillis()).apply();   // la automática vuelve tras un día
                 rebuild();
                 if (settingsView != null) showSettings(C_PRAYER);
             }}).setNegativeButton(I18n.t("Cancel"), null).show();
@@ -1846,12 +2034,21 @@ public class Main extends Activity {
 
     /** POST JSON con Net (TLS 1.2 en Android 4.x). El servidor responde en UTF-8. */
     private String postJson(String url, String body) throws Exception {
+        return post(url, "application/json; charset=utf-8", body);
+    }
+
+    /** POST de formulario (Overpass de OpenStreetMap espera «data=…»). */
+    private String postForm(String url, String body) throws Exception {
+        return post(url, "application/x-www-form-urlencoded; charset=utf-8", body);
+    }
+
+    private String post(String url, String type, String body) throws Exception {
         Net.init(this);
         java.net.HttpURLConnection c = Net.open(url, 15000);
         try {
             c.setRequestMethod("POST");
             c.setDoOutput(true);
-            c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            c.setRequestProperty("Content-Type", type);
             c.setRequestProperty("Accept", "application/json");
             java.io.OutputStream os = c.getOutputStream();
             os.write(body.getBytes("UTF-8"));
@@ -1876,19 +2073,31 @@ public class Main extends Activity {
         b.setItems(new String[]{I18n.t("Use my location (GPS)"), I18n.t("Kuwait (city)"), I18n.t("Enter coordinates")},
             new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
                 if (w == 0) {
-                    Location l = savedLoc();
-                    if (l == null) { toast("There is no GPS location yet"); return; }
-                    prefs.edit().putString("prayer_lat", String.valueOf((float) l.getLatitude()))
-                        .putString("prayer_lon", String.valueOf((float) l.getLongitude())).apply();
+                    prefs.edit().putBoolean("prayer_loc_auto", true).apply();
+                    Location l = null;
+                    try {
+                        l = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                        if (!validLoc(l)) l = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                    } catch (Throwable ignored) { }
+                    if (!validLoc(l)) l = savedLoc();
+                    if (l != null) {
+                        prayerAutoLat = (float) l.getLatitude();
+                        prayerAutoLon = (float) l.getLongitude();
+                        prefs.edit().putString("prayer_lat", String.valueOf(prayerAutoLat))
+                            .putString("prayer_lon", String.valueOf(prayerAutoLon)).apply();
+                        toast("Location taken from GPS");
+                    } else {
+                        toast("There is no GPS location yet. It will follow the GPS when it arrives");
+                    }
                     Adhan.schedule(Main.this);
-                    toast("Location taken from GPS");
                     if (settingsView != null) showSettings(C_PRAYER);
                 } else if (w == 1) {
-                    prefs.edit().remove("prayer_lat").remove("prayer_lon").apply();
+                    prefs.edit().putBoolean("prayer_loc_auto", false).remove("prayer_lat").remove("prayer_lon").apply();
                     Adhan.schedule(Main.this);
                     toast("Kuwait");
                     if (settingsView != null) showSettings(C_PRAYER);
                 } else {
+                    prefs.edit().putBoolean("prayer_loc_auto", false).apply();
                     editText("prayer_lat", I18n.t("Latitude (e.g. 29.3759)"), String.valueOf(prayerLat()));
                     editText("prayer_lon", I18n.t("Longitude (e.g. 47.9774)"), String.valueOf(prayerLon()));
                 }
@@ -4799,6 +5008,7 @@ public class Main extends Activity {
             cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
             buildMapWidget(card);
             seedLastLocation();
+            buildSplitPane(splitW);   // 1.0.12: la ventana de oraciones también cabe junto al widget
             return;
         }
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
@@ -4857,14 +5067,18 @@ public class Main extends Activity {
         startCenterPager();
     }
 
-    /** 1.0.9: «ventana extra» al lado del mapa. Por ahora muestra el cuadro de oraciones (mapa + oraciones). */
+    /** 1.0.9: «ventana extra» al lado del mapa. Por ahora muestra el cuadro de oraciones (mapa + oraciones).
+     *  1.0.12: también junto a un widget en lugar del mapa; la ventana nunca queda fuera del tablero. */
     private boolean splitPrayer() {
-        return !premium && !mapWidgetOn() && "prayer".equals(prefs.getString("map_split", "off"));
+        return !premium && "prayer".equals(prefs.getString("map_split", "off"));
     }
 
+    /** 1.0.12: además de ancho mínimo del mapa, la ventana cabe siempre en el espacio libre del tablero. */
     private float splitPaneW(float slotW) {
         if (!splitPrayer()) return 0;
-        return Math.max(170f, Math.min(300f, slotW * 0.40f));
+        float slim = Math.min(300f, Math.max(170f, slotW * 0.40f));
+        float room = slotW - 180f - 12f;
+        return room >= 120f ? Math.min(slim, room) : 0;
     }
 
     private void buildSplitPane(float splitW) {
@@ -5462,6 +5676,63 @@ public class Main extends Activity {
         l.setLatitude(prefs.getFloat("last_lat", 0));
         l.setLongitude(prefs.getFloat("last_lon", 0));
         return validLoc(l) ? l : null;
+    }
+
+    /** Ubicación del aparato para el clima, la oración y la mezquita: la del GPS/red, la guardada o, si nada, la de las oraciones. */
+    private float deviceLat() {
+        if (!Double.isNaN(wLat)) return (float) wLat;
+        Location sv = savedLoc();
+        if (sv != null) return (float) sv.getLatitude();
+        return prayerLat();
+    }
+
+    private float deviceLon() {
+        if (!Double.isNaN(wLon)) return (float) wLon;
+        Location sv = savedLoc();
+        if (sv != null) return (float) sv.getLongitude();
+        return prayerLon();
+    }
+
+    private boolean farFromWeather(double la, double lo) {
+        if (Double.isNaN(weatherAtLat)) return true;
+        return distKm(weatherAtLat, weatherAtLon, la, lo) > 20;
+    }
+
+    /** Kuwait y sus alrededores (los mismos límites que PrayerData.inKuwait), para una posición cualquiera. */
+    private static boolean inKuwaitCoords(double la, double lo) {
+        return la >= 28.3 && la <= 30.3 && lo >= 46.3 && lo <= 48.8;
+    }
+
+    /**
+     * 1.0.12: en cuanto el aparato da su posición (al abrir o al cambiar de zona) se ponen al día la oración,
+     * el clima y la mezquita más cercana con esa posición, sin esperar a que el usuario toque nada.
+     */
+    private void deviceLocated(Location l) {
+        boolean first = !locatedThisRun;
+        locatedThisRun = true;
+        followDevicePrayer(l);
+        if (first || farFromWeather(l.getLatitude(), l.getLongitude())) maybeWeather();
+        if (!first) return;
+        prefs.edit().putLong("mosque_auto_try", 0).apply();   // el primer intento de mezquita pudo usar la posición vieja
+        h.post(new Runnable() { public void run() { maybeAutoMosque(); } });
+    }
+
+    /** La ubicación de las oraciones sigue al aparato salvo que el usuario fije Kuwait o unas coordenadas. */
+    private void followDevicePrayer(Location l) {
+        if (!prefs.getBoolean("prayer_loc_auto", true)) return;
+        float la = (float) l.getLatitude(), lo = (float) l.getLongitude();
+        boolean moved = Float.isNaN(prayerAutoLat) || distKm(prayerAutoLat, prayerAutoLon, la, lo) > 5;
+        if (!moved) return;
+        boolean wasKw = inKuwait();
+        prefs.edit().putString("prayer_lat", String.valueOf(la))
+            .putString("prayer_lon", String.valueOf(lo)).apply();
+        prayerAutoLat = la;
+        prayerAutoLon = lo;
+        try { Adhan.schedule(this); } catch (Throwable ignored) { }
+        if (wasKw != inKuwait()) {
+            rebuild();
+            if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
+        }
     }
 
     /** Pruebas: «calle-demo:texto» fija el nombre de la calle (las lecturas del GPS no lo cambian hasta «calle-demo:»). */
@@ -12272,6 +12543,7 @@ public class Main extends Activity {
             feedMap(l);
             sunSpot(l.getLatitude(), l.getLongitude());
             saveLoc(l);
+            deviceLocated(l);
         }
         public void onStatusChanged(String p, int st, Bundle e) { }
         public void onProviderEnabled(String p) { }
@@ -12280,7 +12552,11 @@ public class Main extends Activity {
 
     /** Ubicación por red (WiFi/datos): solo para ubicar el mapa mientras llega el GPS. */
     private final LocationListener netListener = new LocationListener() {
-        public void onLocationChanged(Location l) { if (lastFix == 0 && validLoc(l)) feedMap(l); }
+        public void onLocationChanged(Location l) {
+            if (!validLoc(l)) return;
+            if (lastFix == 0) feedMap(l);
+            deviceLocated(l);
+        }
         public void onStatusChanged(String p, int st, Bundle e) { }
         public void onProviderEnabled(String p) { }
         public void onProviderDisabled(String p) { }
@@ -14401,12 +14677,13 @@ public class Main extends Activity {
 
     private void maybeWeather() {
         if (!prefs.getBoolean("weather_on", true) || Double.isNaN(wLat)) { showWeather(); return; }
-        if (SystemClock.elapsedRealtime() - weatherAt < 30 * 60 * 1000L && weatherNow != null) return;
+        if (SystemClock.elapsedRealtime() - weatherAt < 30 * 60 * 1000L && weatherNow != null && !farFromWeather(wLat, wLon)) return;
         weatherAt = SystemClock.elapsedRealtime();
+        final double qLat = wLat, qLon = wLon;
         Weather.fetch(this, wLat, wLon, new Weather.Listener() {
             public void onWeather(final Weather.Now n, String err) {
                 h.post(new Runnable() { public void run() {
-                    if (n != null) weatherNow = n;
+                    if (n != null) { weatherNow = n; weatherAtLat = qLat; weatherAtLon = qLon; }
                     // sin datos, o con el pronóstico guardado (#46): reintenta en 5 min para traer el de internet
                     if (n == null || n.cachedAt > 0) weatherAt = SystemClock.elapsedRealtime() - 25 * 60 * 1000L;
                     showWeather();
@@ -14760,8 +15037,15 @@ public class Main extends Activity {
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
             }});
         final boolean splitOn = "prayer".equals(prefs.getString("map_split", "off"));
-        choice(look, "Extra window next to the map", "Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style",
-            new String[]{"Off", "Prayer times"}, splitOn ? 1 : 0, new IntCb() { public void on(int i) {
+        choice(look, "Extra window next to the map", premiumActive()
+                ? "Custom theme styles build their own home screen; the extra window needs the Classic layout"
+                : "Shrinks the live map and puts today's prayer times in a second window (map + prayer times). Also available with the Classic style",
+            new String[]{"Off", "Prayer times"}, splitOn && !premiumActive() ? 1 : 0, new IntCb() { public void on(int i) {
+                if (i == 1 && premiumActive()) {
+                    toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
+                    showSettings(C_STYLE);
+                    return;
+                }
                 prefs.edit().putString("map_split", i == 1 ? "prayer" : "off").apply();
                 rebuild();
                 showSettings(C_STYLE);
@@ -15802,7 +16086,11 @@ public class Main extends Activity {
             }});
         final boolean besideMap = "prayer".equals(prefs.getString("map_split", "off"));
         row(mo, "Prayer times beside the map", "The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed",
-            besideMap ? "On" : "Off", new Runnable() { public void run() {
+            besideMap ? (premiumActive() ? "Classic only" : "On") : "Off", new Runnable() { public void run() {
+                if (!besideMap && premiumActive()) {
+                    toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
+                    return;
+                }
                 prefs.edit().putString("map_split", besideMap ? "off" : "prayer").apply();
                 rebuild();
                 showSettings(C_MAP);

@@ -2354,6 +2354,12 @@ Updating the mosque data…	جارٍ تحديث بيانات المسجد…
 Could not update the data. The last saved data is kept	تعذر تحديث البيانات. تم الاحتفاظ بآخر بيانات محفوظة
 Mosque data updated	تم تحديث بيانات المسجد
 Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above	تطبيق «مساجد الكويت» الرسمي لوزارة الأوقاف الكويتية. يتحدث عند اختيار المسجد وحسب المعدل المحدد أعلاه
+Searches OpenStreetMap for the nearest mosque using the car's location	يبحث في OpenStreetMap عن أقرب مسجد بموقع السيارة
+Searches OpenStreetMap again from the car's location and takes the nearest mosque	يبحث من جديد في OpenStreetMap بموقع السيارة ويأخذ أقرب مسجد
+OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques	OpenStreetMap (بيانات مفتوحة): يُؤخذ أقرب مسجد من موقع السيارة. مواقيت الإقامة متاحة فقط لمساجد الكويت الرسمية
+The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques	أقرب مسجد من OpenStreetMap؛ مواقيت الإقامة متاحة فقط لمساجد الكويت الرسمية
+Follows the car's location automatically. Tap to fix Kuwait or enter coordinates	يتابع موقع السيارة تلقائيًا. اضغط لتثبيت الكويت أو إدخال إحداثيات
+There is no GPS location yet. It will follow the GPS when it arrives	لا يوجد موقع GPS بعد. سيتابع الـGPS عند وصوله
 Remaining	المتبقي
 Next iqama	الإقامة القادمة
 No iqama data	لا توجد بيانات إقامة
@@ -2726,3 +2732,6 @@ Recitation source	مصدر التلاوة
 Recitation streamed from mp3quran.net (CDN); if that server does not respond, it plays from quranicaudio.com. It is not saved on the device; it lasts while the current surah is paused	تُبثّ التلاوة من mp3quran.net (شبكة توصيل)؛ وإذا لم يستجب هذا الخادم فتُشغّل من quranicaudio.com. لا تُحفظ على الجهاز وتستمر ما دامت السورة الحالية متوقفة مؤقتاً
 Prayer times beside the map	مواقيت الصلاة بجانب الخريطة
 The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed	تصغر الخريطة المباشرة وتبقى مواقيت اليوم (ring العد التنازلي والإقامة) ظاهرة أثناء القيادة أو الملاحة؛ تعمل داخل كويت ستايل فلا حاجة لأي حساب
+Custom theme styles build their own home screen; the extra window needs the Classic layout	الأنماط المخصصة تبني شاشتها الرئيسية بنفسها؛ النافذة الإضافية تحتاج تخطيط «كلاسيك»
+The extra window needs the Classic layout. Switch the theme style to Classic first	النافذة الإضافية تحتاج تخطيط «كلاسيك». حوّل نمط المظهر إلى «كلاسيك» أولًا
+Classic only	كلاسيك فقط

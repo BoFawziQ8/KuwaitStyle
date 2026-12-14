@@ -2,6 +2,12 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.12
+- **Riding du'a corrected and clearer**: the verse now reads «وَإِنَّا إِلَى رَبِّنَا لَمُنْقَلِبُونَ» (it was printed «لمنقلبين»); the whole du'a is bold, clearer and centered, with the hadith narration in gold and the source in green.
+- **The extra prayer-times window now works**: the live map really shrinks and the prayer window opens beside it, including with the map card; with custom theme styles a clear message asks to switch to Classic instead of doing nothing.
+- **Nearest mosque and iqama refresh fixed**: the refresh button searches with the car's real location; inside Kuwait it uses the official Kuwait mosques data, outside Kuwait (or when the official data does not answer) it uses OpenStreetMap, and it shows the saved mosque's name. OpenStreetMap mosques have no iqama times.
+- **Location, weather, prayer times and iqama at startup**: the app reads the car's location as soon as it starts and imports the weather, the prayer times and the nearest mosque's iqama with it; the prayer location follows the car automatically (or stays fixed to Kuwait/coordinates), the weather is refetched after moving to another area, and the automatic mosque changes when the car moves more than 5 km away.
+
 ## KuwaitStyle 1.0.11
 - **Fixed the startup crash on Android 13 boxes**: an adhan alarm saved for an older time (for example after the screen corrected its clock) started the adhan service without its ongoing notification, and Android closed the whole app right after the home screen appeared. Such an alarm is now ignored and rescheduled before the service is started, and the adhan service posts its notification first in every case.
 - **The iqama refresh imports the nearest mosque** from the official Kuwait mosques data and updates the iqama; it no longer opens the maps app by itself. The mosque name and **Open in maps** still open it when you ask.
