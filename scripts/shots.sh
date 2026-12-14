@@ -23,6 +23,11 @@ adb shell settings put global hide_error_dialogs 1 || true
 for perm in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE; do
   adb shell pm grant "$PKG" "android.permission.$perm" || true
 done
+# Las capturas deben salir con datos de Kuwait: el emulador, sin tocar nada, se ubica en California
+# (mapa, clima y mensajes de mezquita). Solo GPS, para que la red no vuelva a ponerlo allí.
+adb shell settings put secure location_mode 3 || true
+adb shell settings put secure location_providers_allowed gps || true
+adb emu geo fix 47.9774 29.3759 >/dev/null 2>&1 || true
 adb shell wm size
 adb shell wm density
 
