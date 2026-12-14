@@ -152,6 +152,10 @@ public class Main extends Activity {
     /** 1.0.12: la primera ubicación del aparato tras abrir; con ella se ponen clima, oración y mezquita. */
     private boolean locatedThisRun;
     private float prayerAutoLat = Float.NaN, prayerAutoLon = Float.NaN;
+    /** 1.0.14: última posición con la que se revisó la mezquita más cercana (cada km recorrido). */
+    private float mosqueCheckLat = Float.NaN, mosqueCheckLon = Float.NaN;
+    /** 1.0.14: tablas de oraciones visibles {vista, tamaño, alto} para rehacerlas al cambiar de zona. */
+    private final ArrayList<Object[]> prayerTables = new ArrayList<Object[]>();
     private LinearLayout panelWx, panelWxHours;
     private ImageView panelWxIc;
     private TextView panelWxTemp, panelWxDesc, panelWxHiLo;
@@ -855,6 +859,25 @@ public class Main extends Activity {
         prayerTodayTable = fresh;
     }
 
+    /** 1.0.14: al cambiar la ubicación se rehacen las tablas de oraciones visibles con los horarios nuevos,
+     *  sin reconstruir toda la pantalla. */
+    private void refreshPrayerTables() {
+        for (int i = 0; i < prayerTables.size(); i++) {
+            Object[] e = prayerTables.get(i);
+            LinearLayout t = (LinearLayout) e[0];
+            android.view.ViewParent vp = t.getParent();
+            if (!(vp instanceof LinearLayout)) continue;
+            LinearLayout parent = (LinearLayout) vp;
+            int idx = parent.indexOfChild(t);
+            if (idx < 0) continue;
+            LinearLayout fresh = prayerTable((Float) e[1], TEXT, MUTED, RED, (Float) e[2]);
+            android.view.ViewGroup.LayoutParams lp = t.getLayoutParams();
+            parent.removeViewAt(idx);
+            parent.addView(fresh, idx, lp);
+            e[0] = fresh;
+        }
+    }
+
     // KuwaitStyle: barra de la recitación (arriba) y reproductor del Corán
     private LinearLayout quranPill;
     private TextView quranPillTv;
@@ -933,8 +956,10 @@ public class Main extends Activity {
         p1.addView(cd, new LinearLayout.LayoutParams(-1, -2));
         float avail = Math.max(48f, hh - pad * 1.1f
                 - fs * (prayerHijriTv != null ? (narrow ? 4.9f : 3.9f) : (narrow ? 4.1f : 3.1f)) - 10f);
-        p1.addView(prayerTable(Math.max(8.5f, Math.min(14f, avail / 7f * 0.62f)), TEXT, MUTED, RED, avail),
-            new LinearLayout.LayoutParams(-1, 0, 1f));
+        float tfs = Math.max(8.5f, Math.min(14f, avail / 7f * 0.62f));
+        LinearLayout tbl = prayerTable(tfs, TEXT, MUTED, RED, avail);
+        p1.addView(tbl, new LinearLayout.LayoutParams(-1, 0, 1f));
+        prayerTables.add(new Object[]{tbl, tfs, avail});
         p1.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
 
         // Página 2: la mezquita más cercana y su iqama. 1.0.9: aspecto propio (anillo + fichas), no una copia
@@ -1930,7 +1955,9 @@ public class Main extends Activity {
         if (!prefs.getBoolean("mosque_auto", true)) return;
         long now = System.currentTimeMillis();
         boolean have = prefs.getString("mosque_id", "").length() > 0;
-        if (have && !prefs.getBoolean("mosque_pick_auto", false)) return;
+        // 1.0.14: las mezquitas guardadas antes de 1.0.12 no llevan la marca; se toman como automáticas
+        // (elegidas por cercanía), salvo que se hayan elegido a mano desde la lista en 1.0.12 o después.
+        if (have && !prefs.getBoolean("mosque_pick_auto", true)) return;
         if (!have && now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
         if (now - prefs.getLong("mosque_auto_try", 0) < 30 * 60000L) return;   // si falló, reintenta cada media hora
         if (mosqueBusy) return;
@@ -1941,7 +1968,7 @@ public class Main extends Activity {
                 double mlon = Double.parseDouble(prefs.getString("mosque_lon", ""));
                 if (distKm(mlat, mlon, la, lo) < 5) return;
             } catch (Throwable e) {
-                if (now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
+                // sin coordenadas de la mezquita guardada no se puede medir la distancia: se busca la más cercana
             }
         }
         mosqueBusy = true;
@@ -3138,6 +3165,7 @@ public class Main extends Activity {
 
     private void build0(int W, int H) {
         root.removeAllViews();
+        prayerTables.clear();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
         idlePlaceTv = idleCountTv = idleMosqueTv = idleIqamaTv = idleHijriTv = null;
         // versión de prueba: simular otra pantalla (p. ej. una ancha de 1920x720 en una tablet)
@@ -5716,9 +5744,15 @@ public class Main extends Activity {
         locatedThisRun = true;
         followDevicePrayer(l);
         if (first || farFromWeather(l.getLatitude(), l.getLongitude())) maybeWeather();
-        if (!first) return;
-        prefs.edit().putLong("mosque_auto_try", 0).apply();   // el primer intento de mezquita pudo usar la posición vieja
-        h.post(new Runnable() { public void run() { maybeAutoMosque(); } });
+        // 1.0.14: la mezquita más cercana se revisa con el mismo movimiento que actualiza la oración y la zona,
+        // no solo al arrancar: cada kilómetro recorrido se comprueba si toca cambiar de mezquita.
+        float la = (float) l.getLatitude(), lo = (float) l.getLongitude();
+        if (first || Float.isNaN(mosqueCheckLat) || distKm(mosqueCheckLat, mosqueCheckLon, la, lo) > 1) {
+            mosqueCheckLat = la;
+            mosqueCheckLon = lo;
+            if (first) prefs.edit().putLong("mosque_auto_try", 0).apply();   // el primer intento pudo usar la posición vieja
+            h.post(new Runnable() { public void run() { maybeAutoMosque(); } });
+        }
     }
 
     /** La ubicación de las oraciones sigue al aparato salvo que el usuario fije Kuwait o unas coordenadas. */
@@ -5736,6 +5770,8 @@ public class Main extends Activity {
         if (wasKw != inKuwait()) {
             rebuild();
             if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
+        } else {
+            refreshPrayerTables();
         }
     }
 
@@ -12558,7 +12594,8 @@ public class Main extends Activity {
     private final LocationListener netListener = new LocationListener() {
         public void onLocationChanged(Location l) {
             if (!validLoc(l)) return;
-            if (lastFix == 0) feedMap(l);
+            // 1.0.14: si el GPS llevaba 15 s callado, la red también ubica el mapa (y con él la mezquita)
+            if (lastFix == 0 || SystemClock.elapsedRealtime() - lastFix > 15000) feedMap(l);
             deviceLocated(l);
         }
         public void onStatusChanged(String p, int st, Bundle e) { }

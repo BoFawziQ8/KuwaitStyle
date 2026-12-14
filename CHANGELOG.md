@@ -2,6 +2,9 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.14
+- **The nearest mosque now updates by itself with the prayer times and the area**: as the car moves, the nearest mosque is re-checked with the same position update (every kilometre checked, and replaced when the car is more than 5 km from it), instead of waiting for the hourly check or a tap on refresh. Mosques saved by versions before 1.0.12 are treated as automatic again (a mosque picked by hand from the list in 1.0.12 or later stays fixed). The prayer-times table on the screen is also rebuilt when the area changes, so times, area and mosque refresh together. Everything in 1.0.13 is included.
+
 ## KuwaitStyle 1.0.13
 - **Long place names fit again**: on the prayer card and in the extra prayer-times window, a long place name (for example an area or province outside Kuwait) now gets its own line in the narrow window or is shortened at its end, instead of overlapping «Prayer times». Everything in 1.0.12 is included.
 
