@@ -1455,6 +1455,10 @@ public class LiveMapView extends View {
                     : provider == 7 || provider == 8 || provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
                     : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
+            if (Nav.active == null && w < text.measureText(attr) + 200 * s) {   // mapa angosto: debajo de los botones de arriba
+                ax = 10 * s;
+                ay = 62 * s;
+            }
             if (attrY >= 0 && (Nav.active == null || attrCenter)) { ax = attrCenter ? attrX - text.measureText(attr) / 2f : attrX + leftInset; ay = attrY; }
             if (bd && fadeEdge == 1 && fadeLen > 0) {
                 // Cobalto: antes del difuminado (si no, queda detrás de la tarjeta del reproductor) y un poco más
