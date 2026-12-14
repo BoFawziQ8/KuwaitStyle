@@ -15213,9 +15213,9 @@ public class Main extends Activity {
     private void applyFreeTheme(FreeTheme t) {
         boolean classic = t == FREE_THEMES[0];
         boolean otis = "otis".equals(prefs.getString("skin", "classic"));
+        boolean alreadyClassic = classic && themeInUse(FREE_THEMES[0]);
         SharedPreferences.Editor e = prefs.edit()
             .putBoolean("show_car", t.car).putBoolean("show_player", true)
-            .putBoolean("music_prayer", true)
             .putString("player_side", t.left ? "left" : "right")
             .putString("nav_btn_side", "auto")
             .putBoolean("aa_panel_open", t.panel)
@@ -15223,8 +15223,12 @@ public class Main extends Activity {
             .remove("premium_theme");   // un tema gratis quita el premium
         // 1.0.16: cada tema gratis conserva su diseño. Classic usa la ventana extra para el reproductor
         // (y las oraciones en la tarjeta de la derecha); los demás abren ahí las oraciones y dejan el
-        // reproductor en su sitio (izquierda, derecha…).
-        if (!otis) e.putString("map_split", classic ? "player" : "prayer");
+        // reproductor en su sitio (izquierda, derecha…). Si ya está Classic, se respeta lo elegido.
+        if (!alreadyClassic) e.putBoolean("music_prayer", true);
+        if (!otis) {
+            if (!classic) e.putString("map_split", "prayer");
+            else if (!alreadyClassic) e.putString("map_split", "player");
+        }
         if (!t.car) e.putBoolean("map_gauge", t.gauge).putBoolean("car_speed", true).putString("map_gauge_corner", t.corner);
         e.apply();
         rebuild();
