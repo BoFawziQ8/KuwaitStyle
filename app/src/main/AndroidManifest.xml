@@ -40,7 +40,7 @@
         android:hardwareAccelerated="true" android:largeHeap="true"
         android:usesCleartextTraffic="true">
         <activity android:name="com.stradaos.launcher.Main" android:label="${appLabel}"
-            android:launchMode="singleTask" android:stateNotNeeded="true" android:clearTaskOnLaunch="true"
+            android:launchMode="singleTask" android:exported="true" android:stateNotNeeded="true" android:clearTaskOnLaunch="true"
             android:excludeFromRecents="true" android:screenOrientation="unspecified"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"
             android:windowSoftInputMode="adjustNothing">
@@ -51,6 +51,59 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- 1.0.15: navigation links shared from WhatsApp or any app: «Kuwait Finder» in the Open with list -->
+        <activity-alias android:name="com.stradaos.launcher.OpenMapsLink"
+            android:targetActivity="com.stradaos.launcher.Main" android:label="Kuwait Finder"
+            android:icon="@drawable/ic_launcher" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="geo"/>
+                <data android:scheme="google.navigation"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="maps.google.com"/>
+                <data android:host="maps.google.com.kw"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="www.google.com"/>
+                <data android:host="google.com"/>
+                <data android:host="www.google.com.kw"/>
+                <data android:host="google.com.kw"/>
+                <data android:host="*.google.com"/>
+                <data android:path="/maps"/>
+                <data android:pathPrefix="/maps"/>
+                <data android:pathPrefix="/maps/"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="maps.app.goo.gl"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="http"/>
+                <data android:scheme="https"/>
+                <data android:host="goo.gl"/>
+                <data android:pathPrefix="/maps"/>
+            </intent-filter>
+        </activity-alias>
         <activity android:name="com.stradaos.launcher.FakeHome" android:enabled="false" android:exported="true"
             android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>

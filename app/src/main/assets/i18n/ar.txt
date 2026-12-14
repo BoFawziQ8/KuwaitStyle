@@ -2739,5 +2739,8 @@ The live map shrinks and today's prayer times (countdown ring and iqama) stay in
 Custom theme styles build their own home screen; the extra window needs the Classic layout	الأنماط المخصصة تبني شاشتها الرئيسية بنفسها؛ النافذة الإضافية تحتاج تخطيط «كلاسيك»
 The extra window needs the Classic layout. Switch the theme style to Classic first	النافذة الإضافية تحتاج تخطيط «كلاسيك». حوّل نمط المظهر إلى «كلاسيك» أولًا
 Classic only	كلاسيك فقط
+Couldn't open the link	تعذّر فتح الرابط
+Couldn't find the destination	تعذّر العثور على الوجهة
+Shared location	موقع مشترك
 
 Audio player	مشغّل الصوتيات

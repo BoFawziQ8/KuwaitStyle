@@ -172,6 +172,11 @@ public class Main extends Activity {
     private Nav.LaneStripView navLaneView;
     private TextView navDistTv, navStepTv, navEtaTv, speedSignTv, camBadgeTv, topNavDistTv;
     private final List<Nav.Place> pendingStops = new ArrayList<Nav.Place>();
+    // 1.0.15: navigation links shared from WhatsApp or other apps, answered by Kuwait Finder on the home screen
+    private String pendingMapsLink;
+    private Nav.Place pendingLinkDest;
+    private int linkGen;
+    private final Runnable linkRun = new Runnable() { public void run() { processPendingMapsLink(); } };
     private LiveMapView liveMap;
     private MediaWatcher mediaWatcher;
     private Hcn hcn;   // pantallas HCN / Hengchen (issue #5)
@@ -225,6 +230,7 @@ public class Main extends Activity {
         migrateOrSetup();
         if (Canal.PLAY) Pay.init(this, new Runnable() { public void run() { playOwnedChanged(); } });
         testHook(getIntent());
+        if (MapsLink.isMapsIntent(getIntent())) pendingMapsLink = getIntent().getDataString();
         applyTheme();
         applyAccent();
         // escáner OBD-II: si está encendido y elegido, el monitor arranca con StradaOS (alertas aunque no se mire)
@@ -2501,6 +2507,12 @@ public class Main extends Activity {
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         closeDrawer();
+        if (i != null && MapsLink.isMapsIntent(i)) {
+            setIntent(i);
+            pendingMapsLink = i.getDataString();
+            h.removeCallbacks(linkRun);
+            h.post(linkRun);
+        }
         // 2.49 (#125): el botón Inicio de la pantalla (con StradaOS ya delante) vuelve al tablero: cierra Ajustes y paneles
         if (i != null && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)
                 && !i.getBooleanExtra("vehiculo", false) && !i.getBooleanExtra("celular", false) && i.getStringExtra("prueba") == null) goDashboard();
@@ -3293,6 +3305,10 @@ public class Main extends Activity {
         build0(W, H);
         attachVehicle();
         attachPhone();
+        if (pendingMapsLink != null) {
+            h.removeCallbacks(linkRun);
+            h.post(linkRun);
+        }
     }
 
     private void build0(int W, int H) {
@@ -5922,6 +5938,11 @@ public class Main extends Activity {
         if (l != null && !validLoc(l)) return;
         if (l != null) {
             wLat = l.getLatitude(); wLon = l.getLongitude();
+            if (pendingLinkDest != null) {
+                final Nav.Place linkDest = pendingLinkDest;
+                pendingLinkDest = null;
+                h.post(new Runnable() { public void run() { if (!isFinishing()) startLinkNavigation(linkDest); } });
+            }
             if (Nav.active != null) {
                 Nav.onLocation(this, l, useMph(), new Runnable() {
                     public void run() {
@@ -12338,6 +12359,94 @@ public class Main extends Activity {
             })
             .setNegativeButton(I18n.t("Cancel"), null)
             .show();
+    }
+
+    /** 1.0.15: a maps link shared from WhatsApp or another app opens on the home screen with Kuwait Finder navigation. */
+    private void processPendingMapsLink() {
+        final String raw = pendingMapsLink;
+        if (raw == null) return;
+        if (root == null || root.getWidth() == 0 || board == null) return;   // the home screen is still being built
+        pendingMapsLink = null;
+        pendingLinkDest = null;
+        final int gen = ++linkGen;
+        if (getPackageName().endsWith(".debug")) android.util.Log.w("StradaNav", "Maps link: " + raw);
+
+        if (!prefs.getBoolean("setup_done", false)) prefs.edit().putBoolean("setup_done", true).putBoolean("home_never", true).apply();
+        removeWelcome();
+        try { if (wizardDlg != null) wizardDlg.dismiss(); } catch (Throwable ignored) { }
+        hideIdle();
+
+        boolean rebuildHome = false;
+        SharedPreferences.Editor e = prefs.edit();
+        if (!prefs.getBoolean("map_live", true)) { e.putBoolean("map_live", true); rebuildHome = true; }
+        if (!navInternal()) { e.putString("nav_app", "internal"); rebuildHome = true; }
+        if (prefs.getBoolean("map_widget", false)) { e.putBoolean("map_widget", false); rebuildHome = true; }
+        if ("both".equals(prefs.getString("center_card", "map")) && prefs.getInt("center_page", 0) != 0)
+            e.putInt("center_page", 0);
+        e.apply();
+        if (rebuildHome) rebuild();
+        goDashboard();
+        if (liveMap != null && liveMap.isExploring()) liveMap.follow();
+        if (centerPager != null && centerPager.page() != 0) centerPager.setPage(0);
+
+        if (MapsLink.isShortLink(raw)) {
+            new Thread(new Runnable() {
+                public void run() {
+                    final String resolved = MapsLink.resolveShortLink(raw, 8000);
+                    h.post(new Runnable() {
+                        public void run() {
+                            if (gen != linkGen || isFinishing()) return;
+                            if (resolved == null) { toast("Couldn't open the link"); return; }
+                            handleMapsDest(MapsLink.parse(resolved), gen);
+                        }
+                    });
+                }
+            }, "KuwaitStyle-MapLink").start();
+            return;
+        }
+        handleMapsDest(MapsLink.parse(raw), gen);
+    }
+
+    private void handleMapsDest(final MapsLink.Dest d, final int gen) {
+        if (getPackageName().endsWith(".debug")) android.util.Log.w("StradaNav", "Maps destination: "
+                + (d == null ? "null" : d.hasCoords() ? d.lat + "," + d.lon + " " + d.name : "q=" + d.query));
+        if (d == null) { toast("Couldn't open the link"); return; }
+        if (d.hasCoords()) {
+            Nav.Place p = Nav.pointPlace(d.lat, d.lon);
+            if (d.name != null && d.name.trim().length() > 0) {
+                p.name = d.name.trim();
+                p.sub = I18n.t("Shared location");
+            }
+            startLinkNavigation(p);
+            return;
+        }
+        if (d.query == null || d.query.trim().length() == 0) { toast("Couldn't find the destination"); return; }
+        final String q = d.query.trim();
+        double bl = !Double.isNaN(d.biasLat) ? d.biasLat : (!Double.isNaN(wLat) ? wLat : 29.3759);
+        double bo = !Double.isNaN(d.biasLon) ? d.biasLon : (!Double.isNaN(wLon) ? wLon : 47.9774);
+        toast("Searching…");
+        Nav.search(Main.this, q, bl, bo, useMph(), new Nav.SearchCb() {
+            public void onResult(List<Nav.Place> places, String error) {
+                if (gen != linkGen || isFinishing()) return;
+                if (places == null || places.isEmpty()) { toast("Couldn't find the destination"); return; }
+                startLinkNavigation(places.get(0));
+            }
+        });
+    }
+
+    private void startLinkNavigation(final Nav.Place dest) {
+        if (dest == null) return;
+        pendingStops.clear();
+        seedLastLocation();
+        if (Double.isNaN(wLat) || Double.isNaN(wLon)) {
+            pendingLinkDest = dest;
+            toast("Waiting for GPS signal to calculate the route");
+            return;
+        }
+        pendingLinkDest = null;
+        List<Nav.Place> stops = new ArrayList<Nav.Place>(1);
+        stops.add(dest);
+        startRouteWithStops(stops, dest, false);
     }
 
     private void startInternalNav(final Nav.Place dest) {
