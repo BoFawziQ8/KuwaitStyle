@@ -562,7 +562,8 @@ public class Main extends Activity {
         maybeWeather();
         h.removeCallbacks(mosqueRefreshTick);
         h.postDelayed(mosqueRefreshTick, 6000);
-        h.postDelayed(new Runnable() { public void run() { autoChecks(); } }, 4000);
+        boolean bootCheck = prefs.getBoolean("upd_boot", false) || SystemClock.elapsedRealtime() < 180000L;
+        h.postDelayed(new Runnable() { public void run() { autoChecks(); } }, bootCheck ? 1200 : 4000);
         updateClock();
         refreshStates();
         startGps();
@@ -18413,7 +18414,7 @@ public class Main extends Activity {
         final boolean fd = Updates.fromFdroid(this);
         if (fd) row(u, "Instalado desde " + Updates.storeName(this), "Updates arrive through that app", null, null);
         toggle(u, fd ? "Also notify about versions on GitHub" : "Check for updates automatically",
-            fd ? "Optional: GitHub downloads don't go through the store's review" : "When StradaOS opens with internet, once a day",
+            fd ? "Optional: GitHub downloads don't go through the store's review" : "Every time the device starts, and once a day when StradaOS opens with internet",
             prefs.getBoolean("auto_update", !fd), new IntCb() { public void on(final int i) {
                 if (i == 1 && fd) {
                     new TB(Main.this, dlg()).setTitle("Updates from GitHub")
@@ -18464,6 +18465,7 @@ public class Main extends Activity {
     // ───────────────────────── actualizaciones, estrella y donaciones ─────────────────────────
 
     private boolean updBusy, promptShown;
+    private int bootUpdTries;
 
     /** Al volver al inicio: busca versión nueva (1 vez al día) o, si toca, el recuadro «¿Te gusta StradaOS?». */
     private void autoChecks() {
@@ -18478,7 +18480,10 @@ public class Main extends Activity {
         boolean auto = prefs.getBoolean("auto_update", !Updates.fromFdroid(this));
         if (getPackageName().endsWith(".debug")) auto = false;   // la versión de prueba no ofrece actualizar a la normal
         if (Canal.PLAY) auto = false;                            // en Play actualiza la tienda
-        if (auto && now - prefs.getLong("upd_last", 0) > 20L * 3600 * 1000) { checkUpdates(false); return; }
+        // 1.0.16: al encender el equipo se consulta en cuanto abre el inicio, aunque la última búsqueda sea reciente
+        boolean boot = prefs.getBoolean("upd_boot", false)
+                || (SystemClock.elapsedRealtime() < 180000L && now - prefs.getLong("upd_last", 0) > 60000L);
+        if (auto && (boot || now - prefs.getLong("upd_last", 0) > 20L * 3600 * 1000)) { checkUpdates(false); return; }
         // recuadro tipo SimpMusic: tras 5 días de uso y 15 aperturas, y luego cada 45 días si eligió «Más tarde»
         int opens = prefs.getInt("opens", 0) + 1;
         long first = prefs.getLong("first_use", 0);
@@ -18500,6 +18505,14 @@ public class Main extends Activity {
             public void onResult(final Updates.Release r, final String err) {
                 h.post(new Runnable() { public void run() {
                     updBusy = false;
+                    if (err == null) {
+                        bootUpdTries = 0;
+                        prefs.edit().putBoolean("upd_boot", false).apply();
+                    } else if (prefs.getBoolean("upd_boot", false) && bootUpdTries < 4) {
+                        // la red del coche puede tardar unos segundos tras encender: se reintenta un poco después
+                        bootUpdTries++;
+                        h.postDelayed(new Runnable() { public void run() { if (resumed) autoChecks(); } }, 15000);
+                    }
                     if (settingsView != null && settingsCat == C_ABOUT) showSettings(C_ABOUT);
                     if (r != null) {
                         if (manual || !r.version.equals(prefs.getString("upd_skip", ""))) updateDialog(r);

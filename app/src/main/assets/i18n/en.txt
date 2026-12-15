@@ -286,7 +286,7 @@ Updates arrive through that app	Updates arrive through that app
 Also notify about versions on GitHub	Also notify about versions on GitHub
 Check for updates automatically	Check for updates automatically
 Optional: GitHub downloads don't go through the store's review	Optional: GitHub downloads don't go through the store's review
-When StradaOS opens with internet, once a day	When StradaOS opens with internet, once a day
+Every time the device starts, and once a day when StradaOS opens with internet	Every time the device starts, and once a day when StradaOS opens with internet
 Updates from GitHub	Updates from GitHub
 You installed StradaOS from {}. If you turn this on, StradaOS will check the versions published at github.com/{} once a day and offer to download them from there.\n\nThose downloads don't go through the store's review. GitHub may have a version a little before the store.	You installed StradaOS from {}. If you turn this on, StradaOS will check the versions published at github.com/{} once a day and offer to download them from there.\n\nThose downloads don't go through the store's review. GitHub may have a version a little before the store.
 Turn on	Turn on

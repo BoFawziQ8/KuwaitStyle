@@ -286,7 +286,7 @@ Updates arrive through that app	تصل التحديثات عبر ذلك التط
 Also notify about versions on GitHub	التنبيه أيضاً بالإصدارات على GitHub
 Check for updates automatically	التحقق من التحديثات تلقائياً
 Optional: GitHub downloads don't go through the store's review	اختياري: تنزيلات GitHub لا تمر بمراجعة المتجر
-When StradaOS opens with internet, once a day	عند فتح StradaOS مع وجود إنترنت، مرة يومياً
+Every time the device starts, and once a day when StradaOS opens with internet	عند كل تشغيل للجهاز، ومرة يوميًا عند فتح StradaOS مع وجود إنترنت
 Updates from GitHub	التحديثات من GitHub
 You installed StradaOS from {}. If you turn this on, StradaOS will check the versions published at github.com/{} once a day and offer to download them from there.\n\nThose downloads don't go through the store's review. GitHub may have a version a little before the store.	لقد ثبّت StradaOS من {}. إذا فعّلت هذا، سيتحقق StradaOS مرة يومياً من الإصدارات المنشورة على github.com/{} ويعرض عليك تنزيلها من هناك.\n\nهذه التنزيلات لا تمر بمراجعة المتجر. قد يتوفر الإصدار على GitHub قبل المتجر بقليل.
 Turn on	تفعيل

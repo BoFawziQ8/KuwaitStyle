@@ -65,7 +65,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
-**Updates:** open **Settings → About → Updates** and tap **Check for updates**. The update channel is this repository's [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page; new versions install on top of the old one with the same signature.
+**Updates:** open **Settings → About → Updates** and tap **Check for updates**. The update channel is this repository's [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page; new versions install on top of the old one with the same signature. With **Check for updates automatically** on (default), KuwaitStyle also checks as soon as the device starts and then once a day.
 
 ### Compatibility
 
@@ -128,7 +128,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 
-**التحديثات:** افتح **الإعدادات ← حول ← التحديثات** واضغط **البحث عن تحديثات**. قناة التحديث هي صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases) لهذا المستودع، وتُثبَّت النسخ الجديدة فوق القديمة بنفس التوقيع.
+**التحديثات:** افتح **الإعدادات ← حول ← التحديثات** واضغط **البحث عن تحديثات**. قناة التحديث هي صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases) لهذا المستودع، وتُثبَّت النسخ الجديدة فوق القديمة بنفس التوقيع. ومع تفعيل **التحقق من التحديثات تلقائيًا** (افتراضيًا) يفحص كويت ستايل التحديث فور تشغيل الجهاز ثم مرة يوميًا.
 
 ### التوافق
 
