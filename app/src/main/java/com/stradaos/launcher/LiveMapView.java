@@ -750,7 +750,7 @@ public class LiveMapView extends View {
                 + "\nLive traffic: " + (trafficTpl() != null ? "active" : "inactive")
                 + "\nStreet name: " + (roadLabel ? RoadName.info() : "off")
                 + "\nCross streets: " + (crossLabels ? CrossNames.lastInfo : "off")
-                + "\nView: " + (tilt3d ? "3D" : "2D") + " · tiles in the last frame: " + lastTiles
+                + "\nView: " + (tiltedView() ? "3D" : "2D") + " · tiles in the last frame: " + lastTiles
                 + fps(0, "2D") + fps(1, "3D")
                 + "\nTiles downloaded: " + okCount + " · cached: " + cached
                 + "\nConsecutive errors: " + netErrors + "\nLast error: " + lastError
@@ -836,10 +836,15 @@ public class LiveMapView extends View {
     /** 2.49: «Alejar con la velocidad»: 0 = automático (menos en mapas pequeños o 3D), 1 = siempre (como antes), 2 = nunca. */
     static int speedZoom;
 
+    /** Vista inclinada en 3D: la opción del mapa o, 1.0.17, siempre mientras hay una ruta activa. */
+    private boolean tiltedView() {
+        return tilt3d || (Nav.active != null && Nav.altRoutes == null);
+    }
+
     /** ¿Recuadro de mapa pequeño (en unidades de la pantalla de 1024×600) o vista 3D? */
     boolean compact() {
         float w = getWidth() / s, h = getHeight() / s;
-        return tilt3d || (w > 0 && h > 0 && (h < 380 || w < 520));
+        return tiltedView() || (w > 0 && h > 0 && (h < 380 || w < 520));
     }
 
     /** Vuelve a calcular el zoom automático (cambió la opción o el 2D/3D). */
@@ -1355,7 +1360,7 @@ public class LiveMapView extends View {
             // 2.43 (#62): vista inclinada solo siguiendo al carro (explorando, plana al instante: el dedo mueve el mapa plano)
             float tv;
             if (ex) { tiltV = 0; tiltMoving = false; tv = 0; }
-            else tv = stepTilt(tilt3d, now);
+            else tv = stepTilt(tiltedView(), now);
             boolean tilted = tv > 0.05f;
             // lo que se ve del mapa: toda la vista o, en Sport Cockpit, el hueco (círculo de Cabina o píldora de Mapa)
             float vT = focusOn ? fT : 0, vB = focusOn ? fB : h, vL = focusOn ? fL : 0, vR = focusOn ? fR : w;

@@ -2729,6 +2729,42 @@ public class Nav {
         return new double[]{bestD, bestI, bestT};
     }
 
+    /**
+     * 1.0.17: punto de la ruta más cercano a la lectura del GPS (lat, lon, rumbo del tramo, distancia recorrida al eje).
+     * Devuelve null si no hay ruta, la lectura es muy imprecisa o el carro está claramente fuera de la ruta.
+     */
+    public static double[] snapFix(Location l) {
+        Route r = active;
+        if (r == null || l == null || r.pts == null || r.pts.length < 4) return null;
+        if (l.hasAccuracy() && l.getAccuracy() > 70f) return null;
+        double lat = l.getLatitude(), lon = l.getLongitude();
+        int nPts = r.pts.length / 2;
+        int lo = Math.max(0, curPtIdx - 8);
+        int hi = Math.min(nPts - 2, curPtIdx + 60);
+        double[] res = closestOnRange(r.pts, lat, lon, lo, hi);
+        if (res[0] > 40 && (lo > 0 || hi < nPts - 2)) {
+            double[] full = closestOnRange(r.pts, lat, lon, 0, nPts - 2);
+            if (full[0] < res[0]) res = full;
+        }
+        double acc = l.hasAccuracy() ? l.getAccuracy() : 15.0;
+        double maxCross = Math.max(22.0, Math.min(40.0, acc * 0.9));
+        if (res[0] > maxCross) return null;
+        int seg = (int) res[1];
+        double t = res[2];
+        double la1 = r.pts[seg * 2], lo1 = r.pts[seg * 2 + 1];
+        double la2 = r.pts[(seg + 1) * 2], lo2 = r.pts[(seg + 1) * 2 + 1];
+        double slat = la1 + (la2 - la1) * t, slon = lo1 + (lo2 - lo1) * t;
+        double br;
+        if (approxDist(la1, lo1, la2, lo2) >= 1.0) {
+            br = bearingDeg(la1, lo1, la2, lo2);
+        } else if (r.cumDistM != null && seg < r.cumDistM.length - 1) {
+            br = windowBearing(r.pts, r.cumDistM, seg, 1);
+        } else {
+            br = bearingDeg(la1, lo1, la2, lo2);
+        }
+        return new double[]{slat, slon, br, res[0]};
+    }
+
     private static double approxDist(double lat1, double lon1, double lat2, double lon2) {
         double ky = 111320.0;
         double kx = ky * Math.cos(Math.toRadians((lat1 + lat2) * 0.5));

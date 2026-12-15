@@ -6275,7 +6275,7 @@ public class Main extends Activity {
                             toast("You have arrived at your destination");
                         }
                         updateNavHud();
-                        if (liveMap != null) liveMap.invalidate();
+                        if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
                     }
                 });
                 updateNavHud();
@@ -6285,11 +6285,17 @@ public class Main extends Activity {
         }
         if (liveMap == null || l == null) return;
         float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0;
-        liveMap.setPosition(l.getLatitude(), l.getLongitude(), l.hasBearing() && kmh > 4 ? l.getBearing() : Float.NaN, kmh);
+        double mLat = l.getLatitude(), mLon = l.getLongitude();
+        float mBr = l.hasBearing() && kmh > 4 ? l.getBearing() : Float.NaN;
+        if (Nav.active != null) {
+            double[] sf = Nav.snapFix(l);
+            if (sf != null) { mLat = sf[0]; mLon = sf[1]; mBr = (float) sf[2]; }
+        }
+        liveMap.setPosition(mLat, mLon, mBr, kmh);
         // 2.43 (#85): nombre de la calle debajo de la flecha (del archivo .map o por internet, con calma)
-        if (LiveMapView.roadLabel && !roadDemo) RoadName.update(this, l.getLatitude(), l.getLongitude(), l.hasBearing() && kmh > 4 ? l.getBearing() : Float.NaN);
+        if (LiveMapView.roadLabel && !roadDemo) RoadName.update(this, mLat, mLon, mBr);
         // 2.49: calles que cruzan (globitos como en Google Maps)
-        CrossNames.update(l.getLatitude(), l.getLongitude(), l.hasBearing() && kmh > 4 ? l.getBearing() : Float.NaN, kmh);
+        CrossNames.update(mLat, mLon, mBr, kmh);
         liveMap.setVisibility(View.VISIBLE);
         updateMapTag();
     }
@@ -12970,6 +12976,7 @@ public class Main extends Activity {
         // mirando al carro con el zoom según la velocidad: primero se ve la ruta un momento y luego vuelve a «Seguir»,
         // deslizándose (si la ruta sigue activa)
         if (liveMap != null) {
+            liveMap.refreshAutoZoom();
             liveMap.invalidate();
             if (!liveMap.isFollowing()) {
                 final LiveMapView lmv = liveMap;
@@ -13091,7 +13098,7 @@ public class Main extends Activity {
         Nav.stop(this);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         updateNavHud();
-        if (liveMap != null) liveMap.invalidate();
+        if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
     }
 
     private void openNavMenu() {
@@ -16993,7 +17000,7 @@ public class Main extends Activity {
                     Nav.stop(Main.this);
                     LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
                     updateNavHud();
-                    if (liveMap != null) liveMap.invalidate();
+                    if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
                 }
                 rebuild(); showSettings(settingsCat);
             }});
@@ -19204,7 +19211,7 @@ public class Main extends Activity {
                 // sin esto el recuadro de guía seguía en el mapa hasta tocarlo (Andrés, Picanto 16 nov.)
                 LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
                 updateNavHud();
-                if (liveMap != null) liveMap.invalidate();
+                if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
             }
             refreshStates();
             if (after != null) after.run();
