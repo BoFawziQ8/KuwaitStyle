@@ -94,6 +94,35 @@ public class LiveMapView extends View {
         return x0 + size > PACI_MINX && x0 < PACI_MAXX && y1 - size < PACI_MAXY && y1 > PACI_MINY;
     }
 
+    // 1.0.16: contorno de Kuwait (lon, lat) para saber si un punto está dentro del país. Kuwait Finder es solo de Kuwait.
+    private static final double[][] KW_POLY = {
+        {46.553, 29.100}, {47.465, 29.000}, {47.585, 28.836}, {47.598, 28.762}, {47.591, 28.708}, {47.605, 28.655},
+        {47.709, 28.543}, {47.704, 28.524}, {48.430, 28.534}, {48.589, 28.639}, {48.664, 28.666}, {48.688, 28.697},
+        {49.005, 28.806}, {48.995, 28.877}, {48.932, 28.965}, {48.833, 29.013}, {48.714, 29.011}, {48.724, 29.083},
+        {48.708, 29.146}, {48.669, 29.203}, {48.614, 29.244}, {48.666, 29.332}, {48.664, 29.431}, {48.624, 29.502},
+        {48.539, 29.575}, {48.578, 29.639}, {48.455, 29.832}, {48.164, 30.022}, {48.076, 30.029}, {48.012, 29.990},
+        {47.964, 30.000}, {47.950, 29.992}, {47.683, 30.103}, {47.371, 30.104}, {47.173, 30.017}, {47.130, 29.971},
+        {47.082, 29.852}, {47.007, 29.722}, {46.998, 29.663}, {46.904, 29.525}, {46.866, 29.437}, {46.784, 29.355},
+        {46.671, 29.207}, {46.553, 29.100}
+    };
+
+    /** 1.0.16: ¿el punto (lat, lon) está dentro de Kuwait? Kuwait Finder solo cubre Kuwait. */
+    public static boolean inKuwait(double lat, double lon) {
+        if (Double.isNaN(lat) || Double.isNaN(lon)) return false;
+        if (lat < 28.4 || lat > 30.2 || lon < 46.5 || lon > 49.1) return false;
+        boolean in = false;
+        for (int i = 0, j = KW_POLY.length - 1; i < KW_POLY.length; j = i++) {
+            double xi = KW_POLY[i][0], yi = KW_POLY[i][1], xj = KW_POLY[j][0], yj = KW_POLY[j][1];
+            if (((yi > lat) != (yj > lat)) && (lon < (xj - xi) * (lat - yi) / (yj - yi) + xi)) in = !in;
+        }
+        return in;
+    }
+
+    /** 1.0.16: ¿el estilo de mapa elegido es Kuwait Finder (el de por defecto)? */
+    public static boolean kuwaitFinderActive(Context c) {
+        return c != null && "kf".equals(c.getSharedPreferences("launcher", 0).getString("map_style", "kf"));
+    }
+
     /** Cambia la fuente al momento y olvida los fallos de la vuelta anterior. */
     public static void setStyle(int idx) {
         provider = idx;

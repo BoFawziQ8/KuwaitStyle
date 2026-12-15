@@ -5898,6 +5898,7 @@ public class Main extends Activity {
     private void deviceLocated(Location l) {
         boolean first = !locatedThisRun;
         locatedThisRun = true;
+        checkKuwaitExit(l.getLatitude(), l.getLongitude());
         followDevicePrayer(l);
         if (first || farFromWeather(l.getLatitude(), l.getLongitude())) maybeWeather();
         // 1.0.14: la mezquita más cercana se revisa con el mismo movimiento que actualiza la oración y la zona,
@@ -12104,8 +12105,10 @@ public class Main extends Activity {
             body.addView(catRow, clp);
         }
 
-        addPlaceSection(body, "FAVORITES", Nav.favorites(this), dref, insertActive, addStopMode);
-        addPlaceSection(body, "RECENTS", Nav.recents(this), dref, insertActive, addStopMode);
+        // 1.0.16: con Kuwait Finder solo se muestran favoritos y recientes dentro de Kuwait (sin mezclar países)
+        boolean kwOnly = LiveMapView.kuwaitFinderActive(this);
+        addPlaceSection(body, "FAVORITES", kwOnly ? kuwaitPlaces(Nav.favorites(this)) : Nav.favorites(this), dref, insertActive, addStopMode);
+        addPlaceSection(body, "RECENTS", kwOnly ? kuwaitPlaces(Nav.recents(this)) : Nav.recents(this), dref, insertActive, addStopMode);
 
         sc.addView(body, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(sc, new LinearLayout.LayoutParams(-1, -2));
@@ -12299,17 +12302,43 @@ public class Main extends Activity {
         startRouteWithStops(stops, dest, false);
     }
 
-    private void searchNav(String query, final boolean insertActive, final boolean asStop) {
+    private void searchNav(final String query, final boolean insertActive, final boolean asStop) {
         final String q = query == null ? "" : query.trim();
         if (q.length() == 0) { toast("Type an address or place"); return; }
         toast("Searching…");
-        Nav.search(this, q, wLat, wLon, useMph(), new Nav.SearchCb() {
+        // 1.0.16: con Kuwait Finder la búsqueda se limita a Kuwait; si no hay nada, se ve si el destino está fuera
+        final boolean kf = LiveMapView.kuwaitFinderActive(this);
+        Nav.search(this, q, wLat, wLon, useMph(), kf, new Nav.SearchCb() {
             public void onResult(List<Nav.Place> places, String error) {
                 if (isFinishing()) return;
                 if (places == null) { toast(error != null ? error : "Couldn't search"); return; }
-                if (places.isEmpty()) { toast("No results found"); return; }
-                String pfx = I18n.t(insertActive || asStop ? "Pick a stop" : "Results");
-                showSearchResults(pfx + ": " + q, places, insertActive, asStop);
+                if (!places.isEmpty()) {
+                    String pfx = I18n.t(insertActive || asStop ? "Pick a stop" : "Results");
+                    showSearchResults(pfx + ": " + q, places, insertActive, asStop);
+                    return;
+                }
+                if (kf) { searchOutsideKuwait(q, insertActive, asStop); return; }
+                toast("No results found");
+            }
+        });
+    }
+
+    /** 1.0.16: con Kuwait Finder, una búsqueda sin resultados en Kuwait puede ser un destino fuera del país. */
+    private void searchOutsideKuwait(final String q, final boolean insertActive, final boolean asStop) {
+        Nav.search(this, q, wLat, wLon, useMph(), false, new Nav.SearchCb() {
+            public void onResult(List<Nav.Place> places, String error) {
+                if (isFinishing()) return;
+                if (places == null) { toast(error != null ? error : "Couldn't search"); return; }
+                final List<Nav.Place> outside = new ArrayList<Nav.Place>();
+                for (Nav.Place p : places) {
+                    if (p != null && !Double.isNaN(p.lat) && !Double.isNaN(p.lon) && !LiveMapView.inKuwait(p.lat, p.lon)) outside.add(p);
+                }
+                if (outside.isEmpty()) { toast("No results found"); return; }
+                askWorldMapForOutside("Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?",
+                    new Runnable() { public void run() {
+                        String pfx = I18n.t(insertActive || asStop ? "Pick a stop" : "Results");
+                        showSearchResults(pfx + ": " + q, outside, insertActive, asStop);
+                    }});
             }
         });
     }
@@ -12320,6 +12349,7 @@ public class Main extends Activity {
         Nav.searchCategory(cat, wLat, wLon, useMph(), new Nav.SearchCb() {
             public void onResult(List<Nav.Place> places, String error) {
                 if (isFinishing()) return;
+                if (places != null && LiveMapView.kuwaitFinderActive(Main.this)) places = kuwaitPlaces(places);
                 if (places == null || places.isEmpty()) {
                     toast(error != null ? error : "No results found");
                     return;
@@ -12425,11 +12455,28 @@ public class Main extends Activity {
         double bl = !Double.isNaN(d.biasLat) ? d.biasLat : (!Double.isNaN(wLat) ? wLat : 29.3759);
         double bo = !Double.isNaN(d.biasLon) ? d.biasLon : (!Double.isNaN(wLon) ? wLon : 47.9774);
         toast("Searching…");
-        Nav.search(Main.this, q, bl, bo, useMph(), new Nav.SearchCb() {
+        final boolean kf = LiveMapView.kuwaitFinderActive(this);
+        final double fbl = bl, fbo = bo;
+        Nav.search(Main.this, q, fbl, fbo, useMph(), kf, new Nav.SearchCb() {
             public void onResult(List<Nav.Place> places, String error) {
                 if (gen != linkGen || isFinishing()) return;
-                if (places == null || places.isEmpty()) { toast("Couldn't find the destination"); return; }
-                startLinkNavigation(places.get(0));
+                if (places != null && !places.isEmpty()) { startLinkNavigation(places.get(0)); return; }
+                if (kf && places != null) {
+                    // 1.0.16: Kuwait Finder no cubre fuera de Kuwait: si el destino está fuera, se pide cambiar de proveedor
+                    Nav.search(Main.this, q, fbl, fbo, useMph(), false, new Nav.SearchCb() {
+                        public void onResult(List<Nav.Place> all, String error2) {
+                            if (gen != linkGen || isFinishing()) return;
+                            if (all == null || all.isEmpty()) { toast("Couldn't find the destination"); return; }
+                            final Nav.Place dest = all.get(0);
+                            if (dest == null || Double.isNaN(dest.lat) || Double.isNaN(dest.lon)) { toast("Couldn't find the destination"); return; }
+                            if (LiveMapView.inKuwait(dest.lat, dest.lon)) { startLinkNavigation(dest); return; }
+                            askWorldMapForOutside("Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?",
+                                new Runnable() { public void run() { startLinkNavigation(dest); } });
+                        }
+                    });
+                    return;
+                }
+                toast("Couldn't find the destination");
             }
         });
     }
@@ -12457,7 +12504,74 @@ public class Main extends Activity {
         startRouteWithStops(stops, dest, wantAlt);
     }
 
-    private void startRouteWithStops(final List<Nav.Place> stops, final Nav.Place dest, boolean wantAlt) {
+    // 1.0.16: Kuwait Finder es solo de Kuwait: si el carro sale del país se ofrece cambiar el proveedor del mapa
+    private boolean kwLocKnown, kwLocInside, kwLeftPrompted;
+
+    private void checkKuwaitExit(double lat, double lon) {
+        if (!LiveMapView.kuwaitFinderActive(this)) { kwLocKnown = false; kwLocInside = false; kwLeftPrompted = false; return; }
+        if (isFinishing() || !prefs.getBoolean("setup_done", false)) return;
+        boolean in = LiveMapView.inKuwait(lat, lon);
+        if (!kwLocKnown) {
+            kwLocKnown = true;
+            kwLocInside = in;
+            if (!in) promptLeftKuwait();
+            return;
+        }
+        if (in) { kwLocInside = true; kwLeftPrompted = false; return; }
+        if (kwLocInside && !kwLeftPrompted) { kwLocInside = false; promptLeftKuwait(); }
+    }
+
+    private void promptLeftKuwait() {
+        kwLeftPrompted = true;
+        askWorldMapForOutside("You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?", null);
+    }
+
+    /** 1.0.16: pasa el mapa al proveedor mundial (Google-like Esri) al momento. */
+    private void switchToWorldMap() {
+        prefs.edit().putString("map_style", "carto").remove("map_provider").apply();
+        LiveMapView.setStyle(7);
+        if (liveMap != null) liveMap.invalidate();
+    }
+
+    /** 1.0.16: aviso de que Kuwait Finder no cubre el destino o el lugar actual, con cambio de proveedor. */
+    private void askWorldMapForOutside(String message, final Runnable onSwitch) {
+        new TB(this, dlg()).raw()
+            .setTitle(I18n.t("Outside Kuwait"))
+            .setMessage(I18n.t(message))
+            .setPositiveButton(I18n.t("Change map provider"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    switchToWorldMap();
+                    toast("Map provider changed");
+                    if (onSwitch != null) onSwitch.run();
+                }
+            })
+            .setNegativeButton(I18n.t("Later"), null)
+            .show();
+    }
+
+    private static boolean hasStopOutsideKuwait(List<Nav.Place> stops) {
+        for (Nav.Place p : stops) {
+            if (p == null || Double.isNaN(p.lat) || Double.isNaN(p.lon)) continue;
+            if (!LiveMapView.inKuwait(p.lat, p.lon)) return true;
+        }
+        return false;
+    }
+
+    private static List<Nav.Place> kuwaitPlaces(List<Nav.Place> items) {
+        List<Nav.Place> out = new ArrayList<Nav.Place>();
+        if (items == null) return out;
+        for (Nav.Place p : items) {
+            if (p != null && !Double.isNaN(p.lat) && !Double.isNaN(p.lon) && LiveMapView.inKuwait(p.lat, p.lon)) out.add(p);
+        }
+        return out;
+    }
+
+    private void startRouteWithStops(final List<Nav.Place> stops, final Nav.Place dest, final boolean wantAlt) {
+        if (LiveMapView.kuwaitFinderActive(this) && hasStopOutsideKuwait(stops)) {
+            askWorldMapForOutside("Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?",
+                new Runnable() { public void run() { startRouteWithStops(stops, dest, wantAlt); } });
+            return;
+        }
         if (Double.isNaN(wLat) || Double.isNaN(wLon)) seedLastLocation();
         if (Double.isNaN(wLat) || Double.isNaN(wLon)) {
             toast("Waiting for GPS signal to calculate the route");

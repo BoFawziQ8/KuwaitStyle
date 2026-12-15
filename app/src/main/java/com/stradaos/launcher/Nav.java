@@ -185,12 +185,18 @@ public class Nav {
 
     public static void search(final Context c, final String query, final double biasLat, final double biasLon,
                               final boolean mph, final SearchCb cb) {
+        search(c, query, biasLat, biasLon, mph, false, cb);
+    }
+
+    /** 1.0.16: con kuwaitOnly (Kuwait Finder) solo se devuelven lugares dentro de Kuwait. */
+    public static void search(final Context c, final String query, final double biasLat, final double biasLon,
+                              final boolean mph, final boolean kuwaitOnly, final SearchCb cb) {
         final String q = query == null ? "" : query.trim();
         if (q.length() == 0) { cb.onResult(new ArrayList<Place>(), null); return; }
         Place direct = parseCoords(q);
         if (direct != null) {
             List<Place> one = new ArrayList<Place>();
-            one.add(direct);
+            if (!kuwaitOnly || LiveMapView.inKuwait(direct.lat, direct.lon)) one.add(direct);
             cb.onResult(one, null);
             return;
         }
@@ -202,17 +208,17 @@ public class Nav {
                 String err = null;
                 boolean tryOfflineFirst = !hasNetwork(app) || LiveMapView.isOffline();
                 if (tryOfflineFirst) {
-                    out = searchOfflineMap(q, null, biasLat, biasLon, mph, 10);
+                    out = onlyKuwait(searchOfflineMap(q, null, biasLat, biasLon, mph, kuwaitOnly ? 24 : 10), kuwaitOnly);
                 }
                 if (out == null || out.isEmpty()) {
                     try {
-                        out = searchPhoton(app, q, biasLat, biasLon);
+                        out = onlyKuwait(searchPhoton(app, q, biasLat, biasLon, kuwaitOnly), kuwaitOnly);
                     } catch (Throwable e) {
                         err = shortErr(e);
                     }
                     if (out == null || out.isEmpty()) {
                         try {
-                            List<Place> nom = searchNominatim(app, q);
+                            List<Place> nom = onlyKuwait(searchNominatim(app, q, kuwaitOnly), kuwaitOnly);
                             if (nom != null && !nom.isEmpty()) { out = nom; err = null; }
                             else if (out == null) out = nom;
                         } catch (Throwable e) {
@@ -221,7 +227,7 @@ public class Nav {
                     }
                 }
                 if ((out == null || out.isEmpty()) && !tryOfflineFirst) {
-                    List<Place> off = searchOfflineMap(q, null, biasLat, biasLon, mph, 10);
+                    List<Place> off = onlyKuwait(searchOfflineMap(q, null, biasLat, biasLon, mph, kuwaitOnly ? 24 : 10), kuwaitOnly);
                     if (off != null && !off.isEmpty()) { out = off; err = null; }
                 }
                 final List<Place> fout = out;
@@ -231,6 +237,13 @@ public class Nav {
                 });
             }
         }).start();
+    }
+
+    private static List<Place> onlyKuwait(List<Place> in, boolean kuwaitOnly) {
+        if (!kuwaitOnly || in == null) return in;
+        List<Place> out = new ArrayList<Place>();
+        for (Place p : in) if (p != null && LiveMapView.inKuwait(p.lat, p.lon)) out.add(p);
+        return out;
     }
 
     public static void searchCategory(final String cat, final double biasLat, final double biasLon,
@@ -348,15 +361,20 @@ public class Nav {
         return "";
     }
 
-    private static List<Place> searchPhoton(Context c, String q, double biasLat, double biasLon) throws Exception {
+    private static List<Place> searchPhoton(Context c, String q, double biasLat, double biasLon, boolean kuwaitOnly) throws Exception {
         StringBuilder url = new StringBuilder("https://photon.komoot.io/api/?limit=6&q=");
         url.append(URLEncoder.encode(q, "UTF-8"));
         url.append(photonLang());
         if (!Double.isNaN(biasLat) && !Double.isNaN(biasLon)) {
             url.append(String.format(Locale.US, "&lat=%.4f&lon=%.4f", biasLat, biasLon));
         }
+        // 1.0.16: bbox de Kuwait, para que la búsqueda con Kuwait Finder no mezcle resultados de fuera del país
+        if (kuwaitOnly) url.append("&bbox=" + KW_BBOX);
         return photonPlaces(new String(navGet(c, url.toString(), 10000), "UTF-8"));
     }
+
+    // 1.0.16: caja que rodea Kuwait (minLon,minLat,maxLon,maxLat)
+    private static final String KW_BBOX = "46.50,28.45,49.05,30.15";
 
     /** Lugares de una respuesta de Photon (búsqueda o dirección de un punto). */
     private static List<Place> photonPlaces(String raw) throws Exception {
@@ -397,9 +415,11 @@ public class Nav {
         return out;
     }
 
-    private static List<Place> searchNominatim(Context c, String q) throws Exception {
+    private static List<Place> searchNominatim(Context c, String q, boolean kuwaitOnly) throws Exception {
         String url = "https://nominatim.openstreetmap.org/search?format=json&limit=6&addressdetails=1&q="
                 + URLEncoder.encode(q, "UTF-8") + "&accept-language=" + URLEncoder.encode(I18n.lang, "UTF-8");
+        // 1.0.16: viewbox de Kuwait y bounded=1: solo resultados dentro del país (Kuwait Finder)
+        if (kuwaitOnly) url += "&viewbox=46.50,30.15,49.05,28.45&bounded=1";
         String raw = new String(navGet(c, url, 10000), "UTF-8");
         JSONArray arr = new JSONArray(raw);
         List<Place> out = new ArrayList<Place>();

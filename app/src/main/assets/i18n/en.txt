@@ -2735,3 +2735,8 @@ Custom theme styles build their own home screen; the extra window needs the Clas
 The extra window needs the Classic layout. Switch the theme style to Classic first	The extra window needs the Classic layout. Switch the theme style to Classic first
 Classic only	Classic only
 Couldn't reach the server	Couldn't reach the server
+Outside Kuwait	Outside Kuwait
+Change map provider	Change map provider
+Map provider changed	Map provider changed
+You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?	You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?
+Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?	Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?
