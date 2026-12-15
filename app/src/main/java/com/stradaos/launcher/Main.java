@@ -3734,6 +3734,15 @@ public class Main extends Activity {
             return;
         }
         float content = 1024 + ex;
+        // 1.0.16: tema YouTube en horizontal: la ventana de YouTube ocupa el lugar del reproductor
+        // (a cualquier lado), así que mapa y YouTube se reparten su espacio; la tarjeta del vehículo, si está, queda a la izquierda.
+        if (ytSplit()) {
+            float cw = showCar ? 300 : 0;
+            mapX = ox + 16 + (cw > 0 ? cw + 12 : 0);
+            mapW = content - 32 - (cw > 0 ? cw + 12 : 0);
+            audW = mapW; audX = mapX; carX = ox + 16;
+            return;
+        }
         audW = showCar ? 248 : 300;
         float carW = showCar ? 300 : 0;
         float audSlot = showPlayer ? audW : 0;
@@ -5332,7 +5341,7 @@ public class Main extends Activity {
         if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
         // 1.0.16: tema YouTube: la ventana de YouTube comparte el área del mapa y del reproductor
         float ytW = ytSplitW(mapW);
-        if (ytW > 0) mapW = Math.max(180f, mapW + ytExtra() - ytW - 12);
+        if (ytW > 0) mapW = Math.max(180f, mapW - ytW - 12);
         ytPaneWNow = ytW;
         if (premium) {
             // Aurora: el mapa va dentro de un marco con su tamaño final; al entrar a «Solo mapa» la tarjeta sube
@@ -5449,12 +5458,9 @@ public class Main extends Activity {
 
     private boolean ytSplit() { return !premium && ytTheme() && !prefs.getBoolean("yt_float", false); }
 
-    /** En horizontal el tema YouTube reemplaza también la tarjeta del reproductor (que queda a la derecha). */
-    private float ytExtra() { return (!vertical && showPlayer && !playerLeft) ? audW + 12 : 0; }
-
     private float ytSplitW(float slotW) {
         if (!ytSplit()) return 0;
-        float total = slotW + ytExtra();
+        float total = slotW;
         float w = Math.min(520f, Math.max(240f, total * 0.46f));
         float mapLeft = total - 12f - w;
         if (mapLeft < 200f) { w = total - 12f - 200f; mapLeft = 200f; }
