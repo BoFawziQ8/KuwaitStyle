@@ -815,6 +815,8 @@ public class Main extends Activity {
     private TextView prayerCountTv, prayerPlaceTv, prayerMosqueTv, prayerIqamaTv, prayerIqamaCountTv, prayerHijriTv, prayerNextTv;
     /** 1.0.9: anillo con la cuenta atrás de la próxima iqama. */
     private RingView ringIqama;
+    /** 1.0.16: barra con la cuenta atrás de la próxima iqama (forma alternativa al anillo). */
+    private IqamaBar iqamaBar;
     private int prayerNextSeen = -1;
     // 1.0.8: la tabla se refresca sola (ritmo elegido en Ajustes → Oraciones) y al cambiar el día
     private LinearLayout prayerTodayTable;
@@ -927,6 +929,7 @@ public class Main extends Activity {
         if (card == null || (!force && !prefs.getBoolean("music_prayer", true))) return;
         prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = prayerNextTv = null;
         ringIqama = null;
+        iqamaBar = null;
         prayerPager = null;
         final FrameLayout cover = new FrameLayout(this);
         cover.setBackground(round(Prem.base(LIGHT), 18));
@@ -987,8 +990,8 @@ public class Main extends Activity {
         prayerTables.add(new Object[]{tbl, tfs, avail});
         p1.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
 
-        // Página 2: la mezquita más cercana y su iqama. 1.0.9: aspecto propio (anillo + fichas), no una copia
-        // del cuadro de oraciones, con botones de refresco rápido y YouTube si está instalado.
+        // Página 2: la mezquita más cercana y su iqama. 1.0.16: contador con la forma elegida (barra o anillo)
+        // y lista con puntos de las iqamas del día, sin tabla para no confundirla con el cuadro de oraciones.
         LinearLayout p2 = new LinearLayout(this);
         p2.setOrientation(LinearLayout.VERTICAL);
         LinearLayout iqTop = new LinearLayout(this);
@@ -1014,37 +1017,19 @@ public class Main extends Activity {
         prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
         prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
         p2.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout iqBody = new LinearLayout(this);
-        iqBody.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        iqBody.setGravity(Gravity.CENTER_VERTICAL);
-        float ringD = Math.max(74f, Math.min(122f, Math.min(w * (narrow ? 0.44f : 0.48f), hh * (narrow ? 0.26f : 0.34f))));
-        ringIqama = new RingView(this);
-        ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
-        ringIqama.setTextColor(TEXT);
-        ringIqama.setTextSizePx(ringD * 0.165f * s);
-        iqBody.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
-        LinearLayout iqSide = new LinearLayout(this);
-        iqSide.setOrientation(LinearLayout.VERTICAL);
-        if (narrow) iqSide.setPadding(0, (int) (7 * s), 0, 0);
-        else iqSide.setPadding((int) (11 * s), 0, 0, 0);
-        iqSide.addView(tv(pt("Next iqama"), fs * 0.9f, MUTED, false));
-        prayerIqamaTv = tv("", fs * 1.05f, RED, true);
-        prayerIqamaTv.setSingleLine(true);
-        prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
-        autoShrink(prayerIqamaTv, fs * 0.8f, fs * 1.05f);
-        iqSide.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+        p2.addView(iqamaCounter(fs, w, hh, narrow, false), new LinearLayout.LayoutParams(-1, -2));
         TextView iqHint = tv(pt("Tap the mosque to open it in maps"), fs * 0.78f, MUTED, false);
         iqHint.setSingleLine(false);
         iqHint.setEllipsize(null);
         iqHint.setMaxLines(narrow ? 2 : 3);
-        iqSide.addView(iqHint);
-        iqBody.addView(iqSide, new LinearLayout.LayoutParams(narrow ? -1 : 0, -2, 1f));
-        p2.addView(iqBody, new LinearLayout.LayoutParams(-1, -2));
-        prayerIqamaCountTv = null;   // la cuenta atrás va dentro del anillo
+        p2.addView(iqHint);
         double[] iqToday = iqamaTimes(prayerTimes(new Date()));
         if (iqToday != null) {
-            p2.addView(iqamaTable(fs * (narrow ? 0.78f : 0.9f), TEXT, MUTED, RED,
-                    Math.max(58f, avail - ringD - fs * (narrow ? 5.0f : 2.4f))),
+            TextView cap = tv(pt("Iqama times"), fs * 0.78f, MUTED, true);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+            clp.topMargin = (int) (7 * s);
+            p2.addView(cap, clp);
+            p2.addView(iqamaTimeline(fs * (narrow ? 0.8f : 0.92f), TEXT, MUTED, RED),
                 new LinearLayout.LayoutParams(-1, 0, 1f));
         } else {
             boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
@@ -1109,30 +1094,17 @@ public class Main extends Activity {
             autoShrink(prayerCountTv, fs * 0.9f, fs * 1.7f);
             mid.addView(prayerCountTv, new LinearLayout.LayoutParams(-2, -2));
             row.addView(mid, new LinearLayout.LayoutParams(-2, -2));
-            float ringD = Math.max(42f, Math.min(76f, hh - 14f));
             LinearLayout iq = new LinearLayout(this);
-            iq.setOrientation(LinearLayout.HORIZONTAL);
+            iq.setOrientation(LinearLayout.VERTICAL);
             iq.setGravity(Gravity.CENTER_VERTICAL);
             iq.setPadding((int) (12 * s), 0, 0, 0);
-            ringIqama = new RingView(this);
-            ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
-            ringIqama.setTextColor(TEXT);
-            ringIqama.setTextSizePx(ringD * 0.165f * s);
-            iq.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
-            LinearLayout iqCol = new LinearLayout(this);
-            iqCol.setOrientation(LinearLayout.VERTICAL);
-            iqCol.setPadding((int) (8 * s), 0, 0, 0);
-            iqCol.addView(tv(pt("Next iqama"), fs * 0.75f, MUTED, false), new LinearLayout.LayoutParams(-1, -2));
-            prayerIqamaTv = tv("", fs * 0.92f, RED, true);
-            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
-            autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.92f);
-            iqCol.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+            float iqW = Math.max(190f, Math.min(w * 0.42f, 340f));
+            iq.addView(iqamaCounter(fs, iqW, hh, false, true), new LinearLayout.LayoutParams(-1, -2));
             prayerMosqueTv = tv("", fs * 0.75f, MUTED, true);
+            prayerMosqueTv.setSingleLine(true);
             prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
             prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
-            iqCol.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
-            iq.addView(iqCol, new LinearLayout.LayoutParams(0, -2, 1f));
-            float iqW = Math.max(190f, Math.min(w * 0.42f, 340f));
+            iq.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
             row.addView(iq, new LinearLayout.LayoutParams((int) (iqW * s), -2));
             cover.addView(row, new FrameLayout.LayoutParams(-1, -1));
         } else {
@@ -1164,25 +1136,14 @@ public class Main extends Activity {
             cd.addView(prayerCountTv);
             col.addView(cd, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout iq = new LinearLayout(this);
+            iq.setOrientation(LinearLayout.VERTICAL);
             iq.setGravity(Gravity.CENTER_VERTICAL);
-            float ringD = Math.max(42f, Math.min(72f, hh * 0.34f));
-            ringIqama = new RingView(this);
-            ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
-            ringIqama.setTextColor(TEXT);
-            ringIqama.setTextSizePx(ringD * 0.165f * s);
-            iq.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
-            LinearLayout iqCol = new LinearLayout(this);
-            iqCol.setOrientation(LinearLayout.VERTICAL);
-            iqCol.setPadding((int) (10 * s), 0, 0, 0);
+            iq.addView(iqamaCounter(fs, w, hh, true, true), new LinearLayout.LayoutParams(-1, -2));
             prayerMosqueTv = tv("", fs * 0.82f, TEXT, true);
+            prayerMosqueTv.setSingleLine(true);
             prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
             prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
-            iqCol.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
-            prayerIqamaTv = tv("", fs * 0.95f, RED, true);
-            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
-            autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.95f);
-            iqCol.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
-            iq.addView(iqCol, new LinearLayout.LayoutParams(0, -2, 1f));
+            iq.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
             col.addView(iq, new LinearLayout.LayoutParams(-1, 0, 1f));
             cover.addView(col, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -1296,8 +1257,71 @@ public class Main extends Activity {
         return p < 0f ? 0f : p > 1f ? 1f : p;
     }
 
-    /** Las cinco iqamas del día en fichas (aspecto propio, distinto del cuadro de oraciones), con la próxima resaltada. */
-    private LinearLayout iqamaTable(float fs, int fg, int muted, int accent, float maxH) {
+    private static final String[] IQAMA_SHAPES = {"bar", "ring"};
+
+    private int iqamaShapeIndex() {
+        String v = prefs.getString("iqama_shape", "bar");
+        for (int i = 0; i < IQAMA_SHAPES.length; i++) if (IQAMA_SHAPES[i].equals(v)) return i;
+        return 0;
+    }
+
+    private boolean iqamaRing() { return iqamaShapeIndex() == 1; }
+
+    /** 1.0.16: contador de la próxima iqama con la forma elegida: barra que se vacía (por defecto) o anillo. */
+    private LinearLayout iqamaCounter(float fs, float w, float hh, boolean narrow, boolean strip) {
+        LinearLayout box = new LinearLayout(this);
+        if (iqamaRing()) {
+            box.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            box.setGravity(Gravity.CENTER_VERTICAL);
+            float ringD = Math.max(strip ? 42f : 74f, Math.min(strip ? 76f : 122f,
+                    Math.min(w * (narrow ? 0.44f : 0.48f), hh * (narrow ? 0.26f : (strip ? 0.6f : 0.34f)))));
+            ringIqama = new RingView(this);
+            ringIqama.setColors(RED, (MUTED & 0x00FFFFFF) | 0x33000000);
+            ringIqama.setTextColor(TEXT);
+            ringIqama.setTextSizePx(ringD * 0.165f * s);
+            box.addView(ringIqama, new LinearLayout.LayoutParams((int) (ringD * s), (int) (ringD * s)));
+            LinearLayout side = new LinearLayout(this);
+            side.setOrientation(LinearLayout.VERTICAL);
+            if (narrow) side.setPadding(0, (int) (7 * s), 0, 0);
+            else side.setPadding((int) (11 * s), 0, 0, 0);
+            side.addView(tv(pt("Next iqama"), fs * 0.9f, MUTED, false));
+            prayerIqamaTv = tv("", fs * 1.05f, RED, true);
+            prayerIqamaTv.setSingleLine(true);
+            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerIqamaTv, fs * 0.8f, fs * 1.05f);
+            side.addView(prayerIqamaTv, new LinearLayout.LayoutParams(-1, -2));
+            box.addView(side, new LinearLayout.LayoutParams(narrow ? -1 : 0, -2, 1f));
+            prayerIqamaCountTv = null;
+        } else {
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout top = new LinearLayout(this);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            top.addView(tv(pt("Next iqama"), fs * 0.85f, MUTED, false));
+            prayerIqamaTv = tv("", fs * 0.95f, RED, true);
+            prayerIqamaTv.setSingleLine(true);
+            prayerIqamaTv.setGravity(Gravity.END);
+            prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.95f);
+            top.addView(prayerIqamaTv, new LinearLayout.LayoutParams(0, -2, 1f));
+            box.addView(top, new LinearLayout.LayoutParams(-1, -2));
+            prayerIqamaCountTv = tv("--:--:--", fs * (strip ? 1.35f : 1.65f), RED, true);
+            prayerIqamaCountTv.setSingleLine(true);
+            prayerIqamaCountTv.setGravity(Gravity.CENTER);
+            autoShrink(prayerIqamaCountTv, fs * 0.85f, fs * (strip ? 1.35f : 1.65f));
+            box.addView(prayerIqamaCountTv, new LinearLayout.LayoutParams(-1, -2));
+            iqamaBar = new IqamaBar(this);
+            iqamaBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x2E000000);
+            int bh = (int) (Math.max(7f, Math.min(13f, strip ? hh * 0.09f : 11f)) * s);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, bh);
+            blp.topMargin = (int) (5 * s);
+            box.addView(iqamaBar, blp);
+        }
+        return box;
+    }
+
+    /** 1.0.16: las iqamas del día como línea de puntos (sin tabla ni fichas, para no confundir con las oraciones). */
+    private LinearLayout iqamaTimeline(float fs, int fg, int muted, int accent) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         double[] t = prayerTimes(new Date());
@@ -1311,43 +1335,36 @@ public class Main extends Activity {
             }
         }
         boolean h24 = hour24();
-        int n = 0;
-        for (int i = 0; i < 6; i++) if (i != Prayer.SHURUQ && iq != null && !Double.isNaN(iq[i])) n++;
-        int cols = 2;
-        int rows = Math.max(1, (n + cols - 1) / cols);
-        float cellH = Math.max(22f, Math.min(44f, (maxH - (rows - 1) * 5f) / rows));
-        LinearLayout grid = null;   // filas de a 2 fichas
-        int placed = 0;
+        int dot = (int) (Math.max(6f, Math.min(10f, fs * 0.62f)) * s);
         for (int i = 0; i < 6; i++) {
             if (i == Prayer.SHURUQ || iq == null || Double.isNaN(iq[i])) continue;
-            if (placed % cols == 0) {
-                grid = new LinearLayout(this);
-                grid.setOrientation(LinearLayout.HORIZONTAL);
-                LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-1, (int) (cellH * s));
-                if (placed > 0) glp.topMargin = (int) (5 * s);
-                col.addView(grid, glp);
-            }
             boolean hi = i == nx;
-            LinearLayout cell = new LinearLayout(this);
-            cell.setGravity(Gravity.CENTER_VERTICAL);
-            cell.setBackground(round(hi ? (accent & 0x00FFFFFF) | 0x2E000000 : (fg & 0x00FFFFFF) | 0x12000000, 12));
-            int px = (int) ((fs < 11f ? 5 : 8) * s);
-            cell.setPadding(px, 0, px, 0);
-            TextView lbl = tv(pLabel(i), fs * 0.92f, hi ? accent : muted, hi);
-            autoShrink(lbl, fs * 0.7f, fs * 0.92f);
-            cell.addView(lbl);
-            cell.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            boolean past = iq[i] <= cur;
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            View d = new View(this);
+            GradientDrawable dg = new GradientDrawable();
+            dg.setShape(GradientDrawable.OVAL);
+            dg.setColor(hi ? accent : ((muted & 0x00FFFFFF) | 0x66000000));
+            d.setBackground(dg);
+            int dd = hi ? (int) (dot * 1.15f) : dot;
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dd, dd);
+            if (SDK >= 17) dlp.setMarginEnd((int) (8 * s));
+            else dlp.rightMargin = (int) (8 * s);
+            r.addView(d, dlp);
+            TextView lbl = tv(pLabel(i), fs * (hi ? 1.05f : 0.95f) * (past ? 0.92f : 1f), hi ? accent : (past ? muted : fg), hi);
+            autoShrink(lbl, fs * 0.72f, fs * (hi ? 1.05f : 0.95f));
+            r.addView(lbl);
+            r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             LinearLayout tw = new LinearLayout(this);
             tw.setGravity(Gravity.CENTER_VERTICAL);
             if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            TextView val = tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.08f : 1f), hi ? accent : fg, hi);
-            autoShrink(val, fs * 0.8f, fs * (hi ? 1.08f : 1f));
+            TextView val = tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.1f : 0.98f), hi ? accent : (past ? muted : fg), hi);
+            autoShrink(val, fs * 0.78f, fs * (hi ? 1.1f : 0.98f));
             tw.addView(val);
-            cell.addView(tw, new LinearLayout.LayoutParams(-2, -2));
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
-            if (placed % cols != cols - 1) clp.rightMargin = (int) (5 * s);
-            grid.addView(cell, clp);
-            placed++;
+            r.addView(tw, new LinearLayout.LayoutParams(-2, -2));
+            if (past) r.setAlpha(0.55f);
+            col.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
         }
         if (SDK >= 17 && prayerArabic()) col.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return col;
@@ -1405,6 +1422,7 @@ public class Main extends Activity {
             ringIqama.setCenter(ims >= 0 ? leftClock(ims) : "--:--:--");
             ringIqama.setProgress(iqamaProgress());
         }
+        if (iqamaBar != null) iqamaBar.setProgress(iqamaProgress());
         if (idleIqamaTv != null) idleIqamaTv.setText(pt("Next iqama") + " · " + nextIq
                 + (ims >= 0 ? " · " + leftClock(ims) : ""));
         if (prayerNextSeen >= 0 && np[0] >= 0 && np[0] != prayerNextSeen) {
@@ -1885,6 +1903,12 @@ public class Main extends Activity {
         toggle(ms, "Show iqama", "Next to each prayer on the card and on the screensaver",
             prefs.getBoolean("iqama_on", true), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("iqama_on", i == 1).apply();
+                rebuild();
+                if (settingsView != null) showSettings(C_PRAYER);
+            }});
+        choice(ms, "Iqama counter shape", "How the countdown to the next iqama looks: a draining bar (default) or a circular ring, different from the prayer times table",
+            new String[]{"Bar", "Ring"}, iqamaShapeIndex(), new IntCb() { public void on(int i) {
+                prefs.edit().putString("iqama_shape", IQAMA_SHAPES[i]).apply();
                 rebuild();
                 if (settingsView != null) showSettings(C_PRAYER);
             }});
