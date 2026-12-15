@@ -103,6 +103,35 @@ XML
   adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
 }
 
+write_prefs_yt() {   # $1 idioma, $2 flotante (1 = ventana emergente)
+  cat > /tmp/launcher.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <boolean name="home_never" value="true" />
+    <boolean name="welcome_on" value="false" />
+    <int name="welcome_dua_mode" value="0" />
+    <boolean name="mosque_auto" value="false" />
+    <boolean name="prayer_loc_auto" value="false" />
+    <string name="prayer_lat">29.3759</string>
+    <string name="prayer_lon">47.9774</string>
+    <boolean name="show_car" value="false" />
+    <boolean name="show_player" value="true" />
+    <string name="map_split">youtube</string>
+    <boolean name="music_prayer" value="false" />
+    <boolean name="map_gauge" value="false" />
+    <string name="dock_mode">normal</string>
+    <string name="player_side">right</string>
+    <string name="skin">classic</string>
+    <boolean name="yt_float" value="$2" />
+    <string name="lang">$1</string>
+</map>
+XML
+  adb shell am force-stop "$PKG" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
+}
+
 dismiss_anr() {
   for i in 1 2 3 4 5; do
     adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding" || return 0
@@ -223,5 +252,23 @@ shot home-otis-en.png
 write_prefs ar otis -15219806
 home
 shot home-otis-ar.png
+
+# 1.0.16: tema YouTube (mapa + ventana de YouTube con barra de oraciones) y ventana emergente
+write_prefs_yt en 0
+home
+shot youtube-en.png
+write_prefs_yt ar 0
+home
+shot youtube-ar.png
+write_prefs_yt en 1
+home
+shot youtube-popup-en.png
+settings_at ajustes:11
+shot themes-en.png
+
+echo "--- crashes ---"
+adb logcat -d -t 400 | grep -E "FATAL EXCEPTION|AndroidRuntime|com.stradaos.launcher.*(Exception|Error)" | tail -40 || true
+echo "--- webview ---"
+adb logcat -d -t 400 | grep -iE "chromium|youtube|WebView" | tail -30 || true
 
 ls -l docs/media

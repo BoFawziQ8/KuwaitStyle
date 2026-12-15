@@ -3467,6 +3467,7 @@ public class Main extends Activity {
     private void build0(int W, int H) {
         releaseYouTubePane();
         ytPaneWNow = 0;
+        clearPlayerViews();
         root.removeAllViews();
         prayerTables.clear();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;

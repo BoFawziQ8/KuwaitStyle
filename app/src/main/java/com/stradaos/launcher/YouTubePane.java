@@ -325,7 +325,14 @@ final class YouTubePane extends FrameLayout {
         if (url == null) return false;
         if (url.startsWith("http://") || url.startsWith("https://")) return false;
         try {
-            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            Intent i;
+            if (url.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.setComponent(null);
+            } else {
+                i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            }
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             getContext().startActivity(i);
         } catch (Throwable ignored) { }
@@ -364,8 +371,13 @@ final class YouTubePane extends FrameLayout {
         String url = curUrl != null ? curUrl : homeUrl;
         Uri u = Uri.parse(url);
         Context c = getContext();
-        // Si el usuario tiene NewPipe o la app de YouTube, se abre ahí (el reproductor web se queda como está)
+        // Si el usuario tiene NewPipe (para videos/canales) o la app de YouTube, se abre ahí; el reproductor web se queda como está
+        String low = url.toLowerCase(java.util.Locale.US);
+        boolean videoUrl = low.contains("youtube.com/watch") || low.contains("youtu.be/")
+                || low.contains("youtube.com/shorts/") || low.contains("youtube.com/@")
+                || low.contains("youtube.com/channel/") || low.contains("youtube.com/c/");
         for (String pkg : new String[]{"org.schabi.newpipe", "com.google.android.youtube"}) {
+            if ("org.schabi.newpipe".equals(pkg) && !videoUrl) continue;
             try {
                 if (c.getPackageManager().getLaunchIntentForPackage(pkg) != null) {
                     Intent i = new Intent(Intent.ACTION_VIEW, u).setPackage(pkg);
