@@ -7,7 +7,9 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -46,7 +48,12 @@ final class YouTubePane extends FrameLayout {
         void onClose();
         void onToggleFloat();
         void onDragEnd(float x, float y);
+        void onFullscreen(boolean full);
     }
+
+    private static final String K_URL = "yt_url";
+    private static final String K_POS_URL = "yt_pos_url";
+    private static final String K_POS_MS = "yt_pos_ms";
 
     private final float s;
     private final SharedPreferences prefs;
@@ -61,8 +68,14 @@ final class YouTubePane extends FrameLayout {
     private WebView web;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
-    private String curUrl;
-    private boolean paused, destroyed, prayerRtl;
+    private FsIcon fsIcon;
+    private volatile String curUrl;
+    private String resumeUrl;
+    private long resumeMs;
+    private boolean resumePlay;
+    private boolean resumeUsed;
+    private boolean userFull, paused, prayerRtl;
+    private volatile boolean destroyed;
 
     YouTubePane(Activity host, float s, SharedPreferences prefs, boolean floating, Listener listener) {
         super(host);
@@ -99,9 +112,16 @@ final class YouTubePane extends FrameLayout {
             lp.leftMargin = lp.rightMargin = m;
             lp.bottomMargin = m;
             column.addView(w, lp);
-            String saved = prefs.getString("yt_url", null);
+            String saved = prefs.getString(K_URL, null);
             String start = saved != null && (saved.startsWith("http://") || saved.startsWith("https://")) ? saved : homeUrl;
             curUrl = start;
+            String posUrl = prefs.getString(K_POS_URL, null);
+            long posMs = prefs.getLong(K_POS_MS, 0L);
+            boolean posPlay = prefs.getBoolean("yt_pos_playing", false);
+            boolean canResume = posMs >= 3000 && sameVideo(posUrl, start);
+            resumeUrl = canResume ? posUrl : null;
+            resumeMs = canResume ? posMs : 0L;
+            resumePlay = canResume && posPlay;
             try { w.loadUrl(start); } catch (Throwable ignored) { }
         }
     }
@@ -175,6 +195,19 @@ final class YouTubePane extends FrameLayout {
         bar.addView(toolIcon(host, "autorenew", new Runnable() { public void run() { reload(); } }));
         bar.addView(toolIcon(host, "play_arrow", new Runnable() { public void run() { openExternal(); } }));
 
+        FrameLayout fsf = new FrameLayout(host);
+        fsf.setBackground(bg(Main.BTN, 10));
+        fsIcon = new FsIcon(host);
+        int gsz = (int) (17 * s);
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(gsz, gsz);
+        glp.gravity = Gravity.CENTER;
+        fsf.addView(fsIcon, glp);
+        fsf.setContentDescription(I18n.t("Full screen"));
+        fsf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleUserFull(); } });
+        LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams((int) (26 * s), (int) (26 * s));
+        flp.leftMargin = (int) (2 * s);
+        bar.addView(fsf, flp);
+
         TextView tg = text(host, floating ? "Split" : "Popup", 10.5f, Main.TEXT, true);
         tg.setGravity(Gravity.CENTER);
         tg.setSingleLine(true);
@@ -247,6 +280,112 @@ final class YouTubePane extends FrameLayout {
         return d;
     }
 
+    private static final class FsIcon extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean active;
+
+        FsIcon(Context c) {
+            super(c);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        void setActive(boolean a) {
+            if (active != a) { active = a; invalidate(); }
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            int w = getWidth(), h = getHeight();
+            if (w <= 0 || h <= 0) return;
+            p.setStrokeWidth(Math.max(1.5f, w * 0.10f));
+            p.setColor(active ? Main.RED : Main.ICON);
+            float pad = w * 0.20f, len = w * 0.28f;
+            float l = pad, t = pad, r = w - pad, b = h - pad;
+            if (!active) {
+                c.drawLine(l, t, l + len, t, p); c.drawLine(l, t, l, t + len, p);
+                c.drawLine(r, t, r - len, t, p); c.drawLine(r, t, r, t + len, p);
+                c.drawLine(l, b, l + len, b, p); c.drawLine(l, b, l, b - len, p);
+                c.drawLine(r, b, r - len, b, p); c.drawLine(r, b, r, b - len, p);
+            } else {
+                float il = l + len, it = t + len, ir = r - len, ib = b - len;
+                c.drawLine(il, it, il, t, p); c.drawLine(il, it, l, it, p);
+                c.drawLine(ir, it, ir, t, p); c.drawLine(ir, it, r, it, p);
+                c.drawLine(il, ib, il, b, p); c.drawLine(il, ib, l, ib, p);
+                c.drawLine(ir, ib, ir, b, p); c.drawLine(ir, ib, r, ib, p);
+            }
+        }
+    }
+
+    private final class YtBridge {
+        @android.webkit.JavascriptInterface
+        public void state(String url, double timeSec, double durSec, boolean playing) {
+            onWebState(url, timeSec, durSec, playing);
+        }
+    }
+
+    private void onWebState(String url, double timeSec, double durSec, boolean playing) {
+        if (destroyed || url == null) return;
+        if (!(url.startsWith("http://") || url.startsWith("https://"))) return;
+        try {
+            SharedPreferences.Editor e = prefs.edit();
+            e.putString(K_URL, url);
+            if (videoId(url) != null && durSec > 0 && !Double.isNaN(durSec) && !Double.isInfinite(durSec)) {
+                long d = Math.round(durSec * 1000.0);
+                long t = Math.round(Math.max(0.0, timeSec) * 1000.0);
+                if (t >= d - 2000) t = 0;
+                e.putString(K_POS_URL, url).putLong(K_POS_MS, t).putLong("yt_pos_dur_ms", d)
+                    .putBoolean("yt_pos_playing", playing && t > 0);
+            }
+            e.apply();
+            curUrl = url;
+        } catch (Throwable ignored) { }
+    }
+
+    private static String videoId(String url) {
+        if (url == null) return null;
+        try {
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if (host == null) return null;
+            host = host.toLowerCase(java.util.Locale.US);
+            if (!host.endsWith("youtube.com") && !host.endsWith("youtu.be")) return null;
+            if (host.endsWith("youtu.be")) {
+                String p = u.getPath();
+                if (p != null) {
+                    while (p.startsWith("/")) p = p.substring(1);
+                    int slash = p.indexOf('/');
+                    if (slash >= 0) p = p.substring(0, slash);
+                    if (p.length() >= 11) return p.substring(0, 11);
+                }
+                return null;
+            }
+            String v = u.getQueryParameter("v");
+            if (v != null && v.length() >= 6) return v;
+            String p = u.getPath();
+            if (p != null) {
+                for (String pre : new String[]{"/shorts/", "/live/", "/embed/"}) {
+                    if (p.startsWith(pre)) {
+                        String rest = p.substring(pre.length());
+                        int slash = rest.indexOf('/');
+                        if (slash >= 0) rest = rest.substring(0, slash);
+                        if (rest.length() >= 6) return rest;
+                    }
+                }
+            }
+        } catch (Throwable ignored) { }
+        return null;
+    }
+
+    private static boolean sameVideo(String a, String b) {
+        String ia = videoId(a), ib = videoId(b);
+        return ia != null && ib != null && ia.equals(ib);
+    }
+
+    private static String jsQuote(String v) {
+        if (v == null) return "''";
+        return "'" + v.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "\\r") + "'";
+    }
+
     private Bitmap asset(String name) {
         try {
             InputStream in = getContext().getAssets().open("ic/" + name + ".png");
@@ -291,6 +430,9 @@ final class YouTubePane extends FrameLayout {
                 try { cm.setAcceptCookie(true); } catch (Throwable ignored) { }
                 if (Build.VERSION.SDK_INT >= 21) { try { cm.setAcceptThirdPartyCookies(w, true); } catch (Throwable ignored) { } }
             }
+            if (Build.VERSION.SDK_INT >= 17) {
+                try { w.addJavascriptInterface(new YtBridge(), "KSYT"); } catch (Throwable ignored) { }
+            }
         } catch (Throwable ignored) { }
         w.setBackgroundColor(Color.BLACK);
         w.setWebViewClient(new WebViewClient() {
@@ -303,7 +445,8 @@ final class YouTubePane extends FrameLayout {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith("http")) {
                     curUrl = url;
-                    try { prefs.edit().putString("yt_url", url).apply(); } catch (Throwable ignored) { }
+                    try { prefs.edit().putString(K_URL, url).apply(); } catch (Throwable ignored) { }
+                    injectTracker(url);
                 }
             }
         });
@@ -318,6 +461,7 @@ final class YouTubePane extends FrameLayout {
                     FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
                     addView(customView, lp);
                     view.setKeepScreenOn(true);
+                    notifyFullscreen();
                 } catch (Throwable e) { customView = null; header.setVisibility(View.VISIBLE); if (web != null) web.setVisibility(View.VISIBLE); }
             }
             @Override public void onHideCustomView() { hideCustom(); }
@@ -331,8 +475,103 @@ final class YouTubePane extends FrameLayout {
             customView = null;
         }
         header.setVisibility(View.VISIBLE);
+        if (prayerBar != null) prayerBar.setVisibility(userFull ? View.GONE : View.VISIBLE);
         if (web != null) web.setVisibility(View.VISIBLE);
         if (customCallback != null) { try { customCallback.onCustomViewHidden(); } catch (Throwable ignored) { } customCallback = null; }
+        notifyFullscreen();
+    }
+
+    private void injectTracker(String pageUrl) {
+        if (web == null || destroyed || Build.VERSION.SDK_INT < 17) return;
+        long targetMs = 0;
+        boolean playOn = false;
+        if (!resumeUsed && resumeMs >= 3000 && sameVideo(resumeUrl, pageUrl)) {
+            targetMs = resumeMs;
+            playOn = resumePlay;
+            resumeUsed = true;
+        }
+        String rid = videoId(pageUrl);
+        String code = "(function(){try{" +
+            "var B=window.KSYT;if(!B)return;" +
+            "var h=window.__ksYtHook;" +
+            "if(!h){" +
+            "h=window.__ksYtHook={last:0,lastUrl:'',urlAt:0};" +
+            "h.report=function(force){try{var now=Date.now();if(!force&&now-h.last<1500)return;h.last=now;" +
+            "var u=location.href;" +
+            "if(h.lastUrl!==u){h.lastUrl=u;h.urlAt=now;B.state(u,0,0,false);return;}" +
+            "if(now-h.urlAt<1500)return;" +
+            "if(document.querySelector('.ad-showing')||document.querySelector('.ad-interrupting'))return;" +
+            "var v=document.querySelector('video');" +
+            "if(v&&v.duration>0&&isFinite(v.duration)){B.state(u,v.currentTime||0,v.duration,!(v.paused||v.ended));}" +
+            "else{B.state(u,0,0,false);}}catch(e){}};" +
+            "window.__ksYtReport=function(){h.report(true);};" +
+            "var push=history.pushState;if(push){history.pushState=function(){var r=push.apply(this,arguments);setTimeout(function(){h.report(true);},500);return r;};}" +
+            "var rep=history.replaceState;if(rep){history.replaceState=function(){var r=rep.apply(this,arguments);setTimeout(function(){h.report(true);},500);return r;};}" +
+            "window.addEventListener('popstate',function(){setTimeout(function(){h.report(true);},500);});" +
+            "document.addEventListener('yt-navigate-finish',function(){setTimeout(function(){h.report(true);},500);},true);" +
+            "document.addEventListener('visibilitychange',function(){h.report(true);});" +
+            "window.addEventListener('pagehide',function(){h.report(true);});" +
+            "window.addEventListener('beforeunload',function(){h.report(true);});" +
+            "h.attach=function(v){if(!v||v.__ksAttached)return;v.__ksAttached=true;" +
+            "['loadedmetadata','durationchange','play','playing','pause','seeked','ended','timeupdate'].forEach(function(ev){v.addEventListener(ev,function(){h.report(ev!=='timeupdate');});});};" +
+            "h.scan=function(){try{var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++)h.attach(vs[i]);}catch(e){}};" +
+            "setInterval(h.scan,1000);" +
+            "}" +
+            "h.scan();h.report(true);" +
+            "var target=" + (targetMs / 1000.0) + ";" +
+            "if(target>3&&!window.__ksYtResumed){" +
+            "var tries=0;" +
+            "var trySeek=function(){try{h.scan();" +
+            (rid != null && rid.length() > 0 ? "if(location.href.indexOf(" + jsQuote(rid) + ")<0)return;" : "") +
+            "if(document.querySelector('.ad-showing')||document.querySelector('.ad-interrupting'))return;" +
+            "var v=document.querySelector('video');if(!v)return;var d=v.duration||0;if(!(d>0)||target>=d-2)return;" +
+            "if(Math.abs((v.currentTime||0)-target)>2){try{v.currentTime=target;}catch(e){}}" +
+            "window.__ksYtResumed=true;" +
+            (playOn ? "if(v.paused){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}" : "") +
+            "clearInterval(iv);}catch(e){}};" +
+            "var iv=setInterval(function(){trySeek();if(++tries>70)clearInterval(iv);},500);" +
+            "setTimeout(trySeek,200);" +
+            "}" +
+            "}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(code, null);
+            else web.loadUrl("javascript:" + code);
+        } catch (Throwable ignored) { }
+    }
+
+    private void captureNow() {
+        if (web == null || destroyed) return;
+        String code = "(function(){try{if(window.__ksYtReport)window.__ksYtReport();}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(code, null);
+            else web.loadUrl("javascript:" + code);
+        } catch (Throwable ignored) { }
+    }
+
+    private void notifyFullscreen() {
+        if (!destroyed && listener != null) listener.onFullscreen(userFull || customView != null);
+    }
+
+    private void applyUserFull() {
+        if (prayerBar != null) prayerBar.setVisibility(userFull ? View.GONE : View.VISIBLE);
+        if (fsIcon != null) fsIcon.setActive(userFull);
+        try { setContentDescription(I18n.t(userFull ? "Exit full screen" : "Full screen")); } catch (Throwable ignored) { }
+    }
+
+    void exitFullscreen() {
+        if (customView != null) { try { hideCustom(); } catch (Throwable ignored) { } }
+        if (userFull) {
+            userFull = false;
+            applyUserFull();
+            notifyFullscreen();
+        }
+    }
+
+    private void toggleUserFull() {
+        if (customView != null) return;
+        userFull = !userFull;
+        applyUserFull();
+        notifyFullscreen();
     }
 
     private boolean handleUrl(String url) {
@@ -417,6 +656,7 @@ final class YouTubePane extends FrameLayout {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
+                        if (userFull) return false;
                         dx = e.getRawX(); dy = e.getRawY(); moved = false;
                         return true;
                     case MotionEvent.ACTION_MOVE: {
@@ -463,6 +703,7 @@ final class YouTubePane extends FrameLayout {
     void onPause() {
         paused = true;
         if (web == null) return;
+        captureNow();
         try {
             web.onPause();
             web.pauseTimers();
@@ -479,6 +720,7 @@ final class YouTubePane extends FrameLayout {
     }
 
     void destroy() {
+        if (!destroyed) captureNow();
         destroyed = true;
         try { if (customView != null) hideCustom(); } catch (Throwable ignored) { }
         if (web != null) {

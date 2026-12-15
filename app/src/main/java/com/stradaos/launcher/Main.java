@@ -138,6 +138,11 @@ public class Main extends Activity {
     /** 1.0.16: ventana de YouTube (tema completo «YouTube») y su ancho en el último armado. */
     private YouTubePane youtubePane;
     private float ytPaneWNow;
+    /** 1.0.17: ventana de YouTube a pantalla completa (oculta el resto del tablero sin recrear el WebView). */
+    private boolean ytFull;
+    private FrameLayout.LayoutParams ytRestoreLp;
+    private final ArrayList<View> ytHiddenViews = new ArrayList<>();
+    private final ArrayList<Integer> ytHiddenVis = new ArrayList<>();
     /** Escala de 1024x600 para Ajustes, el cajón y sus ventanas: con la barra lateral el inicio se agranda, pero
      *  esas pantallas deben conservar su tamaño (en un S23 con barra lateral Ajustes quedaba cortado arriba). */
     private float uiS = 1f;
@@ -3269,6 +3274,11 @@ public class Main extends Activity {
     @Override
     public void onBackPressed() {
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
+        if (ytFull) {
+            if (youtubePane != null) youtubePane.exitFullscreen();
+            else setYouTubeFull(false);
+            return;
+        }
         if (mirageWallOpen()) { closeMirageWall(); return; }   // 2.46: la ventana del fondo de Mirage Glass
         if (videoBig != null && videoCard != null) { videoMode(videoCard, 0); return; }
         if (liveMap != null && liveMap.isExploring()) { liveMap.follow(); return; }
@@ -3468,6 +3478,10 @@ public class Main extends Activity {
     private void build0(int W, int H) {
         releaseYouTubePane();
         ytPaneWNow = 0;
+        ytFull = false;
+        ytRestoreLp = null;
+        ytHiddenViews.clear();
+        ytHiddenVis.clear();
         clearPlayerViews();
         root.removeAllViews();
         prayerTables.clear();
@@ -5468,10 +5482,7 @@ public class Main extends Activity {
 
     private float ytSplitW(float slotW) {
         if (!ytSplit()) return 0;
-        float total = slotW;
-        float w = Math.min(520f, Math.max(240f, total * 0.46f));
-        float mapLeft = total - 12f - w;
-        if (mapLeft < 200f) { w = total - 12f - 200f; mapLeft = 200f; }
+        float w = (slotW - 12f) * 0.5f;
         return w >= 180f ? w : 0;
     }
 
@@ -5481,6 +5492,7 @@ public class Main extends Activity {
             public void onClose() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
             public void onToggleFloat() { prefs.edit().putBoolean("yt_float", true).apply(); rebuild(); }
             public void onDragEnd(float x, float y) { }
+            public void onFullscreen(boolean full) { setYouTubeFull(full); }
         });
         place(board, youtubePane, mapX + mapW + 12, mapY, w, mapH);
         refreshYouTubePrayer();
@@ -5507,10 +5519,51 @@ public class Main extends Activity {
             public void onDragEnd(float nx, float ny) {
                 prefs.edit().putFloat("yt_float_x", nx).putFloat("yt_float_y", ny).apply();
             }
+            public void onFullscreen(boolean full) { setYouTubeFull(full); }
         });
         place(board, youtubePane, x, y, w, h);
         if (SDK >= 21) youtubePane.setElevation(14 * s);
         refreshYouTubePrayer();
+    }
+
+    private void setYouTubeFull(boolean on) {
+        if (youtubePane == null || board == null || youtubePane.getParent() != board) {
+            ytFull = false;
+            return;
+        }
+        if (on == ytFull) return;
+        if (on) {
+            ViewGroup.LayoutParams lp = youtubePane.getLayoutParams();
+            if (lp instanceof FrameLayout.LayoutParams) {
+                FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) lp;
+                FrameLayout.LayoutParams c = new FrameLayout.LayoutParams(f.width, f.height, f.gravity);
+                c.leftMargin = f.leftMargin; c.topMargin = f.topMargin;
+                c.rightMargin = f.rightMargin; c.bottomMargin = f.bottomMargin;
+                ytRestoreLp = c;
+            } else ytRestoreLp = null;
+            ytHiddenViews.clear();
+            ytHiddenVis.clear();
+            for (int i = 0; i < board.getChildCount(); i++) {
+                View c = board.getChildAt(i);
+                if (c == youtubePane) continue;
+                ytHiddenViews.add(c);
+                ytHiddenVis.add(c.getVisibility());
+                c.setVisibility(View.GONE);
+            }
+            youtubePane.setLayoutParams(new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            youtubePane.bringToFront();
+            if (SDK >= 21) youtubePane.setElevation(30 * s);
+        } else {
+            if (ytRestoreLp != null) youtubePane.setLayoutParams(ytRestoreLp);
+            for (int i = 0; i < ytHiddenViews.size(); i++) {
+                try { ytHiddenViews.get(i).setVisibility(ytHiddenVis.get(i)); } catch (Throwable ignored) { }
+            }
+            ytHiddenViews.clear();
+            ytHiddenVis.clear();
+            ytRestoreLp = null;
+            if (SDK >= 21) youtubePane.setElevation(ytFloat() ? 14 * s : 0);
+        }
+        ytFull = on;
     }
 
     private void releaseYouTubePane() {
