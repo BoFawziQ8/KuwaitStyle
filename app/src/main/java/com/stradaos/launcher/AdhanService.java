@@ -16,6 +16,7 @@ public class AdhanService extends Service {
     static final String ACTION_PLAY = "com.stradaos.launcher.ADHAN_PLAY";
     static final String ACTION_STOP = "com.stradaos.launcher.ADHAN_STOP";
     private static final int NOTE_ID = 0xAD4A;
+    static volatile boolean playing;
 
     private MediaPlayer player;
     private PowerManager.WakeLock lock;
@@ -95,6 +96,7 @@ public class AdhanService extends Service {
                 }
             });
             player.start();
+            playing = true;
             sendBroadcast(new Intent(Adhan.ACTION_STATE).setPackage(getPackageName()).putExtra("playing", true)
                 .putExtra("prayer", prayer));
         } catch (Throwable e) {
@@ -122,6 +124,7 @@ public class AdhanService extends Service {
     }
 
     private void stopPlayback() {
+        playing = false;
         stopAudio();
         try {
             sendBroadcast(new Intent(Adhan.ACTION_STATE).setPackage(getPackageName()).putExtra("playing", false));
@@ -134,6 +137,7 @@ public class AdhanService extends Service {
 
     @Override
     public void onDestroy() {
+        playing = false;
         MediaPlayer p = player;
         player = null;
         if (p != null) {

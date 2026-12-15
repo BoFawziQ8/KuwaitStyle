@@ -3824,6 +3824,13 @@ public class Main extends Activity {
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openNavMenu(); } });
         topNavPill = pill;
         row.addView(pill, plp);
+        // 1.0.16: botón para callar el adhan en la barra de arriba mientras suena (también en la notificación)
+        adhanMute = buildAdhanMute();
+        LinearLayout.LayoutParams amp = new LinearLayout.LayoutParams(-2, -2);
+        amp.leftMargin = (int) (12 * s);
+        amp.gravity = Gravity.CENTER_VERTICAL;
+        adhanMute.setVisibility(AdhanService.playing ? View.VISIBLE : View.GONE);
+        row.addView(adhanMute, amp);
         placeWrap(board, row, ox + 24, 10);
 
         LinearLayout right = new LinearLayout(this);
@@ -18191,7 +18198,7 @@ public class Main extends Activity {
         }
     };
 
-    // 1.0.9: botón flotante para callar el adhan mientras suena (también hay uno en la notificación).
+    // 1.0.16: botón para callar el adhan en la barra de arriba mientras suena (también hay uno en la notificación).
     private View adhanMute;
     private final BroadcastReceiver adhanStateReceiver = new BroadcastReceiver() {
         public void onReceive(Context c, Intent i) {
@@ -18199,17 +18206,17 @@ public class Main extends Activity {
         }
     };
 
-    private void showAdhanMute() {
-        if (root == null || adhanMute != null) return;
+    private View buildAdhanMute() {
         LinearLayout b = new LinearLayout(this);
         b.setGravity(Gravity.CENTER_VERTICAL);
         b.setBackground(round(RED, 22));
-        b.setPadding((int) (14 * s), (int) (8 * s), (int) (16 * s), (int) (8 * s));
-        ImageView ic = icon("volume_off", 18);
+        b.setPadding((int) (10 * s), (int) (6 * s), (int) (12 * s), (int) (6 * s));
+        ImageView ic = icon("volume_off", 17);
         ic.setColorFilter(0xFFFFFFFF);
-        b.addView(ic, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
+        b.addView(ic, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
         TextView tv = tv(I18n.t("Stop the adhan"), 13, 0xFFFFFFFF, true);
-        tv.setPadding((int) (8 * s), 0, 0, 0);
+        tv.setSingleLine(true);
+        tv.setPadding((int) (7 * s), 0, 0, 0);
         b.addView(tv);
         b.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -18218,20 +18225,15 @@ public class Main extends Activity {
                 hideAdhanMute();
             }
         });
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-2, -2);
-        lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        lp.topMargin = (int) (72 * s);
-        root.addView(b, lp);
-        b.setAlpha(0f);
-        b.animate().alpha(1f).setDuration(200).start();
-        adhanMute = b;
+        return b;
+    }
+
+    private void showAdhanMute() {
+        if (adhanMute != null) adhanMute.setVisibility(View.VISIBLE);
     }
 
     private void hideAdhanMute() {
-        View b = adhanMute;
-        adhanMute = null;
-        if (b == null) return;
-        try { ((ViewGroup) b.getParent()).removeView(b); } catch (Throwable ignored) { }
+        if (adhanMute != null) adhanMute.setVisibility(View.GONE);
     }
 
     private void runBootApp(long delay) {
