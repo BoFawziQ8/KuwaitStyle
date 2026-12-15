@@ -144,11 +144,20 @@ class Quran {
     private static MediaPlayer mp;
     private static int state = IDLE;
     private static int gen;
-    private static int attempt, curReciter, curSurah;
+    private static int tries, lastWhich, curReciter, curSurah;
+    private static final int MAX_TRIES = 4;
+    private static final long PREPARE_TIMEOUT_MS = 15000L;
+    private static final long[] RETRY_DELAY_MS = {1200L, 2200L, 3500L};
+    private static android.os.Handler ui;
     private static AudioManager am;
     private static PowerManager.WakeLock lock;
     private static boolean haveFocus, resumeOnFocus;
     private static int pendingSeek;
+
+    private static android.os.Handler handler() {
+        if (ui == null) ui = new android.os.Handler(android.os.Looper.getMainLooper());
+        return ui;
+    }
 
     private static final AudioManager.OnAudioFocusChangeListener focus = new AudioManager.OnAudioFocusChangeListener() {
         public void onAudioFocusChange(int f) {
@@ -199,7 +208,8 @@ class Quran {
         resumeOnFocus = false;
         curReciter = Math.max(0, Math.min(REC_SERVER.length - 1, reciter));
         curSurah = Math.max(1, Math.min(114, surah));
-        attempt = 0;
+        tries = 0;
+        lastWhich = 0;
         pendingSeek = Math.max(0, startPos);
         open(0);
     }
@@ -212,11 +222,12 @@ class Quran {
         return dir.length() == 0 ? "" : QDC + dir + n;
     }
 
-    /** Abre la sura en el proveedor indicado; si no responde en 12 s o da error, prueba el otro. */
+    /** Abre la sura en el proveedor indicado; si no responde en 15 s o da error, reintenta. */
     private static void open(final int which) {
         final String u = url(which);
-        if (u.length() == 0) { fail(); return; }
+        if (u.length() == 0) { retry(); return; }
         final int g = ++gen;
+        lastWhich = which;
         state = LOADING;
         try {
             final MediaPlayer p = new MediaPlayer();
@@ -227,11 +238,10 @@ class Quran {
                     if (g != gen) return;
                     if (pendingSeek > 0) {
                         try { m.seekTo(pendingSeek); } catch (Throwable ignored) { }
-                        pendingSeek = 0;
                     }
                     state = PLAYING;
                     holdWake();
-                    try { m.start(); } catch (Throwable e) { fail(); }
+                    try { m.start(); pendingSeek = 0; } catch (Throwable e) { retry(); }
                 }
             });
             p.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -244,33 +254,48 @@ class Quran {
             p.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 public boolean onError(MediaPlayer m, int what, int extra) {
                     if (g != gen) return true;
-                    tryNext();
+                    retry();
                     return true;
                 }
             });
             p.setDataSource(u);
             p.prepareAsync();
         } catch (Throwable e) {
-            tryNext();
+            retry();
             return;
         }
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+        handler().postDelayed(new Runnable() {
             public void run() {
-                if (g == gen && state == LOADING) tryNext();
+                if (g == gen && state == LOADING) retry();
             }
-        }, 12000L);
+        }, PREPARE_TIMEOUT_MS);
     }
 
-    /** Si el primer servidor falla (red, TLS o CDN bloqueado), reintenta la misma sura en el otro. */
-    private static void tryNext() {
+    /**
+     * Reintenta la misma sura: alterna entre los dos proveedores y, si el corte fue a mitad de la recitación,
+     * vuelve a conectar desde donde iba (un poco antes) en vez de perder la posición o rendirse al primer fallo.
+     */
+    private static void retry() {
+        int cp = 0;
+        if (mp != null) {
+            try { cp = mp.getCurrentPosition(); } catch (Throwable ignored) { }
+        }
+        if (cp > 1500) pendingSeek = cp - 1500;
         gen++;
         releaseMp();
-        if (attempt == 0 && url(1).length() > 0) {
-            attempt = 1;
-            open(1);
-            return;
-        }
-        fail();
+        tries++;
+        if (tries >= MAX_TRIES) { fail(); return; }
+        boolean hasFb = url(1).length() > 0;
+        final int next = hasFb ? (lastWhich == 0 ? 1 : 0) : 0;
+        long delay = RETRY_DELAY_MS[Math.min(tries - 1, RETRY_DELAY_MS.length - 1)];
+        state = LOADING;
+        final int myGen = gen;
+        handler().postDelayed(new Runnable() {
+            public void run() {
+                if (myGen != gen || state != LOADING) return;
+                open(next);
+            }
+        }, delay);
     }
 
     /** Reproduce o pausa; si no hay nada, empieza por la sura indicada. */
