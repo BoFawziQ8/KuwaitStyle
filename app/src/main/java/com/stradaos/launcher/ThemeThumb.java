@@ -129,11 +129,11 @@ class ThemeThumb extends View {
     /** Ventana de YouTube en miniatura: barra de oraciones arriba, recuadro del video con ▶ y buscador abajo. */
     private void ytPane(Canvas c, float x, float y, float w, float h, float crad, float u) {
         rr(c, x, y, x + w, y + h, crad, Main.CARD);
-        float p = u * 0.02f;
-        rr(c, x + p, y + p, x + w - p, y + h * 0.21f, crad * 0.5f, Main.INNER);
-        rr(c, x + 2 * p, y + h * 0.06f, x + w - 2 * p, y + h * 0.09f, u * 0.008f, a(Main.MUTED, 0.75f));
-        rr(c, x + 2 * p, y + h * 0.125f, x + w * 0.66f, y + h * 0.168f, u * 0.008f, Main.RED);
-        float vx = x + p, vy = y + h * 0.24f, vw = w - 2 * p, vh = h * 0.52f;
+        float pad = u * 0.02f;
+        rr(c, x + pad, y + pad, x + w - pad, y + h * 0.21f, crad * 0.5f, Main.INNER);
+        rr(c, x + 2 * pad, y + h * 0.06f, x + w - 2 * pad, y + h * 0.09f, u * 0.008f, a(Main.MUTED, 0.75f));
+        rr(c, x + 2 * pad, y + h * 0.125f, x + w * 0.66f, y + h * 0.168f, u * 0.008f, Main.RED);
+        float vx = x + pad, vy = y + h * 0.24f, vw = w - 2 * pad, vh = h * 0.52f;
         rr(c, vx, vy, vx + vw, vy + vh, crad * 0.6f, Main.LIGHT ? 0xFF202329 : 0xFF0E1014);
         float pr = Math.min(vw, vh) * 0.17f, pcx = vx + vw * 0.5f, pcy = vy + vh * 0.5f;
         p.setStyle(Paint.Style.FILL);
@@ -146,7 +146,7 @@ class ThemeThumb extends View {
         path.close();
         p.setColor(0xFFFFFFFF);
         c.drawPath(path, p);
-        rr(c, x + p, y + h * 0.82f, x + w - p, y + h * 0.94f, crad * 0.4f, Main.BTN);
+        rr(c, x + pad, y + h * 0.82f, x + w - pad, y + h * 0.94f, crad * 0.4f, Main.BTN);
     }
 
     private void map(Canvas c, float mx, float my, float mw, float mh, float crad, float u) {
