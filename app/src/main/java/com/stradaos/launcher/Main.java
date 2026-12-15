@@ -523,6 +523,7 @@ public class Main extends Activity {
         odoRunning = false;
         if (odoPending > 0) prefs.edit().putFloat("odo_gps_m", prefs.getFloat("odo_gps_m", 0) + odoPending).apply();
         Nav.shutdownTts();
+        saveQuranState();
         Quran.stop();
         Quran.setListener(null);
         try { LinkServer.stop(); } catch (Throwable ignored) { }
@@ -536,6 +537,8 @@ public class Main extends Activity {
         WidgetCard.start(this);
         try { Adhan.schedule(this); } catch (Throwable ignored) { }
         Quran.setListener(quranListener);
+        maybeResumeQuran();
+        updateQuranLive();
         resumed = true;
         front = true;
         if (videoCard != null) videoCard.onResume();
@@ -896,29 +899,97 @@ public class Main extends Activity {
 
     // KuwaitStyle: barra de la recitación (arriba) y reproductor del Corán
     private LinearLayout quranPill;
+    private ImageView quranPillIc;
     private TextView quranPillTv;
     private AlertDialog quranDlg;
     private TextView quranDlgSurahTv, quranDlgReciterTv, quranDlgPosTv, quranDlgDurTv;
     private android.widget.SeekBar quranSeek;
     private ImageView quranPlayIv;
     private boolean quranSeeking;
+    // 1.0.16: continuación de la recitación al cerrar el programa y volver a él
+    private long quranSavedAt;
 
     private final Quran.Listener quranListener = new Quran.Listener() {
         public void onFinished() {
-            int n = quranSurah();
+            int n = Quran.currentSurah() > 0 ? Quran.currentSurah() : quranSurah();
             if (n < 114) {
                 prefs.edit().putInt(Quran.PREF_SURAH, n + 1).apply();
                 Quran.play(Main.this, quranReciterIndex(), n + 1);
+                saveQuranState();
+            } else {
+                prefs.edit().putInt(Quran.PREF_SURAH, 1)
+                    .putBoolean(Quran.PREF_RESUME, false)
+                    .remove(Quran.PREF_RESUME_POS)
+                    .remove(Quran.PREF_RESUME_PLAYING).apply();
+                toast("Completed the Holy Quran (khatm)");
             }
             updateQuranLive();
         }
         public void onError() {
+            // no se pierde el punto guardado: la barra ofrece continuar cuando vuelva la conexión
+            if (prefs.getBoolean(Quran.PREF_RESUME, false))
+                prefs.edit().putBoolean(Quran.PREF_RESUME_PLAYING, false).apply();
             toast(Nav.hasNetwork(Main.this)
                     ? "Could not play the recitation. Try another reciter or check the connection"
                     : "No internet connection on this screen: connect it to listen to the Quran");
             updateQuranLive();
         }
     };
+
+    /** 1.0.16: guarda sura, recitador y posición para continuar la recitación al volver al programa. */
+    private void saveQuranState() {
+        if (!(Quran.isActive() || Quran.isLoading())) return;
+        prefs.edit()
+            .putBoolean(Quran.PREF_RESUME, true)
+            .putInt(Quran.PREF_RESUME_SURAH, Math.max(1, Math.min(114, Quran.currentSurah())))
+            .putInt(Quran.PREF_RESUME_POS, Math.max(0, Quran.savedPos()))
+            .putInt(Quran.PREF_RESUME_RECITER, Math.max(0, Math.min(Quran.REC_SERVER.length - 1, Quran.currentReciter())))
+            .putBoolean(Quran.PREF_RESUME_PLAYING, Quran.isPlaying() || Quran.isLoading())
+            .apply();
+        quranSavedAt = SystemClock.elapsedRealtime();
+    }
+
+    /** 1.0.16: si la recitación estaba sonando al cerrar el programa, sigue desde donde quedó. */
+    private void maybeResumeQuran() {
+        if (Quran.isActive() || Quran.isLoading()) return;
+        if (!prefs.getBoolean(Quran.PREF_RESUME, false)) return;
+        if (!prefs.getBoolean(Quran.PREF_RESUME_PLAYING, false)) return;
+        if (!Nav.hasNetwork(this)) return;
+        int surah = Math.max(1, Math.min(114, prefs.getInt(Quran.PREF_RESUME_SURAH, quranSurah())));
+        int reciter = Math.max(0, Math.min(Quran.REC_SERVER.length - 1, prefs.getInt(Quran.PREF_RESUME_RECITER, quranReciterIndex())));
+        int pos = Math.max(0, prefs.getInt(Quran.PREF_RESUME_POS, 0));
+        prefs.edit().putInt(Quran.PREF_SURAH, surah).putInt(Quran.PREF_RECITER, reciter).apply();
+        Quran.playFrom(this, reciter, surah, pos);
+        quranSavedAt = SystemClock.elapsedRealtime();
+        updateQuranLive();
+    }
+
+    /** 1.0.16: la barra de arriba continúa la recitación guardada o abre el reproductor si ya está sonando. */
+    private void quranPillClick() {
+        if (quranDlg != null && quranDlg.isShowing()) return;
+        if (Quran.isPaused()) {
+            Quran.resume();
+            saveQuranState();
+            updateQuranLive();
+            return;
+        }
+        if (Quran.isPlaying() || Quran.isLoading()) { showQuran(); return; }
+        if (prefs.getBoolean(Quran.PREF_RESUME, false)) {
+            if (!Nav.hasNetwork(this)) {
+                toast("No internet connection on this screen: connect it to listen to the Quran");
+                return;
+            }
+            int surah = Math.max(1, Math.min(114, prefs.getInt(Quran.PREF_RESUME_SURAH, quranSurah())));
+            int reciter = Math.max(0, Math.min(Quran.REC_SERVER.length - 1, prefs.getInt(Quran.PREF_RESUME_RECITER, quranReciterIndex())));
+            int pos = Math.max(0, prefs.getInt(Quran.PREF_RESUME_POS, 0));
+            prefs.edit().putInt(Quran.PREF_SURAH, surah).putInt(Quran.PREF_RECITER, reciter).apply();
+            Quran.playFrom(this, reciter, surah, pos);
+            quranSavedAt = SystemClock.elapsedRealtime();
+            updateQuranLive();
+            return;
+        }
+        showQuran();
+    }
 
     private void maybePrayerCard(FrameLayout card, float w, float hh) {
         maybePrayerCard(card, w, hh, false);
@@ -1451,12 +1522,25 @@ public class Main extends Activity {
 
     /** Barra de arriba, etiquetas del reproductor y avance (cada 2 s). */
     private void updateQuranLive() {
+        boolean active = Quran.isActive() || Quran.isLoading();
+        if (active) {
+            long now = SystemClock.elapsedRealtime();
+            if (now - quranSavedAt > 5000) saveQuranState();
+        }
         if (quranPill != null) {
             boolean show = prefs.getBoolean(Quran.PREF_BAR, true);
             quranPill.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show && quranPillTv != null)
-                quranPillTv.setText(Quran.isActive()
-                        ? Quran.surahName(arabic(), quranSurah()) : I18n.t("Quran"));
+            boolean playingNow = Quran.isPlaying() || Quran.isLoading();
+            boolean canResume = Quran.isPaused() || (!Quran.isActive() && prefs.getBoolean(Quran.PREF_RESUME, false));
+            int sh = active ? Quran.currentSurah()
+                    : Math.max(1, Math.min(114, prefs.getInt(Quran.PREF_RESUME_SURAH, quranSurah())));
+            if (show && quranPillTv != null) {
+                quranPillTv.setText(playingNow ? Quran.surahName(arabic(), sh)
+                        : canResume ? I18n.t("Resume") + " · " + Quran.surahName(arabic(), sh)
+                        : I18n.t("Quran"));
+            }
+            if (show && quranPillIc != null)
+                quranPillIc.setImageBitmap(asset(canResume ? "ic/play_arrow.png" : "ic/description.png"));
         }
         if (quranDlgSurahTv == null) return;
         quranDlgSurahTv.setText(Quran.surahName(arabic(), quranSurah()));
@@ -1470,6 +1554,7 @@ public class Main extends Activity {
 
     private void quranToggle() {
         Quran.toggle(this, quranReciterIndex(), quranSurah());
+        saveQuranState();
         updateQuranLive();
     }
 
@@ -1479,6 +1564,7 @@ public class Main extends Activity {
         if (n > 114) n = 1;
         prefs.edit().putInt(Quran.PREF_SURAH, n).apply();
         Quran.play(this, quranReciterIndex(), n);
+        saveQuranState();
         updateQuranLive();
     }
 
@@ -1527,6 +1613,7 @@ public class Main extends Activity {
                 quranSeeking = false;
                 int d = Quran.duration();
                 if (d > 0) Quran.seek((int) ((long) d * b.getProgress() / 1000));
+                saveQuranState();
             }
         });
         v.addView(quranSeek, new LinearLayout.LayoutParams(-1, -2));
@@ -1590,6 +1677,7 @@ public class Main extends Activity {
                     d.dismiss();
                     prefs.edit().putInt(Quran.PREF_RECITER, w).apply();
                     if (Quran.isActive() || quranDlg != null) Quran.play(Main.this, w, quranSurah());
+                    saveQuranState();
                     updateQuranLive();
                 }
             }).show();
@@ -1604,6 +1692,7 @@ public class Main extends Activity {
                     d.dismiss();
                     prefs.edit().putInt(Quran.PREF_SURAH, w + 1).apply();
                     if (Quran.isActive() || quranDlg != null) Quran.play(Main.this, quranReciterIndex(), w + 1);
+                    saveQuranState();
                     updateQuranLive();
                 }
             }).show();
@@ -2499,6 +2588,7 @@ public class Main extends Activity {
         super.onPause();
         WidgetCard.stop();
         Adhan.stopPreview();
+        saveQuranState();
         resumed = false;
         front = false;
         if (videoCard != null) videoCard.onPause();
@@ -3313,6 +3403,7 @@ public class Main extends Activity {
                 if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
             }
             updateQuranLive();
+            maybeResumeQuran();
             if (++themeTick % 30 == 0) {
                 int was = themeKey();
                 applyTheme();
@@ -3644,7 +3735,7 @@ public class Main extends Activity {
     }
 
     private void buildTop() {
-        quranPill = null; quranPillTv = null;
+        quranPill = null; quranPillTv = null; quranPillIc = null;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBaselineAligned(true);
@@ -3679,8 +3770,8 @@ public class Main extends Activity {
         quranPill.setGravity(Gravity.CENTER_VERTICAL);
         quranPill.setBackground(round(CIRCLE, 14));
         quranPill.setPadding((int) (8 * s), (int) (4 * s), (int) (11 * s), (int) (4 * s));
-        ImageView qic = icon("description", 17);
-        quranPill.addView(qic, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
+        quranPillIc = icon("description", 17);
+        quranPill.addView(quranPillIc, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
         quranPillTv = tv("Quran", 13, TEXT, true);
         quranPillTv.setSingleLine(true);
         quranPillTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -3691,7 +3782,7 @@ public class Main extends Activity {
         qlp.leftMargin = (int) (12 * s);
         qlp.gravity = Gravity.CENTER_VERTICAL;
         quranPill.setVisibility(prefs.getBoolean(Quran.PREF_BAR, true) ? View.VISIBLE : View.GONE);
-        quranPill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showQuran(); } });
+        quranPill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranPillClick(); } });
         row.addView(quranPill, qlp);
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);

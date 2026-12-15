@@ -2747,3 +2747,4 @@ How the countdown to the next iqama looks: a draining bar (default) or a circula
 Bar	Bar
 Ring	Ring
 Iqama times	Iqama times
+Completed the Holy Quran (khatm)	Completed the Holy Quran (khatm)

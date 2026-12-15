@@ -2757,3 +2757,4 @@ How the countdown to the next iqama looks: a draining bar (default) or a circula
 Bar	شريط
 Ring	حلقة
 Iqama times	أوقات الإقامة
+Completed the Holy Quran (khatm)	تم ختم القرآن الكريم

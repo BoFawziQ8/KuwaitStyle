@@ -17,6 +17,12 @@ class Quran {
     static final String PREF_BAR = "quran_top";
     static final String PREF_RECITER = "quran_reciter";
     static final String PREF_SURAH = "quran_surah";
+    // 1.0.16: estado guardado para continuar la recitación al cerrar el programa y volver a él
+    static final String PREF_RESUME = "quran_resume";
+    static final String PREF_RESUME_SURAH = "quran_resume_surah";
+    static final String PREF_RESUME_POS = "quran_resume_pos";
+    static final String PREF_RESUME_RECITER = "quran_resume_reciter";
+    static final String PREF_RESUME_PLAYING = "quran_resume_playing";
 
     static final int IDLE = 0, LOADING = 1, PLAYING = 2, PAUSED = 3;
 
@@ -142,6 +148,7 @@ class Quran {
     private static AudioManager am;
     private static PowerManager.WakeLock lock;
     private static boolean haveFocus, resumeOnFocus;
+    private static int pendingSeek;
 
     private static final AudioManager.OnAudioFocusChangeListener focus = new AudioManager.OnAudioFocusChangeListener() {
         public void onAudioFocusChange(int f) {
@@ -172,8 +179,15 @@ class Quran {
     static boolean isPaused() { return state == PAUSED; }
     static boolean isLoading() { return state == LOADING; }
     static boolean isActive() { return state != IDLE; }
+    static int currentSurah() { return curSurah; }
+    static int currentReciter() { return curReciter; }
 
-    static void play(Context c, int reciter, int surah) {
+    static void play(Context c, int reciter, int surah) { play(c, reciter, surah, 0); }
+
+    /** 1.0.16: empieza la sura en la posición guardada (continuar donde se quedó). */
+    static void playFrom(Context c, int reciter, int surah, int posMs) { play(c, reciter, surah, posMs); }
+
+    private static void play(Context c, int reciter, int surah, int startPos) {
         stopInternal();
         app = c.getApplicationContext();
         am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
@@ -186,6 +200,7 @@ class Quran {
         curReciter = Math.max(0, Math.min(REC_SERVER.length - 1, reciter));
         curSurah = Math.max(1, Math.min(114, surah));
         attempt = 0;
+        pendingSeek = Math.max(0, startPos);
         open(0);
     }
 
@@ -210,6 +225,10 @@ class Quran {
             p.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                 public void onPrepared(MediaPlayer m) {
                     if (g != gen) return;
+                    if (pendingSeek > 0) {
+                        try { m.seekTo(pendingSeek); } catch (Throwable ignored) { }
+                        pendingSeek = 0;
+                    }
                     state = PLAYING;
                     holdWake();
                     try { m.start(); } catch (Throwable e) { fail(); }
@@ -361,6 +380,11 @@ class Quran {
 
     static int position() {
         try { return mp != null ? mp.getCurrentPosition() : 0; } catch (Throwable e) { return 0; }
+    }
+
+    /** Posición a guardar: mientras carga aún no hay posición real, se conserva la de continuación. */
+    static int savedPos() {
+        return state == LOADING ? pendingSeek : position();
     }
 
     static int duration() {
