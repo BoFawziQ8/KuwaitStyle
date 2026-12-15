@@ -2744,3 +2744,4 @@ Couldn't find the destination	تعذّر العثور على الوجهة
 Shared location	موقع مشترك
 
 Audio player	مشغّل الصوتيات
+Couldn't reach the server	تعذّر الاتصال بالخادم

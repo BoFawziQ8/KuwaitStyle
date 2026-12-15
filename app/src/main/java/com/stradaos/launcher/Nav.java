@@ -767,6 +767,10 @@ public class Nav {
                     if (routes == null || routes.isEmpty()) {
                         routes = fetchOsrmList(app, customOsrm, lat1, lon1, stopsCopy, wantAlternatives, avoidTolls, avoidHighways, errOut);
                     }
+                    // 1.0.16: si OSRM no responde (p. ej. conexión rechazada a FOSSGIS), se prueba Valhalla en otro servidor
+                    if ((routes == null || routes.isEmpty()) && customOsrm == null) {
+                        routes = fetchValhallaList(app, lat1, lon1, stopsCopy, avoidTolls, avoidHighways, errOut);
+                    }
                     if (routes == null || routes.isEmpty()) err = errOut[0];
                 }
                 if ((routes == null || routes.isEmpty()) && !offlineMode) {
@@ -864,7 +868,8 @@ public class Nav {
         StringBuilder coords = new StringBuilder();
         coords.append(String.format(Locale.US, "%.6f,%.6f", lon1, lat1));
         for (Place st : stops) coords.append(String.format(Locale.US, ";%.6f,%.6f", st.lon, st.lat));
-        boolean tryMaxspeed = !osrmNoMaxspeed;
+        // los servidores públicos (FOSSGIS) rechazan «annotations=maxspeed» con HTTP 400: solo se pide a un OSRM propio
+        boolean tryMaxspeed = customOsrm != null && !osrmNoMaxspeed;
         boolean tryExclude = (avoidTolls || avoidHighways) && !osrmNoExclude;
 
         for (int attempt = 0; attempt < 3; attempt++) {
@@ -928,6 +933,264 @@ public class Nav {
             if (e instanceof SSLException) return true;
         }
         return false;
+    }
+
+    private static final String VALHALLA_URL = "https://valhalla1.openstreetmap.de/route?json=";
+
+    /** Valhalla (FOSSGIS): servidor de rutas alternativo cuando OSRM no responde o rechaza la conexión. */
+    private static List<Route> fetchValhallaList(Context c, double lat1, double lon1, List<Place> stops,
+                                                 boolean avoidTolls, boolean avoidHighways, String[] errOut) {
+        try {
+            JSONArray locs = new JSONArray();
+            locs.put(new JSONObject().put("lat", lat1).put("lon", lon1));
+            for (Place st : stops) locs.put(new JSONObject().put("lat", st.lat).put("lon", st.lon));
+            JSONObject req = new JSONObject();
+            req.put("locations", locs);
+            req.put("costing", "auto");
+            req.put("shape_format", "polyline6");
+            req.put("directions_options", new JSONObject().put("units", "kilometers"));
+            if (avoidTolls || avoidHighways) {
+                JSONObject opts = new JSONObject();
+                if (avoidTolls) opts.put("use_tolls", 0);
+                if (avoidHighways) opts.put("use_highways", 0);
+                req.put("costing_options", new JSONObject().put("auto", opts));
+            }
+            String url = VALHALLA_URL + URLEncoder.encode(req.toString(), "UTF-8");
+            String raw = new String(navGet(c, url, 12000), "UTF-8");
+            return parseValhallaList(raw, stops);
+        } catch (Throwable e) {
+            android.util.Log.w("StradaNav", "valhalla → " + e);
+            if (errOut != null) errOut[0] = shortErr(e);
+            return null;
+        }
+    }
+
+    public static List<Route> parseValhallaList(String json, List<Place> stops) throws Exception {
+        JSONObject root = new JSONObject(json);
+        JSONObject trip = root.optJSONObject("trip");
+        if (trip == null) {
+            String msg = root.optString("error", root.optString("status_message", "No route"));
+            throw new Exception(msg);
+        }
+        JSONArray legs = trip.optJSONArray("legs");
+        if (legs == null || legs.length() == 0) {
+            String msg = trip.optString("status_message", "");
+            if (msg.length() == 0) return null;
+            throw new Exception(msg);
+        }
+        if (stops == null || stops.isEmpty()) return null;
+        Place last = stops.get(stops.size() - 1);
+
+        List<double[]> legPts = new ArrayList<double[]>(legs.length());
+        int[] legStartFrom = new int[legs.length()];
+        int nPts = 0;
+        for (int li = 0; li < legs.length(); li++) {
+            double[] lp = decodePolyline6(legs.getJSONObject(li).optString("shape", ""));
+            if (lp.length < 4) return null;
+            legPts.add(lp);
+            int from = 0;
+            // el primer punto de cada tramo siguiente repite el último del anterior
+            if (li > 0 && nPts > 0 && Math.abs(lp[0] - legPts.get(li - 1)[legPts.get(li - 1).length - 2]) < 1e-6
+                    && Math.abs(lp[1] - legPts.get(li - 1)[legPts.get(li - 1).length - 1]) < 1e-6) {
+                from = 1;
+            }
+            legStartFrom[li] = from;
+            nPts += lp.length / 2 - from;
+        }
+        if (nPts < 2) return null;
+
+        double[] pts = new double[nPts * 2];
+        int[] legVertex = new int[legs.length()];
+        int pIdx = 0;
+        for (int li = 0; li < legs.length(); li++) {
+            double[] lp = legPts.get(li);
+            legVertex[li] = pIdx;
+            for (int i = legStartFrom[li] * 2; i < lp.length; i += 2) {
+                pts[pIdx * 2] = lp[i];
+                pts[pIdx * 2 + 1] = lp[i + 1];
+                pIdx++;
+            }
+        }
+
+        Route r = new Route();
+        r.pts = pts;
+        r.destLat = last.lat;
+        r.destLon = last.lon;
+        r.destName = last.name;
+        for (int wi = 0; wi + 1 < stops.size(); wi++) r.waypoints.add(stops.get(wi));
+        r.source = "valhalla";
+        r.offline = false;
+        r.cumDistM = new double[nPts];
+        for (int i = 1; i < nPts; i++) {
+            r.cumDistM[i] = r.cumDistM[i - 1] + approxDist(pts[(i - 1) * 2], pts[(i - 1) * 2 + 1], pts[i * 2], pts[i * 2 + 1]);
+        }
+        double unitM = "miles".equalsIgnoreCase(trip.optString("units", "kilometers")) ? 1609.344 : 1000.0;
+        JSONObject sum = trip.optJSONObject("summary");
+        double len = sum != null ? sum.optDouble("length", 0) : 0;
+        double dur = sum != null ? sum.optDouble("time", 0) : 0;
+        if (len <= 0) for (int li = 0; li < legs.length(); li++) {
+            JSONObject ls = legs.getJSONObject(li).optJSONObject("summary");
+            if (ls != null) len += ls.optDouble("length", 0);
+        }
+        if (dur <= 0) for (int li = 0; li < legs.length(); li++) {
+            JSONObject ls = legs.getJSONObject(li).optJSONObject("summary");
+            if (ls != null) dur += ls.optDouble("time", 0);
+        }
+        r.totalDistM = len > 0 ? len * unitM : r.cumDistM[nPts - 1];
+        r.totalDurS = dur > 0 ? dur : 0;
+
+        List<Integer> stepIdx = new ArrayList<Integer>();
+        for (int li = 0; li < legs.length(); li++) {
+            JSONArray mans = legs.getJSONObject(li).optJSONArray("maneuvers");
+            if (mans == null) continue;
+            boolean midLeg = li < legs.length() - 1;
+            int legPtsCount = legPts.get(li).length / 2;
+            int legLastVertex = legVertex[li] + (legPtsCount - 1 - legStartFrom[li]);
+            for (int i = 0; i < mans.length(); i++) {
+                JSONObject m = mans.getJSONObject(i);
+                boolean legEnd = i == mans.length() - 1;
+                Step st = new Step();
+                st.distM = Math.max(0, m.optDouble("length", 0) * unitM);
+                st.durS = Math.max(0, m.optDouble("time", 0));
+                st.street = valhallaStreet(m);
+                int type = m.optInt("type", 0);
+                int exit = m.optInt("roundabout_exit_count", 0);
+                int idx = legVertex[li] + (Math.max(0, m.optInt("begin_shape_index", 0)) - legStartFrom[li]);
+                if (idx < legVertex[li]) idx = legVertex[li];
+                if (midLeg && legEnd) {
+                    Place wp = li < stops.size() ? stops.get(li) : null;
+                    st.icon = 9;
+                    st.street = wp != null && wp.name != null ? wp.name : "";
+                    st.instruction = "Stopover";
+                    idx = legLastVertex;
+                } else if (!midLeg && legEnd) {
+                    st.icon = 9;
+                    st.street = last.name != null ? last.name : "";
+                    st.instruction = "You have arrived at your destination";
+                    idx = nPts - 1;
+                } else if (i == 0 && (type == 1 || type == 2 || type == 3)) {
+                    st.icon = type == 2 ? 1 : type == 3 ? 7 : 0;
+                    st.instruction = st.street.length() > 0 ? "Start on " + st.street : "Start driving";
+                } else {
+                    st.icon = valhallaIcon(type);
+                    st.instruction = iconInstruction(st.icon, st.street, exit);
+                }
+                if (idx > nPts - 1) idx = nPts - 1;
+                st.lat = pts[idx * 2];
+                st.lon = pts[idx * 2 + 1];
+                r.steps.add(st);
+                stepIdx.add(idx);
+            }
+        }
+        if (r.steps.isEmpty()) {
+            Step arr = new Step();
+            arr.lat = last.lat;
+            arr.lon = last.lon;
+            arr.distM = r.totalDistM;
+            arr.durS = r.totalDurS;
+            arr.icon = 9;
+            arr.street = last.name != null ? last.name : "";
+            arr.instruction = "You have arrived at your destination";
+            r.steps.add(arr);
+            stepIdx.add(nPts - 1);
+        }
+        r.stepPtIdx = new int[r.steps.size()];
+        int prev = 0;
+        for (int i = 0; i < r.stepPtIdx.length; i++) {
+            int idx = stepIdx.get(i);
+            if (idx < prev) idx = prev;
+            if (idx > nPts - 1) idx = nPts - 1;
+            r.stepPtIdx[i] = idx;
+            prev = idx;
+        }
+        List<Route> out = new ArrayList<Route>(1);
+        out.add(r);
+        return out;
+    }
+
+    private static String valhallaStreet(JSONObject m) {
+        JSONArray names = m.optJSONArray("street_names");
+        if (names != null) {
+            for (int i = 0; i < names.length(); i++) {
+                String s = names.optString(i, "").trim();
+                if (s.length() > 0) return s;
+            }
+        }
+        return "";
+    }
+
+    private static int valhallaIcon(int type) {
+        switch (type) {
+            case 4: case 5: case 6: return 9;      // llegada
+            case 12: case 13: return 4;            // retorno
+            case 26: case 27: return 8;            // rotonda
+            case 2: case 9: case 23: return 1;     // derecha suave
+            case 10: case 18: case 20: return 2;   // derecha
+            case 11: return 3;                     // derecha cerrada
+            case 3: case 16: case 24: return 7;    // izquierda suave
+            case 15: case 19: case 21: return 6;   // izquierda
+            case 14: return 5;                     // izquierda cerrada
+            default: return 0;                     // recto, incorporación, rampa, inicio
+        }
+    }
+
+    private static String iconInstruction(int icon, String street, int exit) {
+        boolean hasSt = street != null && street.length() > 0;
+        if (icon == 9) return "You have arrived at your destination";
+        if (icon == 8) {
+            if (exit > 0) return hasSt ? "At the roundabout, take exit " + exit + " onto " + street
+                    : "At the roundabout, take exit " + exit;
+            return hasSt ? "At the roundabout, continue onto " + street : "At the roundabout, take the exit";
+        }
+        if (icon == 4) return hasSt ? "Make a U-turn onto " + street : "Make a U-turn";
+        if (icon == 1) return hasSt ? "Turn slight right onto " + street : "Turn slight right";
+        if (icon == 2) return hasSt ? "Turn right onto " + street : "Turn right";
+        if (icon == 3) return hasSt ? "Turn sharp right onto " + street : "Turn sharp right";
+        if (icon == 7) return hasSt ? "Turn slight left onto " + street : "Turn slight left";
+        if (icon == 6) return hasSt ? "Turn left onto " + street : "Turn left";
+        if (icon == 5) return hasSt ? "Turn sharp left onto " + street : "Turn sharp left";
+        return hasSt ? "Continue on " + street : "Go straight";
+    }
+
+    private static double[] decodePolyline(String encoded) {
+        return decodePolyline(encoded, 1e5);
+    }
+
+    private static double[] decodePolyline6(String encoded) {
+        return decodePolyline(encoded, 1e6);
+    }
+
+    private static double[] decodePolyline(String encoded, double scale) {
+        List<Double> coords = new ArrayList<Double>(256);
+        int index = 0, len = encoded.length();
+        int lat = 0, lng = 0;
+        while (index < len) {
+            int b, shift = 0, result = 0;
+            do {
+                b = encoded.charAt(index++) - 63;
+                result |= (b & 0x1f) << shift;
+                shift += 5;
+            } while (b >= 0x20 && index < len);
+            int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+            lat += dlat;
+
+            shift = 0;
+            result = 0;
+            while (index < len) {
+                b = encoded.charAt(index++) - 63;
+                result |= (b & 0x1f) << shift;
+                shift += 5;
+                if (b < 0x20) break;
+            }
+            int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
+            lng += dlng;
+
+            coords.add(lat / scale);
+            coords.add(lng / scale);
+        }
+        double[] out = new double[coords.size()];
+        for (int i = 0; i < out.length; i++) out[i] = coords.get(i);
+        return out;
     }
 
     private static volatile SSLSocketFactory navTlsFactory;
@@ -2060,39 +2323,6 @@ public class Nav {
         return hasSt ? "Continúa por " + street : "Go straight";
     }
 
-    private static double[] decodePolyline(String encoded) {
-        List<Double> coords = new ArrayList<Double>(256);
-        int index = 0, len = encoded.length();
-        int lat = 0, lng = 0;
-        while (index < len) {
-            int b, shift = 0, result = 0;
-            do {
-                b = encoded.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-            } while (b >= 0x20 && index < len);
-            int dlat = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-            lat += dlat;
-
-            shift = 0;
-            result = 0;
-            while (index < len) {
-                b = encoded.charAt(index++) - 63;
-                result |= (b & 0x1f) << shift;
-                shift += 5;
-                if (b < 0x20) break;
-            }
-            int dlng = ((result & 1) != 0 ? ~(result >> 1) : (result >> 1));
-            lng += dlng;
-
-            coords.add(lat / 1e5);
-            coords.add(lng / 1e5);
-        }
-        double[] out = new double[coords.size()];
-        for (int i = 0; i < out.length; i++) out[i] = coords.get(i);
-        return out;
-    }
-
     // ───────────────────────── seguimiento GPS en vivo ─────────────────────────
 
     public static void onLocation(final Context c, Location l, boolean mph, final Runnable onUpdate) {
@@ -2465,6 +2695,8 @@ public class Nav {
         String m = String.valueOf(e.getMessage());
         if (e instanceof java.net.UnknownHostException) return I18n.t("no internet / DNS");
         if (e instanceof java.net.SocketTimeoutException) return I18n.t("timed out");
+        if (e instanceof java.net.ConnectException || e instanceof java.net.SocketException)
+            return I18n.t("Couldn't reach the server");
         if (m.startsWith("HTTP")) return m;
         return e.getClass().getSimpleName();
     }

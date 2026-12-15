@@ -12484,6 +12484,9 @@ public class Main extends Activity {
                             .setPositiveButton("Google Maps", new DialogInterface.OnClickListener() {
                                 public void onClick(DialogInterface d, int w) { startGoogleMaps(dest.lat, dest.lon); }
                             })
+                            .setNeutralButton(I18n.t("Try again"), new DialogInterface.OnClickListener() {
+                                public void onClick(DialogInterface d, int w) { startRouteWithStops(stops, dest, wantAlt); }
+                            })
                             .setNegativeButton(I18n.t("Close"), null)
                             .show();
                         return;
