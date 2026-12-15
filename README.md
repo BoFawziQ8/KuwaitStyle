@@ -35,10 +35,11 @@
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=115" alt="Home in English"> | <img src="docs/media/home-ar.png?v=115" alt="Home in Arabic"> |
-| <img src="docs/media/settings-en.png?v=115" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=115" alt="Settings in Arabic"> |
-| <img src="docs/media/split-en.png?v=115" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=115" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=115" alt="Iqama ring and cards"> | <img src="docs/media/split-iqama-ar.png?v=115" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=116" alt="Home in English"> | <img src="docs/media/home-ar.png?v=116" alt="Home in Arabic"> |
+| <img src="docs/media/settings-en.png?v=116" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=116" alt="Settings in Arabic"> |
+| <img src="docs/media/split-en.png?v=116" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=116" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=116" alt="Iqama countdown and timeline"> | <img src="docs/media/split-iqama-ar.png?v=116" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=116" alt="YouTube theme with the prayer-times bar"> | <img src="docs/media/youtube-ar.png?v=116" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
 
 ### What KuwaitStyle adds
 
@@ -61,7 +62,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 
 ### Install
 
-1. Download **`KuwaitStyle-1.0.15.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
+1. Download **`KuwaitStyle-1.0.16.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
@@ -101,10 +102,11 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=115" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=115" alt="الواجهة بالعربية"> |
-| <img src="docs/media/settings-en.png?v=115" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=115" alt="الإعدادات بالعربية"> |
-| <img src="docs/media/split-en.png?v=115" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=115" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=115" alt="ring الإقامة والبطاقات"> | <img src="docs/media/split-iqama-ar.png?v=115" alt="ring الإقامة والبطاقات"> |
+| <img src="docs/media/home-en.png?v=116" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=116" alt="الواجهة بالعربية"> |
+| <img src="docs/media/settings-en.png?v=116" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=116" alt="الإعدادات بالعربية"> |
+| <img src="docs/media/split-en.png?v=116" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=116" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=116" alt="عدّاد الإقامة والخط الزمني"> | <img src="docs/media/split-iqama-ar.png?v=116" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=116" alt="ثيم YouTube مع شريط مواقيت الصلاة"> | <img src="docs/media/youtube-ar.png?v=116" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
 
 ### ما يضيفه كويت ستايل
 
@@ -124,7 +126,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### التثبيت
 
-1. نزّل **`KuwaitStyle-1.0.15.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
+1. نزّل **`KuwaitStyle-1.0.16.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 
