@@ -45,7 +45,7 @@ write_prefs() {
     <string name="prayer_lat">29.3759</string>
     <string name="prayer_lon">47.9774</string>
     <string name="lang">$1</string>
-$([ "$2" = "otis" ] && echo "    <string name=\"skin\">otis</string>" && echo "    <int name=\"accent\" value=\"$3\" />")
+$([ "${2:-}" = "otis" ] && echo "    <string name=\"skin\">otis</string>" && echo "    <int name=\"accent\" value=\"$3\" />" || true)
 </map>
 XML
   adb shell am force-stop "$PKG" || true
@@ -191,9 +191,25 @@ shot() {
   adb exec-out screencap -p > "docs/media/$1"
 }
 
+in_app() {
+  adb shell dumpsys activity top 2>/dev/null | grep -q "stradaos.launcher.Main"
+}
+
 home() {
-  adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" >/dev/null
-  sleep 25
+  for i in 1 2 3; do
+    adb shell am start -W -n "$PKG/com.stradaos.launcher.Main" >/dev/null || true
+    sleep 25
+    dismiss_anr
+    in_app && return 0
+    sleep 5
+  done
+  return 0
+}
+
+home_yt() {
+  home
+  # La WebView del emulador (Chromium 66) tarda en pintar m.youtube; sin esta espera salía en blanco.
+  sleep 20
   dismiss_anr
 }
 
@@ -216,7 +232,7 @@ welcome() {
   # en gris (1.0.11). Se espera a que la vista Welcome exista y haya pasado el fundido de entrada.
   for i in $(seq 1 60); do
     if adb shell dumpsys activity top 2>/dev/null | grep -q "stradaos.launcher.Welcome"; then
-      sleep 2
+      sleep 4
       return
     fi
     [ $((i % 10)) -eq 0 ] && dismiss_anr
@@ -299,26 +315,28 @@ shot home-otis-ar.png
 
 # 1.0.16: tema YouTube (mapa + ventana de YouTube con barra de oraciones) y ventana emergente
 write_prefs_yt en 0
-home
+home_yt
 shot youtube-en.png
 write_prefs_yt ar 0
-home
+home_yt
 shot youtube-ar.png
 write_prefs_yt en 1
-home
+home_yt
 shot youtube-popup-en.png
 settings_at ajustes:11
 shot themes-en.png
 
-# 1.0.17: segunda página de la barra de oración (iqama y mezquita) deslizando; barra del Corán en temas premium;
+# 1.0.17: segunda página de la barra de oración (iqama y mezquita), barra del Corán en temas premium;
 # ventana de YouTube flotante sobre un tema premium
 write_prefs_yt en 0
-home
-adb shell input swipe 950 92 630 92 250; sleep 2
+home_yt
+dismiss_anr; sleep 1
+adb shell input tap 760 92; sleep 3
 shot youtube-iqama-en.png
 write_prefs_yt ar 0
-home
-adb shell input swipe 950 92 630 92 250; sleep 2
+home_yt
+dismiss_anr; sleep 1
+adb shell input tap 760 92; sleep 3
 shot youtube-iqama-ar.png
 
 write_prefs_prem en cards 0
@@ -328,10 +346,10 @@ write_prefs_prem ar cards 0
 home
 shot premium-cards-ar.png
 write_prefs_prem en cards 1
-home
+home_yt
 shot premium-youtube-en.png
 write_prefs_prem ar cards 1
-home
+home_yt
 shot premium-youtube-ar.png
 
 echo "--- crashes ---"
