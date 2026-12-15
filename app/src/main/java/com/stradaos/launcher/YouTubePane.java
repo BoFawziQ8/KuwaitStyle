@@ -268,8 +268,22 @@ final class YouTubePane extends FrameLayout {
             ws.setDisplayZoomControls(false);
             ws.setSupportZoom(false);
             ws.setAllowFileAccess(false);
-            // UA de un Chrome móvil actual: el WebView antiguo de algunas pantallas recibe la página «no compatible»
-            ws.setUserAgentString("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
+            // Solo se anuncia un Chrome actual si el motor del WebView lo es: con un WebView antiguo
+            // (Chromium < 90) YouTube enviaría JavaScript moderno que ese motor no ejecuta y la página
+            // queda en blanco; con su UA real recibe la versión compatible.
+            String defUa = ws.getUserAgentString();
+            int major = 0;
+            try {
+                if (defUa != null) {
+                    int ci = defUa.indexOf("Chrome/");
+                    if (ci >= 0) {
+                        int from = ci + 7, dot = defUa.indexOf('.', from);
+                        major = Integer.parseInt(dot > 0 ? defUa.substring(from, dot) : defUa.substring(from));
+                    }
+                }
+            } catch (Throwable ignored) { }
+            if (major >= 90)
+                ws.setUserAgentString("Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
             if (Build.VERSION.SDK_INT >= 17) ws.setMediaPlaybackRequiresUserGesture(false);
             if (Build.VERSION.SDK_INT >= 21) ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
             CookieManager cm = CookieManager.getInstance();
