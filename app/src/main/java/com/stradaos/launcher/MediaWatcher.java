@@ -69,6 +69,7 @@ public class MediaWatcher {
         allCb.clear();
         if (list == null) return;
         for (final MediaController m : list) {
+            if (ownSession(m)) continue;
             MediaController.Callback c = new MediaController.Callback() {
                 public void onPlaybackStateChanged(PlaybackState st) {
                     // otra app empezó a sonar y la que se muestra no: pasar a la que suena
@@ -80,6 +81,12 @@ public class MediaWatcher {
             };
             try { m.registerCallback(c, ui); all.add(m); allCb.add(c); } catch (Throwable ignored) { }
         }
+    }
+
+    /** 1.0.18: la sesión propia de los botones del coche no cuenta como app de música. */
+    private boolean ownSession(MediaController m) {
+        try { return m != null && ctx != null && ctx.getPackageName().equals(m.getPackageName()); }
+        catch (Throwable e) { return false; }
     }
 
     private void switchTo(MediaController best) {
@@ -98,11 +105,11 @@ public class MediaWatcher {
         watchAll(list);
         MediaController best = null;
         if (list != null) {
-            for (MediaController m : list) if (playing(m)) { best = m; break; }
+            for (MediaController m : list) if (!ownSession(m) && playing(m)) { best = m; break; }
             // nada suena: se mantiene la que se mostraba si sigue activa; si no, la primera de la lista
             if (best == null && current != null)
                 for (MediaController m : list) if (m.getSessionToken().equals(current.getSessionToken())) { best = m; break; }
-            if (best == null && !list.isEmpty()) best = list.get(0);
+            if (best == null) for (MediaController m : list) if (!ownSession(m)) { best = m; break; }
         }
         switchTo(best);
     }
@@ -120,6 +127,7 @@ public class MediaWatcher {
         if (list == null || list.isEmpty()) return "none (no app publishes what's playing)";
         StringBuilder sb = new StringBuilder(list.size() + "");
         for (MediaController m : list) {
+            if (w.ownSession(m)) continue;
             boolean cur = w.current != null && w.current.getSessionToken().equals(m.getSessionToken());
             String st = "?";
             try {

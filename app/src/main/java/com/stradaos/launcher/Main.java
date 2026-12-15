@@ -138,18 +138,31 @@ public class Main extends Activity {
     /** 1.0.16: ventana de YouTube (tema completo «YouTube») y su ancho en el último armado. */
     private YouTubePane youtubePane;
     private float ytPaneWNow;
+    /** 1.0.18: ancho pedido por la ventana de YouTube segun el video (0 = mitad normal), ancho de la ultima mitad y ventana conservada al rearmar. */
+    private float ytDockWantW;
+    private float ytDockHalfNow;
+    private boolean ytKeepPane;
+    private final Runnable ytDockRebuild = new Runnable() { public void run() { if (ytKeepPane && youtubePane != null && !isFinishing()) rebuild(); } };
     /** 1.0.17: ventana de YouTube a pantalla completa (oculta el resto del tablero sin recrear el WebView). */
     private boolean ytFull;
     private FrameLayout.LayoutParams ytRestoreLp;
     private final ArrayList<View> ytHiddenViews = new ArrayList<>();
     private final ArrayList<Integer> ytHiddenVis = new ArrayList<>();
+    /** 1.0.18: YouTube como fuente de la página del video (carrusel «Mapa y video»): su pantalla completa. */
+    private YouTubePane videoYtPane;
+    private boolean vYtFull;
+    private ViewGroup vYtParent;
+    private int vYtIndex = -1;
+    private FrameLayout.LayoutParams vYtLp;
+    private final ArrayList<View> vYtHiddenViews = new ArrayList<>();
+    private final ArrayList<Integer> vYtHiddenVis = new ArrayList<>();
     /** Escala de 1024x600 para Ajustes, el cajón y sus ventanas: con la barra lateral el inicio se agranda, pero
      *  esas pantallas deben conservar su tamaño (en un S23 con barra lateral Ajustes quedaba cortado arriba). */
     private float uiS = 1f;
     static final int[] SIM_W = {0, 1024, 1280, 1920, 2000, 1280, 768, 1080, 768};
     static final int[] SIM_H = {0, 600, 720, 720, 1200, 480, 1024, 1920, 880};   // 8: tipo Tesla con barra de clima (casi cuadrada)
 
-    private TextView weatherTv, weatherCityTv;
+    private TextView weatherTv, weatherCityTv, weatherAlertTv;
     private ImageView weatherIc;
     private LinearLayout weatherBox;
     private double wLat = Double.NaN, wLon = Double.NaN;
@@ -187,6 +200,10 @@ public class Main extends Activity {
     private final Runnable linkRun = new Runnable() { public void run() { processPendingMapsLink(); } };
     private LiveMapView liveMap;
     private MediaWatcher mediaWatcher;
+    /** 1.0.18: sesión propia para los botones multimedia del coche cuando manejan YouTube o el Corán. */
+    private CarMediaSession carMediaSession;
+    /** 1.0.18: instante de la última tecla multimedia reenviada al sistema (evita que vuelva a entrar por dispatchKeyEvent). */
+    private long carKeyAt;
     private Hcn hcn;   // pantallas HCN / Hengchen (issue #5)
     private boolean askedPerms;
     static final int SDK = android.os.Build.VERSION.SDK_INT;
@@ -324,6 +341,7 @@ public class Main extends Activity {
                 mediaWatcher.start();
             } catch (Throwable e) { mediaWatcher = null; }
         }
+        updateCarMediaSession();
         bt = new BtBridge(this, new BtBridge.Listener() {
             public void onBtState(NowPlaying.Track t) { showTrack(t); }
         });
@@ -535,6 +553,8 @@ public class Main extends Activity {
         Quran.stop();
         Quran.setListener(null);
         releaseYouTubePane();
+        try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
+        carMediaSession = null;
         try { LinkServer.stop(); } catch (Throwable ignored) { }
         Guard.stopWatchdog();
         super.onDestroy();
@@ -552,6 +572,7 @@ public class Main extends Activity {
         front = true;
         if (videoCard != null) videoCard.onResume();
         if (youtubePane != null) youtubePane.onResume();
+        if (videoYtPane != null && (centerPager == null || centerPager.page() == 1)) videoYtPane.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
         if (homeFixing && SDK < 29) h.postDelayed(new Runnable() { public void run() { homeResult(); } }, 700);
@@ -563,6 +584,7 @@ public class Main extends Activity {
             try { Modern.ensurePermissions(this, 77); } catch (Throwable ignored) { }
         }
         if (mediaWatcher != null) mediaWatcher.start();
+        updateCarMediaSession();
         guardUsb();
         maybeWeather();
         h.removeCallbacks(mosqueRefreshTick);
@@ -611,6 +633,25 @@ public class Main extends Activity {
         h.removeCallbacks(idleRun);
         if (prefs != null && prefs.getBoolean("idle_on", false))
             h.postDelayed(idleRun, prefs.getInt("idle_min", 2) * 60000L);
+    }
+
+    /** 1.0.18: teclas multimedia que llegan a la ventana: siguiente/anterior/play-pausa según el destino elegido. */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e != null && prefs != null) {
+            int c = e.getKeyCode();
+            boolean media = c == KeyEvent.KEYCODE_MEDIA_NEXT || c == KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                    || c == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD || c == KeyEvent.KEYCODE_MEDIA_REWIND
+                    || c == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || c == KeyEvent.KEYCODE_MEDIA_PLAY
+                    || c == KeyEvent.KEYCODE_MEDIA_PAUSE || c == KeyEvent.KEYCODE_MEDIA_STOP
+                    || c == KeyEvent.KEYCODE_HEADSETHOOK;
+            if (media) {
+                if (SystemClock.uptimeMillis() - carKeyAt < 350) return true;
+                if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) handleCarMediaKey(c);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(e);
     }
 
     @Override
@@ -1469,7 +1510,7 @@ public class Main extends Activity {
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
                 && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null
-                && youtubePane == null) return;
+                && youtubePane == null && videoYtPane == null) return;
         AreaName.ensure(this, prayerLat(), prayerLon(), prayerLang(), new Runnable() { public void run() {
             String a = prayerPlace();
             if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
@@ -1486,7 +1527,7 @@ public class Main extends Activity {
             prayerNextTv.setText(np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
                     ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) : "");
         }
-        if (youtubePane != null) updateYouTubePrayer(pl, np, pc);
+        if (youtubePane != null || videoYtPane != null) updateYouTubePrayer(pl, np, pc);
         if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
         if (idleHijriTv != null) idleHijriTv.setText(hijriDate());
         if (idlePlaceTv != null) idlePlaceTv.setText(pl);
@@ -2612,6 +2653,7 @@ public class Main extends Activity {
         front = false;
         if (videoCard != null) videoCard.onPause();
         if (youtubePane != null) youtubePane.onPause();
+        if (videoYtPane != null) videoYtPane.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
         h.removeCallbacks(idleRun);
@@ -2750,6 +2792,8 @@ public class Main extends Activity {
                 }
                 else if (v.startsWith("video-modo:")) { if (videoCard != null) videoMode(videoCard, Integer.parseInt(v.substring(11))); }
                 else if (v.startsWith("video-aviso:")) { prefs.edit().putString("video_moving", v.endsWith("cover") ? "cover" : "ask").apply(); }
+                else if (v.startsWith("video-fuente:")) { String vf = v.endsWith("youtube") ? "youtube" : v.endsWith("tiktok") ? "tiktok" : "files"; prefs.edit().putString("video_source", vf).apply(); rebuild(); }
+                else if (v.startsWith("car-keys:")) { String ck = v.substring(9); prefs.edit().putString("car_keys", "youtube".equals(ck) ? "youtube" : "quran".equals(ck) ? "quran" : "audio").apply(); updateCarMediaSession(); }
                 else if ("video-elegir".equals(v)) { if (videoCard != null) pickVideo(videoCard); }
                 // 2.35 r3: selector en los almacenamientos («video-elegir:arriba») o en una carpeta («video-elegir:/ruta»)
                 else if (v.startsWith("video-elegir:")) { String a = v.substring(13); if (videoCard != null) pickVideo(videoCard, "arriba".equals(a) ? "" : a); }
@@ -3280,6 +3324,11 @@ public class Main extends Activity {
     @Override
     public void onBackPressed() {
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
+        if (vYtFull) {
+            if (videoYtPane != null) videoYtPane.exitFullscreen();
+            else setVideoYtFull(false);
+            return;
+        }
         if (ytFull) {
             if (youtubePane != null) youtubePane.exitFullscreen();
             else setYouTubeFull(false);
@@ -3482,8 +3531,16 @@ public class Main extends Activity {
     }
 
     private void build0(int W, int H) {
-        releaseYouTubePane();
+        boolean keepYt = ytKeepPane;
+        ytKeepPane = false;
+        if (keepYt && youtubePane != null) {
+            // 1.0.18: cambia solo el ancho de la ventana de YouTube (video vertical): se conserva la ventana y su reproduccion
+            try { if (youtubePane.getParent() instanceof ViewGroup) ((ViewGroup) youtubePane.getParent()).removeView(youtubePane); } catch (Throwable ignored) { }
+        } else {
+            releaseYouTubePane();
+        }
         ytPaneWNow = 0;
+        ytDockHalfNow = 0f;
         ytFull = false;
         ytRestoreLp = null;
         ytHiddenViews.clear();
@@ -3534,6 +3591,10 @@ public class Main extends Activity {
         dockLabels = prefs.getBoolean("dock_labels", true);
         // 2.24: tema premium «Aurora»: su propia distribución (la barra lateral y la compacta no aplican)
         premium = premiumActive();
+        if (!ytSplit()) {
+            ytDockWantW = 0f;
+            if (youtubePane != null && youtubePane.getParent() == null) releaseYouTubePane();
+        }
         Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
         mapOnly = premium && Prem.mapOnlyOk() && prefs.getBoolean("prem_map_only", false);   // Cobalto y Faro son fijos: sin «Solo mapa»
         // Faro (2.25): qué tan visible es el mapa sobre el fondo. Auto (por defecto): suave en pantallas de alta
@@ -3874,6 +3935,11 @@ public class Main extends Activity {
         weatherCityTv = tv("", 13, MUTED, false);
         weatherCityTv.setPadding((int) (6 * s), 0, (int) (14 * s), 0);
         weatherBox.addView(weatherCityTv);
+        weatherAlertTv = tv("Warning", 10.5f, 0xFFFFD27F, true);
+        weatherAlertTv.setBackground(round(0xFF5A3A00, 7));
+        weatherAlertTv.setPadding((int) (6 * s), (int) (2 * s), (int) (6 * s), (int) (2 * s));
+        weatherAlertTv.setVisibility(View.GONE);
+        weatherBox.addView(weatherAlertTv, new LinearLayout.LayoutParams(-2, -2));
         View sep = new View(this);
         sep.setBackgroundColor(BTN);
         weatherBox.addView(sep, new LinearLayout.LayoutParams(Math.max(1, (int) s), (int) (18 * s)));
@@ -5358,6 +5424,7 @@ public class Main extends Activity {
     private void buildAaCard() {
         if (videoBig != null) { ((ViewGroup) videoBig.getParent()).removeView(videoBig); videoBig = null; videoHome = null; }
         if (videoCard != null) { videoCard.release(); videoCard = null; }
+        releaseVideoYtPane();
         centerPager = null;
         carbOvLive = null;
         LiveMapView.speedSrc = new LiveMapView.Speed() { public float kmh() { return currentKmh(); } };
@@ -5376,6 +5443,7 @@ public class Main extends Activity {
         splitWNow = splitW;
         if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
         // 1.0.16: tema YouTube: la ventana de YouTube comparte el área del mapa y del reproductor
+        ytDockHalfNow = ytSplit() ? Math.max(0f, (mapW - 12f) * 0.5f) : 0f;
         float ytW = ytSplitW(mapW);
         if (ytW > 0) mapW = Math.max(180f, mapW - ytW - 12);
         ytPaneWNow = ytW;
@@ -5413,6 +5481,19 @@ public class Main extends Activity {
             centerPager.addPage(card);
             if (carousel) {
             FrameLayout vp = new FrameLayout(this);
+            if (videoYtSource()) {
+                // 1.0.18: la página del video muestra YouTube (motor nativo) o TikTok (motor web) según la fuente elegida
+                videoYtPane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
+                    public void onClose() { }
+                    public void onToggleFloat() { }
+                    public void onDragEnd(float x, float y) { }
+                    public void onFullscreen(boolean full) { setVideoYtFull(full); }
+                    public void onRefreshMosque() { refreshNearestMosqueNow(); }
+                    public void onDockWidth(float w) { }
+                }, videoTikTokSource());
+                videoYtPane.hidePopupButton();
+                vp.addView(videoYtPane, new FrameLayout.LayoutParams(-1, -1));
+            } else {
             videoCard = new VideoCard(this, s, prefs, new VideoCard.Speed() { public float kmh() { return currentKmh(); } },
                 new VideoCard.Host() {
                     public void videoMode(VideoCard v, int mode) { Main.this.videoMode(v, mode); }
@@ -5420,6 +5501,7 @@ public class Main extends Activity {
                     public void confirmMoving(VideoCard v) { Main.this.confirmVideoMoving(v); }
                 });
             vp.addView(videoCard, new FrameLayout.LayoutParams(-1, -1));
+            }
             centerPager.addPage(vp);
             }
         }
@@ -5497,19 +5579,41 @@ public class Main extends Activity {
     private float ytSplitW(float slotW) {
         if (!ytSplit()) return 0;
         float w = (slotW - 12f) * 0.5f;
+        if (w >= 180f && ytDockWantW > 0f) w = Math.max(170f, Math.min(w, ytDockWantW));
         return w >= 180f ? w : 0;
     }
 
     private void buildYouTubePane(float w) {
         if (w <= 0) return;
-        youtubePane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
+        if (youtubePane == null) {
+            // 1.0.18: una ventana nueva parte con el ancho normal; el ancho pedido por la ventana anterior ya no aplica
+            ytDockWantW = 0f;
+            youtubePane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
             public void onClose() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
             public void onToggleFloat() { prefs.edit().putBoolean("yt_float", true).apply(); rebuild(); }
             public void onDragEnd(float x, float y) { }
             public void onFullscreen(boolean full) { setYouTubeFull(full); }
+            public void onRefreshMosque() { refreshNearestMosqueNow(); }
+            public void onDockWidth(float want) { onYouTubeDockWidth(want); }
         });
+        }
+        youtubePane.setDockFit(true);
         place(board, youtubePane, mapX + mapW + 12, mapY, w, mapH);
         refreshYouTubePrayer();
+    }
+
+    /** 1.0.18: la ventana de YouTube pegada al mapa pide angostarse (video vertical): el mapa gana ese ancho; se rearma conservando la ventana. */
+    private void onYouTubeDockWidth(float want) {
+        if (youtubePane == null || ytFull || ytFloat() || !ytSplit()) return;
+        float half = ytDockHalfNow;
+        if (half <= 0f) return;
+        float w = want <= 0f ? 0f : Math.max(170f, Math.min(half, want));
+        if (w > half - 6f) w = 0f;
+        if (Math.abs(w - ytDockWantW) < 10f) return;
+        ytDockWantW = w;
+        ytKeepPane = true;
+        h.removeCallbacks(ytDockRebuild);
+        h.post(ytDockRebuild);
     }
 
     private void buildYouTubeFloat() {
@@ -5541,6 +5645,8 @@ public class Main extends Activity {
                 prefs.edit().putFloat("yt_float_x", nx).putFloat("yt_float_y", ny).apply();
             }
             public void onFullscreen(boolean full) { setYouTubeFull(full); }
+            public void onRefreshMosque() { refreshNearestMosqueNow(); }
+            public void onDockWidth(float want) { }
         });
         place(board, youtubePane, x, y, w, h);
         if (SDK >= 21) youtubePane.setElevation(14 * s);
@@ -5587,15 +5693,78 @@ public class Main extends Activity {
         ytFull = on;
     }
 
+    /** Fuente del video del carrusel: archivos locales (por defecto), YouTube o TikTok. */
+    private boolean videoYtSource() {
+        String v = prefs.getString("video_source", "files");
+        return "youtube".equals(v) || "tiktok".equals(v);
+    }
+
+    /** 1.0.18: la fuente del video es TikTok (en lugar de YouTube). */
+    private boolean videoTikTokSource() {
+        return "tiktok".equals(prefs.getString("video_source", "files"));
+    }
+
+    /** Pantalla completa del YouTube de la página del video: se saca de su página, tapa el tablero y se devuelve a su sitio al salir. */
+    private void setVideoYtFull(boolean on) {
+        if (videoYtPane == null || board == null) { vYtFull = false; return; }
+        if (on == vYtFull) return;
+        if (on) {
+            if (!(videoYtPane.getParent() instanceof ViewGroup)) { vYtFull = false; return; }
+            vYtParent = (ViewGroup) videoYtPane.getParent();
+            vYtIndex = vYtParent.indexOfChild(videoYtPane);
+            ViewGroup.LayoutParams lp = videoYtPane.getLayoutParams();
+            if (lp != null) vYtLp = lp instanceof FrameLayout.LayoutParams
+                    ? new FrameLayout.LayoutParams(lp.width, lp.height, ((FrameLayout.LayoutParams) lp).gravity)
+                    : new FrameLayout.LayoutParams(lp.width, lp.height);
+            else vYtLp = null;
+            vYtParent.removeView(videoYtPane);
+            vYtHiddenViews.clear();
+            vYtHiddenVis.clear();
+            for (int i = 0; i < board.getChildCount(); i++) {
+                View c = board.getChildAt(i);
+                vYtHiddenViews.add(c);
+                vYtHiddenVis.add(Integer.valueOf(c.getVisibility()));
+                c.setVisibility(View.GONE);
+            }
+            board.addView(videoYtPane, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            videoYtPane.bringToFront();
+            if (SDK >= 21) videoYtPane.setElevation(30 * s);
+        } else {
+            try { if (videoYtPane.getParent() instanceof ViewGroup) ((ViewGroup) videoYtPane.getParent()).removeView(videoYtPane); } catch (Throwable ignored) { }
+            for (int i = 0; i < vYtHiddenViews.size(); i++) {
+                try { vYtHiddenViews.get(i).setVisibility(vYtHiddenVis.get(i).intValue()); } catch (Throwable ignored) { }
+            }
+            vYtHiddenViews.clear();
+            vYtHiddenVis.clear();
+            if (vYtParent != null) {
+                try { vYtParent.addView(videoYtPane, Math.max(0, Math.min(vYtIndex, vYtParent.getChildCount())), vYtLp != null ? vYtLp : new FrameLayout.LayoutParams(-1, -1)); } catch (Throwable ignored) { }
+            }
+            vYtParent = null; vYtLp = null; vYtIndex = -1;
+            if (SDK >= 21) videoYtPane.setElevation(0);
+        }
+        vYtFull = on;
+    }
+
+    private void releaseVideoYtPane() {
+        if (videoYtPane != null) {
+            try { videoYtPane.destroy(); } catch (Throwable ignored) { }
+            try { if (videoYtPane.getParent() instanceof ViewGroup) ((ViewGroup) videoYtPane.getParent()).removeView(videoYtPane); } catch (Throwable ignored) { }
+            videoYtPane = null;
+        }
+        vYtFull = false; vYtParent = null; vYtLp = null; vYtIndex = -1;
+        vYtHiddenViews.clear(); vYtHiddenVis.clear();
+    }
+
     private void releaseYouTubePane() {
         if (youtubePane != null) {
             try { youtubePane.destroy(); } catch (Throwable ignored) { }
             youtubePane = null;
         }
+        releaseVideoYtPane();
     }
 
     private void refreshYouTubePrayer() {
-        if (youtubePane == null) return;
+        if (youtubePane == null && videoYtPane == null) return;
         int[] np = new int[1];
         long pms = nextPrayerMs(np);
         updateYouTubePrayer(prayerPlace(), np, leftClock(pms));
@@ -5603,7 +5772,7 @@ public class Main extends Activity {
 
     /** Arriba de la ventana de YouTube: los cinco horarios y lo que falta para la próxima oración. */
     private void updateYouTubePrayer(String place, int[] np, String pc) {
-        if (youtubePane == null) return;
+        if (youtubePane == null && videoYtPane == null) return;
         double[] tNow = prayerTimes(new Date());
         StringBuilder sb = new StringBuilder();
         if (tNow != null) {
@@ -5624,9 +5793,26 @@ public class Main extends Activity {
                 : pt("No iqama data");
         boolean hasMosque = prefs.getString("mosque_id", "").length() > 0;
         String mosque = hasMosque ? mosqueLabel() : pt("Choose a mosque…");
-        youtubePane.setPrayer(sb.toString(), remain);
-        youtubePane.setPrayerExtra(iqama, mosque);
-        youtubePane.setPrayerRtl(prayerArabic());
+        // 1.0.18: tablero bajo el video horizontal (lugar · fecha hijri, 6 horarios, próxima resaltada)
+        String[] pNames = new String[6];
+        String[] pTimes = new String[6];
+        for (int i = 0; i < 6; i++) {
+            pNames[i] = pLabel(i);
+            pTimes[i] = tNow != null && !Double.isNaN(tNow[i]) ? Prayer.hm(tNow[i], hour24()) : "";
+        }
+        String pHead = place + "  ·  " + hijriDate(prayerArabic());
+        if (youtubePane != null) {
+            youtubePane.setPrayer(sb.toString(), remain);
+            youtubePane.setPrayerExtra(iqama, mosque);
+            youtubePane.setPrayerRtl(prayerArabic());
+            youtubePane.setPrayerBoard(pHead, pNames, pTimes, np[0]);
+        }
+        if (videoYtPane != null) {
+            videoYtPane.setPrayer(sb.toString(), remain);
+            videoYtPane.setPrayerExtra(iqama, mosque);
+            videoYtPane.setPrayerRtl(prayerArabic());
+            videoYtPane.setPrayerBoard(pHead, pNames, pTimes, np[0]);
+        }
     }
 
     /** Deja el carrusel en la página de la última vez (el video solo se activa si se ve). */
@@ -5635,11 +5821,13 @@ public class Main extends Activity {
         centerPager.setListener(new CenterPager.Listener() { public void onPage(int p) {
             prefs.edit().putInt("center_page", p).apply();
             if (videoCard != null && videoBig == null) videoCard.setActive(p == 1);
+            if (videoYtPane != null) { if (p == 1) videoYtPane.onResume(); else videoYtPane.onPause(); }
             if (p == 1 && liveMap != null) liveMap.follow();
             applyCenterOverlays();
             ckOnPage(p);
         }});
         centerPager.setPage(prefs.getInt("center_page", 0));
+        refreshYouTubePrayer();
     }
 
     /** Carbono: el reproductor y el clima flotantes se esconden en la página del video y mientras se explora el mapa. */
@@ -6071,6 +6259,33 @@ public class Main extends Activity {
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(pad, pad / 2, pad, pad / 2);
 
+        if (!n.alerts.isEmpty()) {
+            LinearLayout wb = new LinearLayout(this);
+            wb.setOrientation(LinearLayout.VERTICAL);
+            wb.setBackground(round(0xFF3A2A10, 12));
+            int wp = (int) (12 * s);
+            wb.setPadding(wp, wp, wp, wp);
+            LinearLayout wh = new LinearLayout(this);
+            wh.setGravity(Gravity.CENTER_VERTICAL);
+            wh.addView(icon("info", 20), new LinearLayout.LayoutParams((int) (20 * s), (int) (20 * s)));
+            TextView wt = tv("Weather warnings", 14, 0xFFFFD27F, true);
+            wt.setPadding((int) (8 * s), 0, 0, 0);
+            wh.addView(wt);
+            wb.addView(wh);
+            boolean rtl = arabic();
+            for (int i = 0; i < n.alerts.size(); i++) {
+                TextView at = tv("", 13, TEXT, false);
+                at.setText(n.alerts.get(i));
+                at.setSingleLine(false);
+                at.setPadding(0, (int) (6 * s), 0, 0);
+                if (SDK >= 17 && rtl) at.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+                wb.addView(at);
+            }
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
+            wlp.bottomMargin = (int) (12 * s);
+            box.addView(wb, wlp);
+        }
+
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.addView(icon(Weather.icon(n.code, n.day), 48), new LinearLayout.LayoutParams((int) (48 * s), (int) (48 * s)));
@@ -6090,6 +6305,17 @@ public class Main extends Activity {
         hc.addView(ex2);
         head.addView(hc, new LinearLayout.LayoutParams(0, -2, 1));
         box.addView(head);
+
+        if (n.desc != null && n.desc.length() > 0) {
+            TextView ot = tv("Official forecast", 11, MUTED, true);
+            ot.setPadding(0, (int) (14 * s), 0, (int) (4 * s));
+            box.addView(ot);
+            TextView od = tv("", 13, SOFT, false);
+            od.setText(n.desc);
+            od.setSingleLine(false);
+            if (SDK >= 17 && arabic()) od.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            box.addView(od);
+        }
 
         if (!n.hours.isEmpty()) {
             TextView ht = tv("NEXT HOURS", 11, MUTED, true);
@@ -6117,10 +6343,11 @@ public class Main extends Activity {
             dt.setPadding(0, (int) (14 * s), 0, (int) (4 * s));
             box.addView(dt);
             java.text.SimpleDateFormat in = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            String todayIso = in.format(new java.util.Date());
             for (int i = 0; i < n.days.size(); i++) {
                 Weather.Day d = n.days.get(i);
                 String name;
-                if (i == 0) name = I18n.t("Today");
+                if (i == 0 && todayIso.equals(d.date)) name = I18n.t("Today");
                 else {
                     try { name = I18n.sdf("EEEE").format(in.parse(d.date)); } catch (Throwable e) { name = d.date; }
                     if (name.length() > 0) name = Character.toUpperCase(name.charAt(0)) + name.substring(1);
@@ -6137,6 +6364,14 @@ public class Main extends Activity {
                 box.addView(r);
             }
         }
+        boolean met = "met".equals(n.src);
+        String org = I18n.t(met ? "Kuwait Meteorological Department (met.gov.kw)" : "Open-Meteo (open-meteo.com)");
+        if (met && n.station != null && n.station.length() > 0) org = org + " · " + n.station;
+        TextView sf = tv("", 11, MUTED, false);
+        sf.setText(I18n.t("Source: {}").replace("{}", org));
+        sf.setSingleLine(false);
+        sf.setPadding(0, (int) (14 * s), 0, 0);
+        box.addView(sf);
         android.widget.ScrollView sv = new android.widget.ScrollView(this);
         sv.addView(box);
         new TB(this, dlg())
@@ -13703,21 +13938,81 @@ public class Main extends Activity {
 
     private View.OnClickListener mediaClick(final int code) {
         return new View.OnClickListener() {
-            public void onClick(View v) {
-                int which = code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0;
-                boolean done = false;
-
-                if (mediaWatcher != null && "ms".equals(curOrigin)) {
-                    try { done = mediaWatcher.command(which); } catch (Throwable ignored) { }
-                }
-                // 2.49 r3 (#127): música USB de las FYT (com.syu.music): sus propios comandos
-                if (!done && "unit".equals(curOrigin) && NowPlaying.fytMusicAt > 0
-                        && SystemClock.elapsedRealtime() - NowPlaying.fytMusicAt < 60000) done = fytMusicCommand(which);
-                if (!done && which == 0) done = startMusicApp();
-                if (!done && !sendBtCommand(code)) sendMediaKey(code);
-                h.postDelayed(new Runnable() { public void run() { updatePlayIcon(); } }, 600);
-            }
+            public void onClick(View v) { mediaCommand(code); }
         };
+    }
+
+    /** 1.0.18: control de la música; lo usan los botones del reproductor y las teclas del coche con destino «Audio player». */
+    private void mediaCommand(final int code) {
+        int which = code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0;
+        boolean done = false;
+
+        if (mediaWatcher != null && "ms".equals(curOrigin)) {
+            try { done = mediaWatcher.command(which); } catch (Throwable ignored) { }
+        }
+        // 2.49 r3 (#127): música USB de las FYT (com.syu.music): sus propios comandos
+        if (!done && "unit".equals(curOrigin) && NowPlaying.fytMusicAt > 0
+                && SystemClock.elapsedRealtime() - NowPlaying.fytMusicAt < 60000) done = fytMusicCommand(which);
+        if (!done && which == 0) done = startMusicApp();
+        if (!done && !sendBtCommand(code)) sendMediaKey(code);
+        h.postDelayed(new Runnable() { public void run() { updatePlayIcon(); } }, 600);
+    }
+
+    /** 1.0.18: destino de los botones multimedia del coche: «audio» (de fábrica), «youtube» o «quran». */
+    private String carKeysTarget() {
+        String v = prefs == null ? "audio" : prefs.getString("car_keys", "audio");
+        return "youtube".equals(v) || "quran".equals(v) ? v : "audio";
+    }
+
+    private int carKeysIndex() {
+        String v = carKeysTarget();
+        return "youtube".equals(v) ? 1 : "quran".equals(v) ? 2 : 0;
+    }
+
+    /** 1.0.18: la sesión propia solo se activa cuando los botones del coche manejan YouTube o el Corán; en
+     *  «Audio player» quedan como siempre (las recibe la app de música). */
+    private void updateCarMediaSession() {
+        if (SDK < 21) return;
+        try {
+            if (carMediaSession == null) {
+                carMediaSession = new CarMediaSession(this, new CarMediaSession.Listener() {
+                    public boolean onCarKey(int code) { return handleCarMediaKey(code); }
+                });
+            }
+            carMediaSession.setActive(!"audio".equals(carKeysTarget()));
+        } catch (Throwable e) { carMediaSession = null; }
+    }
+
+    /** 1.0.18: teclas multimedia del coche: siguiente/anterior/play-pausa según el destino elegido. */
+    private boolean handleCarMediaKey(int code) {
+        // si viene de nuestro propio sendMediaKey (rebote del sistema), no repetirlo
+        if (SystemClock.uptimeMillis() - carKeyAt < 350) return true;
+        int what = (code == KeyEvent.KEYCODE_MEDIA_NEXT || code == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD) ? 1
+                : (code == KeyEvent.KEYCODE_MEDIA_PREVIOUS || code == KeyEvent.KEYCODE_MEDIA_REWIND) ? -1
+                : (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_MEDIA_PLAY
+                    || code == KeyEvent.KEYCODE_MEDIA_PAUSE || code == KeyEvent.KEYCODE_MEDIA_STOP
+                    || code == KeyEvent.KEYCODE_HEADSETHOOK) ? 0 : 2;
+        if (what == 2) return false;
+        int kc = what == 1 ? KeyEvent.KEYCODE_MEDIA_NEXT : what == -1 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+        String target = carKeysTarget();
+        if ("youtube".equals(target)) {
+            YouTubePane p = carYouTubePane();
+            if (p != null) p.carMediaKey(kc);
+        } else if ("quran".equals(target)) {
+            if (what == 1) quranStep(1);
+            else if (what == -1) quranStep(-1);
+            else quranToggle();
+        } else {
+            mediaCommand(kc);
+        }
+        return true;
+    }
+
+    /** 1.0.18: ventana de YouTube que atienden los botones del coche (la que está sonando o la que exista). */
+    private YouTubePane carYouTubePane() {
+        if (youtubePane != null && youtubePane.carActive()) return youtubePane;
+        if (videoYtPane != null && videoYtPane.carActive()) return videoYtPane;
+        return youtubePane != null ? youtubePane : videoYtPane;
     }
 
     /**
@@ -13802,6 +14097,7 @@ public class Main extends Activity {
 
     private void sendMediaKey(int code) {
         long t = SystemClock.uptimeMillis();
+        carKeyAt = t;
         KeyEvent down = new KeyEvent(t, t, KeyEvent.ACTION_DOWN, code, 0);
         KeyEvent up = new KeyEvent(t, t, KeyEvent.ACTION_UP, code, 0);
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -15534,7 +15830,9 @@ public class Main extends Activity {
 
     private void maybeWeather() {
         if (!prefs.getBoolean("weather_on", true) || Double.isNaN(wLat)) { showWeather(); return; }
-        if (SystemClock.elapsedRealtime() - weatherAt < 30 * 60 * 1000L && weatherNow != null && !farFromWeather(wLat, wLon)) return;
+        boolean kwHere = LiveMapView.inKuwait(wLat, wLon);
+        if (SystemClock.elapsedRealtime() - weatherAt < 30 * 60 * 1000L && weatherNow != null && !farFromWeather(wLat, wLon)
+                && kwHere == "met".equals(weatherNow.src)) return;
         weatherAt = SystemClock.elapsedRealtime();
         final double qLat = wLat, qLon = wLon;
         Weather.fetch(this, wLat, wLon, new Weather.Listener() {
@@ -15560,6 +15858,7 @@ public class Main extends Activity {
         weatherIc.setImageBitmap(asset("ic/" + Weather.icon(weatherNow.code, weatherNow.day) + ".png"));
         weatherTv.setText(Math.round(weatherNow.temp) + "°" + weatherNow.unit);
         weatherCityTv.setText(weatherNow.city != null ? weatherNow.city : I18n.t(Weather.describe(weatherNow.code)));
+        if (weatherAlertTv != null) weatherAlertTv.setVisibility(weatherNow.alerts.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     // ───────────────────────── panel de ajustes ─────────────────────────
@@ -15963,6 +16262,17 @@ public class Main extends Activity {
                     return;
                 }
                 prefs.edit().putString("map_split", i == 0 ? "off" : i == 1 ? "prayer" : "player").apply();
+                rebuild();
+                showSettings(C_STYLE);
+            }});
+        final String[] ytEngines = {"native", "web"};
+        final String ytCur = prefs.getString("yt_engine", "native");
+        int ytSel = 0;
+        for (int i = 0; i < ytEngines.length; i++) if (ytEngines[i].equals(ytCur)) ytSel = i;
+        choice(look, "YouTube window player",
+            "Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window",
+            new String[]{"In the window", "Web page"}, ytSel, new IntCb() { public void on(int i) {
+                prefs.edit().putString("yt_engine", ytEngines[i]).apply();
                 rebuild();
                 showSettings(C_STYLE);
             }});
@@ -16971,7 +17281,7 @@ public class Main extends Activity {
         if (vid) {
             String vd = prefs.getString("video_dir", "");
             row(mo, "Video folder", Canal.PLAY && Store.saf() ? "Tap to choose your videos folder (in the memory or on a USB drive)" : "Tap to choose. If you don't choose one, it searches the whole memory and the USB drives",
-                vd.length() == 0 ? I18n.t("All") : Canal.PLAY && DocFile.isDoc(vd) ? Store.pretty(vd) : new File(vd).getName(),
+                videoYtSource() ? (videoTikTokSource() ? "TikTok" : "YouTube") : vd.length() == 0 ? I18n.t("All") : Canal.PLAY && DocFile.isDoc(vd) ? Store.pretty(vd) : new File(vd).getName(),
                 new Runnable() { public void run() { pickVideoDir(); } });
             segmented(mo, "Video while moving", "Above 5 km/h. The law forbids watching video while driving",
                 new String[]{"Ask", "Always cover"}, "cover".equals(prefs.getString("video_moving", "ask")) ? 1 : 0, new IntCb() { public void on(int i) {
@@ -17448,8 +17758,7 @@ public class Main extends Activity {
 
     /** Elegir la carpeta de videos entre las que tienen videos (memoria y USB), o «Todas». */
     private void pickVideoDir() {
-        // versión Play en Android 11+: sin carpetas elegidas todavía, directo al selector de carpetas de Android
-        if (Canal.PLAY && Store.saf() && !Store.hasTrees()) { pickVideoTree(false); return; }
+        // 1.0.18: el diálogo también ofrece YouTube como fuente del video (aunque no haya carpetas todavía)
         toast("Searching for videos…");
         new Thread(new Runnable() { public void run() {
             final java.util.List<File> found = VideoCard.find("");
@@ -17462,17 +17771,26 @@ public class Main extends Activity {
                 final java.util.List<String> keys = new java.util.ArrayList<String>(dirs.keySet());
                 final boolean saf = Canal.PLAY && Store.saf();
                 final boolean canRemove = saf && !trees.isEmpty();
-                String[] items = new String[keys.size() + (saf ? 2 : 1) + (canRemove ? 1 : 0)];
-                items[0] = I18n.t("All") + "  ·  " + found.size() + " " + I18n.t("videos");
-                for (int i = 0; i < keys.size(); i++) items[i + 1] = saf ? Store.pretty(keys.get(i)) + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos")
+                String[] items = new String[keys.size() + (saf ? 2 : 1) + (canRemove ? 1 : 0) + 2];
+                items[0] = "YouTube";
+                items[1] = "TikTok";
+                items[2] = I18n.t("All") + "  ·  " + found.size() + " " + I18n.t("videos");
+                for (int i = 0; i < keys.size(); i++) items[i + 3] = saf ? Store.pretty(keys.get(i)) + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos")
                     : new File(keys.get(i)).getName() + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos") + "\n" + keys.get(i);
-                if (saf) items[keys.size() + 1] = I18n.t("Add folder…");
-                if (canRemove) items[keys.size() + 2] = I18n.t("Remove a folder…");
+                if (saf) items[keys.size() + 3] = I18n.t("Add folder…");
+                if (canRemove) items[keys.size() + 4] = I18n.t("Remove a folder…");
                 new TB(Main.this, dlg()).setTitle("Video folder")
                     .setItems(items, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
-                        if (saf && w == keys.size() + 1) { pickVideoTree(false); return; }
-                        if (canRemove && w == keys.size() + 2) { removeVideoTree(trees); return; }
-                        prefs.edit().putString("video_dir", w == 0 ? "" : keys.get(w - 1)).putBoolean("video_flat", false).putString("video_last", "").apply();
+                        if (w == 0 || w == 1) {
+                            prefs.edit().putString("video_source", w == 0 ? "youtube" : "tiktok").apply();
+                            rebuild();
+                            if (settingsView != null) showSettings(settingsCat);
+                            return;
+                        }
+                        if (saf && w == keys.size() + 3) { pickVideoTree(false); return; }
+                        if (canRemove && w == keys.size() + 4) { removeVideoTree(trees); return; }
+                        int vw = w - 2;
+                        prefs.edit().putString("video_source", "files").putString("video_dir", vw == 0 ? "" : keys.get(vw - 1)).putBoolean("video_flat", false).putString("video_last", "").apply();
                         rebuild();
                         if (settingsView != null) showSettings(settingsCat);
                     }})
@@ -17666,6 +17984,13 @@ public class Main extends Activity {
     }
 
     private void catMusic(LinearLayout body) {
+        LinearLayout ck = section(body, "Car buttons");
+        segmented(ck, "Next, previous and pause", "Choose what the car's own media buttons control",
+            new String[]{"Audio player", "YouTube", "Quran"}, carKeysIndex(), new IntCb() { public void on(int i) {
+                prefs.edit().putString("car_keys", i == 1 ? "youtube" : i == 2 ? "quran" : "audio").apply();
+                updateCarMediaSession();
+                showSettings(settingsCat);
+            }});
         LinearLayout ma = section(body, "Music app");
         row(ma, "Preferred music app", "Opens when you tap the player on the home screen", autoLabel("music_app", MUSIC_PKGS, "Tap to choose"),
             new Runnable() { public void run() { pickFor("music_app", "Music"); } });
@@ -18565,8 +18890,19 @@ public class Main extends Activity {
             new Runnable() { public void run() { linkDialog("Maps", "Base maps: © OpenStreetMap contributors · OpenTopoMap · Esri. Each one keeps its own attribution shown on the map.", "https://www.openstreetmap.org/copyright"); } });
         row(l, "Kuwait Finder map", "Official PACI map (Kuwait only) · © Public Authority for Civil Information", null,
             new Runnable() { public void run() { linkDialog("Kuwait Finder", "Official Kuwait Finder map tiles, from the Public Authority for Civil Information (PACI). Used only when Map style is «Kuwait Finder».", "https://gis.paci.gov.kw/"); } });
-        row(l, "Weather", "Open-Meteo.com (CC BY 4.0)", null, null);
+        row(l, "Kuwait weather & warnings", "Official Kuwait Meteorological Department · met.gov.kw", null,
+            new Runnable() { public void run() { linkDialog("Kuwait Meteorological Department", "Inside Kuwait, current conditions, the 5-day forecast and weather warnings come from the official Kuwait Meteorological Department website (Directorate General of Civil Aviation): https://www.met.gov.kw/\n\nKuwaitStyle is not affiliated with the Directorate General of Civil Aviation.", "https://www.met.gov.kw/"); } });
+        row(l, "Weather outside Kuwait", "Open-Meteo.com · CC BY 4.0", null,
+            new Runnable() { public void run() { linkDialog("Open-Meteo", "Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/", "https://open-meteo.com/"); } });
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
+        row(l, "NewPipeExtractor", "YouTube extraction library used by the in-window player · GPL-3.0", null,
+            new Runnable() { public void run() { linkDialog("NewPipeExtractor", "NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.", "https://github.com/TeamNewPipe/NewPipeExtractor"); } });
+        row(l, "ExoPlayer", "Media player by Google · Apache 2.0", null,
+            new Runnable() { public void run() { linkDialog("ExoPlayer", "ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.", "https://github.com/google/ExoPlayer"); } });
+        row(l, "Kuwait TV channels", "Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)", null,
+            new Runnable() { public void run() { linkDialog("Kuwait TV channels", "The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.", "https://51.com.kw"); } });
+        row(l, "TikTok", "Optional in-window video source · tiktok.com", null,
+            new Runnable() { public void run() { linkDialog("TikTok", "When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.", "https://www.tiktok.com/"); } });
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);
         row(l, "Icons", "Material Symbols (Apache 2.0)", null, null);
         row(l, "Riding dua", "Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil", null, null);

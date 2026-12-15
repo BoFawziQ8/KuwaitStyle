@@ -204,6 +204,7 @@ final class Faro {
 
     /** Código del clima (WMO) → ícono de trazo. */
     static int weatherIcon(int code, boolean day) {
+        if (code == 401) return I_FOG;   // polvo (met.gov.kw)
         if (code == 0) return day ? I_SUN : I_MOON;
         if (code <= 2) return day ? I_SUN_CLOUD : I_MOON_CLOUD;
         if (code == 3) return I_CLOUD;

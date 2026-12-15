@@ -2671,7 +2671,6 @@ install Google Maps from Play	ثبّت «خرائط Google» من Play
 Adhan and alerts notifications	إشعارات الأذان والتنبيهات
 Android 4.1+ · on Android 13 you allow them once	أندرويد 4.1+ · وفي أندرويد 13 تسمح بها مرة واحدة
 blocked in Android settings	محظورة من إعدادات أندرويد
-
 The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip	شاشة دعاء الركوب: الحديث كاملًا على خلفية قمرة السيارة مع تشغيل الدعاء المسجَّل. المسها للتخطي
 Riding dua at startup	دعاء الركوب عند التشغيل
 Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip	يطبع الحديث كاملًا على شاشة قمرة السيارة مع تشغيل الدعاء المسجَّل. المس الشاشة للتخطي
@@ -2743,7 +2742,6 @@ Classic only	كلاسيك فقط
 Couldn't open the link	تعذّر فتح الرابط
 Couldn't find the destination	تعذّر العثور على الوجهة
 Shared location	موقع مشترك
-
 Audio player	مشغّل الصوتيات
 Couldn't reach the server	تعذّر الاتصال بالخادم
 Outside Kuwait	خارج الكويت
@@ -2775,3 +2773,51 @@ The Quran bar is not shown in this theme	شريط القرآن لا يظهر ف�
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	الشاشة الرئيسية لهذه السمة بلا شريط علوي، لذلك لا يظهر شريط القرآن فيها. افتح المشغّل من هنا أو انتقل إلى سمة أخرى.
 Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme	أنماط السمات المخصصة تبني شاشتها الرئيسية بنفسها. يفتح يوتيوب كنافذة عائمة فوق أي سمة مخصصة (اسحبها من شريط الصلاة)؛ ونافذتا المواقيت والصوت الإضافيتان تحتاجان سمة مجانية
 Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوت (الافتراضي مع تخطيط «كلاسيك»): يبقى المشغّل ظاهرًا بينما تعرض البطاقة على اليمين مواقيت الصلاة والإقامة. المواقيت: تنتقل مواقيت اليوم والإقامة إلى تلك النافذة الثانية بينما يبقى المشغّل في مكانه داخل السمة (تستخدمها «الموسيقى على اليسار» و«خريطة واسعة» و«مبسّط» افتراضيًا). يوتيوب: نافذة ثانية بجانب الخريطة في أي سمة مجانية، أو نافذة عائمة فوق أنماط السمات المخصصة؛ كما توجد سمة يوتيوب الكاملة في قائمة السمات
+YouTube window player	مشغّل نافذة يوتيوب
+In the window	داخل النافذة
+Web page	صفحة الويب
+Up next	التالي
+Could not play this video	تعذّر تشغيل هذا الفيديو
+Could not load search results	تعذّر تحميل نتائج البحث
+Play	تشغيل
+NewPipeExtractor	NewPipeExtractor
+YouTube extraction library used by the in-window player · GPL-3.0	مكتبة استخراج يوتيوب لمشغّل النافذة · GPL-3.0
+NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.	NewPipeExtractor مكتبة مجانية من Team NewPipe تقرأ نتائج بحث يوتيوب والبث والفيديوهات ذات الصلة. تُستخدم في المشغّل داخل النافذة؛ وهي غير تابعة ليوتيوب.
+ExoPlayer	ExoPlayer
+Media player by Google · Apache 2.0	مشغّل الوسائط من Google · Apache 2.0
+ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google المستخدمة لتشغيل الفيديو داخل النافذة. رخصة Apache 2.0.
+Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window	كلاهما يعمل داخل هذه النافذة دون تثبيت أي شيء. داخل النافذة يبحث ويشغّل يوتيوب دون حساب. صفحة الويب تفتح موقع يوتيوب للجوال. ويبقى شريط مواقيت الصلاة في هذه النافذة
+Kuwait TV channels	قنوات تلفزيون الكويت
+Kuwait TV	قناة الكويت
+Kuwait News	قناة الأخبار
+Kuwait Sports	القناة الرياضية
+Kuwait Sports 2	القناة الرياضية 2
+Ethraa	قناة إثراء
+Al Arabi	قناة العربي
+Al Qurain	قناة القرين
+KTV2	KTV2
+Could not play this channel	تعذّر تشغيل هذه القناة
+Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	القنوات المباشرة لوزارة الإعلام الكويتية عبر خدمة 51 الرسمية (51.com.kw)
+The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	القنوات التلفزيونية الرسمية الثماني لوزارة الإعلام الكويتية، تُشغّل من البث المباشر العام لخدمة 51 الرسمية (51.com.kw). KuwaitStyle غير تابع للوزارة.
+Search TikTok or paste a link	ابحث في تيك توك أو الصق رابطًا
+TikTok is not installed	تيك توك غير مثبت
+Could not open TikTok here	تعذر فتح تيك توك هنا
+Car buttons	أزرار السيارة
+Next, previous and pause	التالي والسابق والإيقاف المؤقت
+Choose what the car's own media buttons control	اختر ما تتحكم فيه أزرار الوسائط المدمجة في السيارة
+Dust	غبار
+Weather warnings	تحذيرات الطقس
+Official forecast	التوقعات الرسمية
+Kuwait Meteorological Department (met.gov.kw)	إدارة الأرصاد الجوية الكويتية (met.gov.kw)
+Open-Meteo (open-meteo.com)	Open-Meteo (open-meteo.com)
+Kuwait weather & warnings	الطقس والتحذيرات في الكويت
+Official Kuwait Meteorological Department · met.gov.kw	إدارة الأرصاد الجوية الكويتية الرسمية · met.gov.kw
+Kuwait Meteorological Department	إدارة الأرصاد الجوية الكويتية
+Inside Kuwait, current conditions, the 5-day forecast and weather warnings come from the official Kuwait Meteorological Department website (Directorate General of Civil Aviation): https://www.met.gov.kw/\n\nKuwaitStyle is not affiliated with the Directorate General of Civil Aviation.	داخل الكويت، تُؤخذ الأحوال الحالية والتوقعات لخمسة أيام وتحذيرات الطقس من الموقع الرسمي لإدارة الأرصاد الجوية الكويتية (الإدارة العامة للطيران المدني): https://www.met.gov.kw/\n\nKuwaitStyle غير تابع للإدارة العامة للطيران المدني.
+Weather outside Kuwait	الطقس خارج الكويت
+Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
+Open-Meteo	Open-Meteo
+Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	خارج الكويت، تُؤخذ الأحوال الحالية والتوقعات من Open-Meteo.com، خدمة طقس مجانية مفتوحة المصدر (البيانات برخصة CC BY 4.0): https://open-meteo.com/
+TikTok	TikTok
+Optional in-window video source · tiktok.com	مصدر فيديو اختياري داخل النافذة · tiktok.com
+When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.	عند اختيار TikTok كمصدر للفيديو، يفتح مشغّل النافذة موقع TikTok العام (https://www.tiktok.com/). KuwaitStyle غير تابع لـ TikTok.

@@ -2665,7 +2665,6 @@ install Google Maps from Play	install Google Maps from Play
 Adhan and alerts notifications	Adhan and alerts notifications
 Android 4.1+ · on Android 13 you allow them once	Android 4.1+ · on Android 13 you allow them once
 blocked in Android settings	blocked in Android settings
-
 The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip	The riding dua screen: the full hadith on the cockpit background while the recorded dua plays. Tap it to skip
 Riding dua at startup	Riding dua at startup
 Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip	Prints the full hadith on the cockpit screen while the recorded dua plays. Tap the screen to skip
@@ -2765,3 +2764,51 @@ The Quran bar is not shown in this theme	The Quran bar is not shown in this them
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.
 Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme	Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme
 Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list
+YouTube window player	YouTube window player
+In the window	In the window
+Web page	Web page
+Up next	Up next
+Could not play this video	Could not play this video
+Could not load search results	Could not load search results
+Play	Play
+NewPipeExtractor	NewPipeExtractor
+YouTube extraction library used by the in-window player · GPL-3.0	YouTube extraction library used by the in-window player · GPL-3.0
+NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.	NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.
+ExoPlayer	ExoPlayer
+Media player by Google · Apache 2.0	Media player by Google · Apache 2.0
+ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.
+Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window	Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window
+Kuwait TV channels	Kuwait TV channels
+Kuwait TV	Kuwait TV
+Kuwait News	Kuwait News
+Kuwait Sports	Kuwait Sports
+Kuwait Sports 2	Kuwait Sports 2
+Ethraa	Ethraa
+Al Arabi	Al Arabi
+Al Qurain	Al Qurain
+KTV2	KTV2
+Could not play this channel	Could not play this channel
+Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)
+The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.
+Search TikTok or paste a link	Search TikTok or paste a link
+TikTok is not installed	TikTok is not installed
+Could not open TikTok here	Could not open TikTok here
+Car buttons	Car buttons
+Next, previous and pause	Next, previous and pause
+Choose what the car's own media buttons control	Choose what the car's own media buttons control
+Dust	Dust
+Weather warnings	Weather warnings
+Official forecast	Official forecast
+Kuwait Meteorological Department (met.gov.kw)	Kuwait Meteorological Department (met.gov.kw)
+Open-Meteo (open-meteo.com)	Open-Meteo (open-meteo.com)
+Kuwait weather & warnings	Kuwait weather & warnings
+Official Kuwait Meteorological Department · met.gov.kw	Official Kuwait Meteorological Department · met.gov.kw
+Kuwait Meteorological Department	Kuwait Meteorological Department
+Inside Kuwait, current conditions, the 5-day forecast and weather warnings come from the official Kuwait Meteorological Department website (Directorate General of Civil Aviation): https://www.met.gov.kw/\n\nKuwaitStyle is not affiliated with the Directorate General of Civil Aviation.	Inside Kuwait, current conditions, the 5-day forecast and weather warnings come from the official Kuwait Meteorological Department website (Directorate General of Civil Aviation): https://www.met.gov.kw/\n\nKuwaitStyle is not affiliated with the Directorate General of Civil Aviation.
+Weather outside Kuwait	Weather outside Kuwait
+Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
+Open-Meteo	Open-Meteo
+Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/
+TikTok	TikTok
+Optional in-window video source · tiktok.com	Optional in-window video source · tiktok.com
+When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.	When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.
