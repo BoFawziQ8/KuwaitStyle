@@ -15,7 +15,7 @@ import android.view.View;
  * Se dibuja en código: no suma imágenes al APK y sigue el modo claro u oscuro. El alto sale del ancho (no se corta).
  */
 class ThemeThumb extends View {
-    final boolean car, playerLeft, gauge, compact, portrait, gaugeLeft, navLeft, navShown, labels, panel;
+    final boolean car, playerLeft, gauge, compact, portrait, gaugeLeft, navLeft, navShown, labels, panel, youtube;
     boolean selected;
     private final float s;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -23,7 +23,7 @@ class ThemeThumb extends View {
     private final Path path = new Path();
 
     ThemeThumb(Context c, float s, boolean portrait, boolean car, boolean playerLeft, boolean gauge, boolean gaugeLeft,
-               boolean compact, boolean navLeft, boolean navShown, boolean labels, boolean panel) {
+               boolean compact, boolean navLeft, boolean navShown, boolean labels, boolean panel, boolean youtube) {
         super(c);
         this.s = s;
         this.portrait = portrait;
@@ -36,6 +36,7 @@ class ThemeThumb extends View {
         this.navShown = navShown;
         this.labels = labels;
         this.panel = panel;
+        this.youtube = youtube;
     }
 
     @Override
@@ -75,6 +76,22 @@ class ThemeThumb extends View {
         float cw = w - 2 * pad, crad = u * 0.045f;
 
         float mapX, mapY, mapW, mapH;
+        if (youtube) {
+            // 1.0.16: tema YouTube: mapa + ventana de YouTube con la barra de oraciones arriba
+            if (!portrait) {
+                float ytW = cw * 0.44f;
+                mapX = pad; mapY = top; mapW = cw - ytW - gap; mapH = bottom - top;
+                map(c, mapX, mapY, mapW, mapH, crad, u);
+                ytPane(c, pad + mapW + gap, top, ytW, mapH, crad, u);
+            } else {
+                float rowH = (bottom - top) * 0.16f, mh = bottom - top - rowH - gap, ytW = cw * 0.45f;
+                mapX = pad; mapY = top; mapW = cw - ytW - gap; mapH = mh;
+                map(c, mapX, mapY, mapW, mapH, crad, u);
+                ytPane(c, pad + mapW + gap, top, ytW, mh, crad, u);
+                playerWide(c, pad, top + mh + gap, cw, rowH, crad);
+            }
+            dock(c, pad, cw, h, dockH, u);
+        } else {
         if (!portrait) {
             float carW = car ? cw * 0.30f : 0, audW = cw * (car ? 0.25f : 0.30f);
             float leftW = playerLeft ? audW : carW, rightW = playerLeft ? carW : audW;
@@ -98,6 +115,7 @@ class ThemeThumb extends View {
         }
         map(c, mapX, mapY, mapW, mapH, crad, u);
         dock(c, pad, cw, h, dockH, u);
+        }
 
         if (selected) {
             p.setStyle(Paint.Style.STROKE);
@@ -106,6 +124,29 @@ class ThemeThumb extends View {
             r.set(1.25f * s, 1.25f * s, w - 1.25f * s, h - 1.25f * s);
             c.drawRoundRect(r, rad, rad, p);
         }
+    }
+
+    /** Ventana de YouTube en miniatura: barra de oraciones arriba, recuadro del video con ▶ y buscador abajo. */
+    private void ytPane(Canvas c, float x, float y, float w, float h, float crad, float u) {
+        rr(c, x, y, x + w, y + h, crad, Main.CARD);
+        float p = u * 0.02f;
+        rr(c, x + p, y + p, x + w - p, y + h * 0.21f, crad * 0.5f, Main.INNER);
+        rr(c, x + 2 * p, y + h * 0.06f, x + w - 2 * p, y + h * 0.09f, u * 0.008f, a(Main.MUTED, 0.75f));
+        rr(c, x + 2 * p, y + h * 0.125f, x + w * 0.66f, y + h * 0.168f, u * 0.008f, Main.RED);
+        float vx = x + p, vy = y + h * 0.24f, vw = w - 2 * p, vh = h * 0.52f;
+        rr(c, vx, vy, vx + vw, vy + vh, crad * 0.6f, Main.LIGHT ? 0xFF202329 : 0xFF0E1014);
+        float pr = Math.min(vw, vh) * 0.17f, pcx = vx + vw * 0.5f, pcy = vy + vh * 0.5f;
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(Main.RED);
+        c.drawCircle(pcx, pcy, pr, p);
+        path.reset();
+        path.moveTo(pcx - pr * 0.28f, pcy - pr * 0.42f);
+        path.lineTo(pcx + pr * 0.45f, pcy);
+        path.lineTo(pcx - pr * 0.28f, pcy + pr * 0.42f);
+        path.close();
+        p.setColor(0xFFFFFFFF);
+        c.drawPath(path, p);
+        rr(c, x + p, y + h * 0.82f, x + w - p, y + h * 0.94f, crad * 0.4f, Main.BTN);
     }
 
     private void map(Canvas c, float mx, float my, float mw, float mh, float crad, float u) {

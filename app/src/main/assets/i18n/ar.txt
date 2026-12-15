@@ -2758,3 +2758,11 @@ Bar	شريط
 Ring	حلقة
 Iqama times	أوقات الإقامة
 Completed the Holy Quran (khatm)	تم ختم القرآن الكريم
+YouTube	YouTube
+Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden	الخريطة يسارًا ونافذة يوتيوب يمينًا مع شريط مواقيت الصلاة والعدّ التنازلي للمتبقي في الأعلى؛ بطاقة السيارة مخفية
+Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below	الخريطة ويوتيوب جنبًا إلى جنب في الأعلى مع شريط مواقيت الصلاة داخل نافذة يوتيوب؛ وشريط الموسيقى بالأسفل
+Search YouTube or paste a link	ابحث في يوتيوب أو الصق رابطًا
+Could not open YouTube here	تعذّر فتح يوتيوب هنا
+Popup	منبثق
+Split	سبليت
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي مع التخطيط الكلاسيكي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية ويبقى المشغّل في مكانه من القالب (الموسيقى يسارًا، خريطة واسعة والمبسّط تستخدمها افتراضيًا). YouTube: ثيم يوتيوب الكامل (الخريطة + نافذة يوتيوب مع شريط مواقيت الصلاة في الأعلى)، وهو أيضًا في قائمة الثيمات. مع القالب الكلاسيكي يتوفر الخياران

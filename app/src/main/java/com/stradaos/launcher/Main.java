@@ -135,6 +135,9 @@ public class Main extends Activity {
     private boolean tallPlayer;
     /** 1.0.15: ancho de la ventana extra junto al mapa (reproductor u oraciones) en el último armado. */
     private float splitWNow;
+    /** 1.0.16: ventana de YouTube (tema completo «YouTube») y su ancho en el último armado. */
+    private YouTubePane youtubePane;
+    private float ytPaneWNow;
     /** Escala de 1024x600 para Ajustes, el cajón y sus ventanas: con la barra lateral el inicio se agranda, pero
      *  esas pantallas deben conservar su tamaño (en un S23 con barra lateral Ajustes quedaba cortado arriba). */
     private float uiS = 1f;
@@ -526,6 +529,7 @@ public class Main extends Activity {
         saveQuranState();
         Quran.stop();
         Quran.setListener(null);
+        releaseYouTubePane();
         try { LinkServer.stop(); } catch (Throwable ignored) { }
         Guard.stopWatchdog();
         super.onDestroy();
@@ -542,6 +546,7 @@ public class Main extends Activity {
         resumed = true;
         front = true;
         if (videoCard != null) videoCard.onResume();
+        if (youtubePane != null) youtubePane.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
         if (homeFixing && SDK < 29) h.postDelayed(new Runnable() { public void run() { homeResult(); } }, 700);
@@ -1457,7 +1462,8 @@ public class Main extends Activity {
     /** Actualiza las cuentas atrás de la tarjeta y de la pantalla en reposo (cada 2 s, o cada segundo en tiempo real). */
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
-                && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
+                && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null
+                && youtubePane == null) return;
         AreaName.ensure(this, prayerLat(), prayerLon(), prayerLang(), new Runnable() { public void run() {
             String a = prayerPlace();
             if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
@@ -1474,6 +1480,7 @@ public class Main extends Activity {
             prayerNextTv.setText(np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
                     ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) : "");
         }
+        if (youtubePane != null) updateYouTubePrayer(pl, np, pc);
         if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
         if (idleHijriTv != null) idleHijriTv.setText(hijriDate());
         if (idlePlaceTv != null) idlePlaceTv.setText(pl);
@@ -2592,6 +2599,7 @@ public class Main extends Activity {
         resumed = false;
         front = false;
         if (videoCard != null) videoCard.onPause();
+        if (youtubePane != null) youtubePane.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
         h.removeCallbacks(idleRun);
@@ -3457,6 +3465,8 @@ public class Main extends Activity {
     }
 
     private void build0(int W, int H) {
+        releaseYouTubePane();
+        ytPaneWNow = 0;
         root.removeAllViews();
         prayerTables.clear();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
@@ -3596,6 +3606,7 @@ public class Main extends Activity {
             buildAaCard();
             buildAudioCard();
             if (!noDock) buildDock();
+            if (ytFloat()) buildYouTubeFloat();
         }
         if (!showMap) updateNavHud();
         // vertical con solo la tarjeta del vehículo: flota encima del mapa
@@ -5318,6 +5329,10 @@ public class Main extends Activity {
         float splitW = splitPaneW(mapW);
         splitWNow = splitW;
         if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
+        // 1.0.16: tema YouTube: la ventana de YouTube comparte el área del mapa y del reproductor
+        float ytW = ytSplitW(mapW);
+        if (ytW > 0) mapW = Math.max(180f, mapW + ytExtra() - ytW - 12);
+        ytPaneWNow = ytW;
         if (premium) {
             // Aurora: el mapa va dentro de un marco con su tamaño final; al entrar a «Solo mapa» la tarjeta sube
             // dentro del marco y el borde de abajo se queda quieto (no se asoma por debajo junto a la barra)
@@ -5335,6 +5350,7 @@ public class Main extends Activity {
             buildMapWidget(card);
             seedLastLocation();
             buildSplitPane(splitW);   // 1.0.12: la ventana de oraciones también cabe junto al widget
+            buildYouTubePane(ytW);
             return;
         }
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
@@ -5363,7 +5379,7 @@ public class Main extends Activity {
         }
         // fondo decorativo mientras no hay GPS; encima, el mapa en vivo (Faro: sin dibujo de relleno, el área queda limpia)
         if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, 20 * s), new FrameLayout.LayoutParams(-1, -1));
-        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); buildSplitPane(splitW); startCenterPager(); return; }
+        if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); buildSplitPane(splitW); buildYouTubePane(ytW); startCenterPager(); return; }
         liveMap = new LiveMapView(this, s, 20 * s);
         card.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
         // Aurora: esquinas redondas de verdad sobre el fondo y el mapa un poco translúcido
@@ -5390,6 +5406,7 @@ public class Main extends Activity {
 
         buildAaCardRest(card);
         buildSplitPane(splitW);
+        buildYouTubePane(ytW);
         startCenterPager();
     }
 
@@ -5419,6 +5436,99 @@ public class Main extends Activity {
         FrameLayout pane = new FrameLayout(this);
         place(board, pane, mapX + mapW + 12, mapY, splitW, mapH);
         maybePrayerCard(pane, splitW, mapH, true);
+    }
+
+    // ───────────────────────── 1.0.16: tema «YouTube» (mapa + YouTube + barra de oraciones) ─────────────────────────
+
+    /** El tema completo de YouTube usa map_split = "youtube" (también se elige desde su tarjeta en Temas). */
+    private boolean ytTheme() { return "youtube".equals(prefs.getString("map_split", "player")); }
+
+    /** Ventana pegada al mapa (mitad del tema) o flotante encima del inicio. */
+    private boolean ytFloat() { return !premium && ytTheme() && prefs.getBoolean("yt_float", false); }
+
+    private boolean ytSplit() { return !premium && ytTheme() && !prefs.getBoolean("yt_float", false); }
+
+    /** En horizontal el tema YouTube reemplaza también la tarjeta del reproductor (que queda a la derecha). */
+    private float ytExtra() { return (!vertical && showPlayer && !playerLeft) ? audW + 12 : 0; }
+
+    private float ytSplitW(float slotW) {
+        if (!ytSplit()) return 0;
+        float total = slotW + ytExtra();
+        float w = Math.min(520f, Math.max(240f, total * 0.46f));
+        float mapLeft = total - 12f - w;
+        if (mapLeft < 200f) { w = total - 12f - 200f; mapLeft = 200f; }
+        return w >= 180f ? w : 0;
+    }
+
+    private void buildYouTubePane(float w) {
+        if (w <= 0) return;
+        youtubePane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
+            public void onClose() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
+            public void onToggleFloat() { prefs.edit().putBoolean("yt_float", true).apply(); rebuild(); }
+            public void onDragEnd(float x, float y) { }
+        });
+        place(board, youtubePane, mapX + mapW + 12, mapY, w, mapH);
+        refreshYouTubePrayer();
+    }
+
+    private void buildYouTubeFloat() {
+        float bw = vertical ? 720f : 1024f + ex + (sideDock ? RAIL + 8 : 0);
+        float bh = boardH;
+        float w = Math.min(460f, Math.max(280f, bw * 0.42f));
+        float h = Math.min(390f, Math.max(260f, bh * 0.62f));
+        float defX = bw - w - 20f, defY = 96f;
+        float x = prefs.getFloat("yt_float_x", defX), y = prefs.getFloat("yt_float_y", defY);
+        if (x < 0 || x > bw - w) x = defX;
+        if (y < 0 || y > bh - h) y = defY;
+        x = Math.max(0, Math.min(Math.max(0, bw - w), x));
+        y = Math.max(0, Math.min(Math.max(0, bh - h), y));
+        youtubePane = new YouTubePane(this, s, prefs, true, new YouTubePane.Listener() {
+            public void onClose() {
+                prefs.edit().putBoolean("yt_float", false).putString("map_split", "player")
+                    .putBoolean("music_prayer", true).putBoolean("show_car", true).apply();
+                rebuild();
+            }
+            public void onToggleFloat() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
+            public void onDragEnd(float nx, float ny) {
+                prefs.edit().putFloat("yt_float_x", nx).putFloat("yt_float_y", ny).apply();
+            }
+        });
+        place(board, youtubePane, x, y, w, h);
+        if (SDK >= 21) youtubePane.setElevation(14 * s);
+        refreshYouTubePrayer();
+    }
+
+    private void releaseYouTubePane() {
+        if (youtubePane != null) {
+            try { youtubePane.destroy(); } catch (Throwable ignored) { }
+            youtubePane = null;
+        }
+    }
+
+    private void refreshYouTubePrayer() {
+        if (youtubePane == null) return;
+        int[] np = new int[1];
+        long pms = nextPrayerMs(np);
+        updateYouTubePrayer(prayerPlace(), np, leftClock(pms));
+    }
+
+    /** Arriba de la ventana de YouTube: los cinco horarios y lo que falta para la próxima oración. */
+    private void updateYouTubePrayer(String place, int[] np, String pc) {
+        if (youtubePane == null) return;
+        double[] tNow = prayerTimes(new Date());
+        StringBuilder sb = new StringBuilder();
+        if (tNow != null) {
+            for (int i = 0; i < 6; i++) {
+                if (i == Prayer.SHURUQ || Double.isNaN(tNow[i])) continue;
+                if (sb.length() > 0) sb.append("  ·  ");
+                sb.append(pLabel(i)).append(" ").append(Prayer.hm(tNow[i], hour24()));
+            }
+        }
+        String remain = np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
+                ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) + " · " + pt("Remaining") + " " + pc
+                : pt("Remaining") + " " + pc;
+        youtubePane.setPrayer(sb.toString(), remain);
+        youtubePane.setPrayerRtl(prayerArabic());
     }
 
     /** Deja el carrusel en la página de la última vez (el video solo se activa si se ve). */
@@ -6333,6 +6443,8 @@ public class Main extends Activity {
     }
 
     private void buildAudioCard() {
+        // Tema YouTube en horizontal: la ventana de YouTube ocupa el lugar del reproductor y de su tarjeta
+        if (!vertical && ytSplit() && ytPaneWNow > 0) return;
         if (splitPlayer()) {
             // 1.0.15: por defecto el reproductor ocupa la ventana extra junto al mapa y la tarjeta de la derecha
             // muestra los tiempos de oración y la iqama
@@ -6346,7 +6458,7 @@ public class Main extends Activity {
         playerCard(card, audW, cardH);
         // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
         if (!showPlayer) board.removeView(card);
-        if (!splitPrayer() || !showMap) maybePrayerCard(card, audW, cardH);
+        if ((!splitPrayer() && !ytTheme()) || !showMap) maybePrayerCard(card, audW, cardH);
     }
 
     /** Arma el reproductor de audio dentro de una tarjeta del tamaño pedido: la tarjeta derecha o la ventana extra. */
@@ -15557,12 +15669,12 @@ public class Main extends Activity {
     // el tema «en uso» es el que coincide con los ajustes actuales (si el usuario cambia algo, ninguno queda marcado).
 
     static final class FreeTheme {
-        final String name, descH, descV, corner; final boolean car, left, gauge, compact, panel;
+        final String name, descH, descV, corner; final boolean car, left, gauge, compact, panel, youtube;
         /** corner: esquina del velocímetro sobre el mapa (bl/br) cuando no hay tarjeta del vehículo; panel: conexión abierta. */
         FreeTheme(String name, String descH, String descV, boolean car, boolean left, boolean gauge, String corner,
-                  boolean compact, boolean panel) {
+                  boolean compact, boolean panel, boolean youtube) {
             this.name = name; this.descH = descH; this.descV = descV; this.car = car; this.left = left; this.gauge = gauge;
-            this.corner = corner; this.compact = compact; this.panel = panel;
+            this.corner = corner; this.compact = compact; this.panel = panel; this.youtube = youtube;
         }
     }
 
@@ -15572,19 +15684,23 @@ public class Main extends Activity {
         new FreeTheme("Classic",
             "Vehicle on the left, map in the middle and music on the right",
             "Map on top; below, vehicle on the left and music on the right",
-            true, false, false, null, false, true),
+            true, false, false, null, false, true, false),
         new FreeTheme("Music on the left",
             "Music on the left, map in the middle and vehicle on the right",
             "Map on top; below, music on the left and vehicle on the right",
-            true, true, false, null, false, true),
+            true, true, false, null, false, true, false),
         new FreeTheme("Wide map",
             "No vehicle card: wider map, speedometer bottom left and music on the right",
             "No vehicle card: taller map with the speedometer bottom left and full-width music",
-            false, false, true, "bl", false, true),
+            false, false, true, "bl", false, true, false),
         new FreeTheme("Minimal",
             "Music on the left, speedometer bottom right, connection panel folded and compact bar",
             "Almost full map: speedometer bottom right, connection panel folded, full-width music and compact bar",
-            false, true, true, "br", true, false),
+            false, true, true, "br", true, false, false),
+        new FreeTheme("YouTube",
+            "Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden",
+            "Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below",
+            false, false, false, null, false, false, true),
     };
 
     /** Vista previa elegida en Personalización: -1 = la orientación actual, 0 = horizontal, 1 = vertical. */
@@ -15593,7 +15709,11 @@ public class Main extends Activity {
 
     // El panel de conexión se abre y se pliega a mano desde el mapa: no cuenta para marcar el tema «en uso».
     private boolean themeInUse(FreeTheme t) {
-        return !premiumActive() && prefs.getBoolean("show_car", true) == t.car && prefs.getBoolean("show_player", true)
+        boolean yt = "youtube".equals(prefs.getString("map_split", "player"));
+        if (t.youtube)
+            return !premiumActive() && !prefs.getBoolean("show_car", true) && prefs.getBoolean("show_player", true)
+                && yt && "normal".equals(prefs.getString("dock_mode", "normal"));
+        return !premiumActive() && !yt && prefs.getBoolean("show_car", true) == t.car && prefs.getBoolean("show_player", true)
             && "left".equals(prefs.getString("player_side", "right")) == t.left
             && "auto".equals(prefs.getString("nav_btn_side", "auto"))
             && (t.car || (prefs.getBoolean("map_gauge", false) == t.gauge && prefs.getBoolean("car_speed", true)
@@ -15616,12 +15736,28 @@ public class Main extends Activity {
         // (y las oraciones en la tarjeta de la derecha); los demás abren ahí las oraciones y dejan el
         // reproductor en su sitio (izquierda, derecha…). Si ya está Classic, se respeta lo elegido.
         if (!alreadyClassic) e.putBoolean("music_prayer", true);
-        if (!otis) {
-            if (!classic) e.putString("map_split", "prayer");
-            else if (!alreadyClassic) e.putString("map_split", "player");
+        e.putBoolean("yt_float", false);
+        if (t.youtube) {
+            // Tema completo de YouTube: mapa + ventana de YouTube con la barra de oraciones; sin tarjeta de vehículo,
+            // con el reproductor normal en vertical y colores Classic (si venía de OTIS se recuperan los suyos).
+            e.putString("map_split", "youtube").putBoolean("music_prayer", false).putBoolean("yt_float", false)
+                .putBoolean("map_gauge", false).putBoolean("car_speed", true);
+            if (otis) {
+                e.putString("skin", "classic");
+                if (prefs.contains("accent_before_otis"))
+                    e.putInt("accent", prefs.getInt("accent_before_otis", 0xFFFE3211)).remove("accent_before_otis");
+                e.remove("split_before_otis");
+            }
+        } else {
+            if (!otis) {
+                if (!classic) e.putString("map_split", "prayer");
+                else if (!alreadyClassic) e.putString("map_split", "player");
+            }
+            if (!t.car) e.putBoolean("map_gauge", t.gauge).putBoolean("car_speed", true).putString("map_gauge_corner", t.corner);
         }
-        if (!t.car) e.putBoolean("map_gauge", t.gauge).putBoolean("car_speed", true).putString("map_gauge_corner", t.corner);
         e.apply();
+        applyThemeNow();
+        applyAccent();
         rebuild();
         showSettings(C_STYLE);
         toast(I18n.t("Theme applied:") + " " + I18n.t(t.name));
@@ -15685,15 +15821,18 @@ public class Main extends Activity {
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
             }});
         final String splitPref = prefs.getString("map_split", "player");
-        final int splitSel = "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : 2;
+        final int splitSel = "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : "youtube".equals(splitPref) ? 3 : 2;
         choice(look, "Extra window next to the map", premiumActive()
                 ? "Custom theme styles build their own home screen; the extra window needs the Classic layout"
-                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). With the Classic style both are available",
-            new String[]{"Off", "Prayer times", "Audio player"}, splitSel, new IntCb() { public void on(int i) {
+                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available",
+            new String[]{"Off", "Prayer times", "Audio player", "YouTube"}, splitSel, new IntCb() { public void on(int i) {
                 if (i > 0 && premiumActive()) {
                     toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
                     showSettings(C_STYLE);
                     return;
+                }
+                if (i == 3) {
+                    for (FreeTheme ft : FREE_THEMES) if (ft.youtube) { applyFreeTheme(ft); return; }
                 }
                 prefs.edit().putString("map_split", i == 0 ? "off" : i == 1 ? "prayer" : "player").apply();
                 rebuild();
@@ -15752,7 +15891,7 @@ public class Main extends Activity {
             int cp = (int) ((portrait ? 8 : 10) * s);
             cell.setPadding(cp, cp, cp, (int) (12 * s));
             ThemeThumb th = new ThemeThumb(this, s, portrait, t.car, t.left, t.gauge, "bl".equals(t.corner),
-                t.compact || forceCompact, t.left, navShown, labels, t.panel && hasPanel);
+                t.compact || forceCompact, t.left, navShown, labels, t.panel && hasPanel, t.youtube);
             th.selected = inUse;
             cell.addView(th, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout nameRow = new LinearLayout(this);
