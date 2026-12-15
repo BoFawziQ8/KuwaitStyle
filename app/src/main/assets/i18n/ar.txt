@@ -2750,3 +2750,4 @@ Change map provider	تغيير مزوّد الخريطة
 Map provider changed	تم تغيير مزوّد الخريطة
 You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?	أنت خارج الكويت. كويت فايندر مخصص لدولة الكويت فقط. هل تريد تغيير مزوّد الخريطة إلى خريطة عالمية؟
 Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?	كويت فايندر مخصص لدولة الكويت فقط، وهذه الوجهة خارج الكويت. هل تريد تغيير مزوّد الخريطة إلى خريطة عالمية للمتابعة؟
+Kuwait Finder restored	تمت استعادة كويت فايندر

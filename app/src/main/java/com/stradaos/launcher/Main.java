@@ -12505,12 +12505,32 @@ public class Main extends Activity {
     }
 
     // 1.0.16: Kuwait Finder es solo de Kuwait: si el carro sale del país se ofrece cambiar el proveedor del mapa
-    private boolean kwLocKnown, kwLocInside, kwLeftPrompted;
+    private boolean kwLocKnown, kwLocInside, kwLeftPrompted, kwWasOutside;
 
     private void checkKuwaitExit(double lat, double lon) {
-        if (!LiveMapView.kuwaitFinderActive(this)) { kwLocKnown = false; kwLocInside = false; kwLeftPrompted = false; return; }
         if (isFinishing() || !prefs.getBoolean("setup_done", false)) return;
         boolean in = LiveMapView.inKuwait(lat, lon);
+        boolean kf = LiveMapView.kuwaitFinderActive(this);
+        if (!kf) {
+            // 1.0.16: si el mapa pasó al proveedor mundial por salir de Kuwait, al volver a Kuwait
+            // vuelve Kuwait Finder como mapa por defecto
+            if (in && kwWasOutside && prefs.getBoolean("kf_auto_world", false)) {
+                prefs.edit().putString("map_style", "kf").remove("map_provider").remove("kf_auto_world").apply();
+                LiveMapView.setStyle(LiveMapView.PACI_IDX);
+                if (liveMap != null) liveMap.invalidate();
+                toast("Kuwait Finder restored");
+                kwLocKnown = true;
+                kwLocInside = true;
+                kwLeftPrompted = false;
+            } else {
+                kwLocKnown = false;
+                kwLocInside = false;
+                kwLeftPrompted = false;
+            }
+            kwWasOutside = !in;
+            return;
+        }
+        kwWasOutside = !in;
         if (!kwLocKnown) {
             kwLocKnown = true;
             kwLocInside = in;
@@ -12528,7 +12548,7 @@ public class Main extends Activity {
 
     /** 1.0.16: pasa el mapa al proveedor mundial (Google-like Esri) al momento. */
     private void switchToWorldMap() {
-        prefs.edit().putString("map_style", "carto").remove("map_provider").apply();
+        prefs.edit().putString("map_style", "carto").remove("map_provider").putBoolean("kf_auto_world", true).apply();
         LiveMapView.setStyle(7);
         if (liveMap != null) liveMap.invalidate();
     }
@@ -16563,7 +16583,7 @@ public class Main extends Activity {
             new String[]{"Kuwait Finder (PACI)", "Google-like (Esri)", "Night (dark)", "Standard (OpenStreetMap)", "Terrain (OpenTopoMap)"},
             msIdx, new IntCb() { public void on(int i) {
                 prefs.edit().putString("map_style", i == 0 ? "kf" : i == 1 ? "carto" : i == 2 ? "dark" : i == 3 ? "osm" : "topo")
-                    .remove("map_provider").apply();
+                    .remove("map_provider").remove("kf_auto_world").apply();
                 LiveMapView.setStyle(i == 0 ? LiveMapView.PACI_IDX : i == 1 ? 7 : i == 2 ? 8 : i == 3 ? 1 : 4);
                 if (liveMap != null) liveMap.invalidate();
                 showSettings(settingsCat);

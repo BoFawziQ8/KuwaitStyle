@@ -2740,3 +2740,4 @@ Change map provider	Change map provider
 Map provider changed	Map provider changed
 You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?	You are outside Kuwait. Kuwait Finder covers Kuwait only. Switch the map provider to a worldwide map?
 Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?	Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?
+Kuwait Finder restored	Kuwait Finder restored

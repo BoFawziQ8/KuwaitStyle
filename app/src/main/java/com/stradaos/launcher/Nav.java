@@ -791,6 +791,10 @@ public class Nav {
                     if ((routes == null || routes.isEmpty()) && customOsrm == null) {
                         routes = fetchValhallaList(app, lat1, lon1, stopsCopy, avoidTolls, avoidHighways, errOut);
                     }
+                    // 1.0.16: y si tampoco hay Valhalla, BRouter (brouter.de), un tercer servidor independiente
+                    if ((routes == null || routes.isEmpty()) && customOsrm == null) {
+                        routes = fetchBrouterList(app, lat1, lon1, stopsCopy, avoidHighways, errOut);
+                    }
                     if (routes == null || routes.isEmpty()) err = errOut[0];
                 }
                 if ((routes == null || routes.isEmpty()) && !offlineMode) {
@@ -1170,6 +1174,172 @@ public class Nav {
         if (icon == 6) return hasSt ? "Turn left onto " + street : "Turn left";
         if (icon == 5) return hasSt ? "Turn sharp left onto " + street : "Turn sharp left";
         return hasSt ? "Continue on " + street : "Go straight";
+    }
+
+    private static final String BROUTER_URL = "https://brouter.de/brouter?lonlats=";
+
+    /** BRouter (brouter.de): tercer servidor de rutas, ajeno a FOSSGIS, si OSRM y Valhalla no responden. */
+    private static List<Route> fetchBrouterList(Context c, double lat1, double lon1, List<Place> stops,
+                                                boolean avoidHighways, String[] errOut) {
+        try {
+            StringBuilder ll = new StringBuilder();
+            ll.append(String.format(Locale.US, "%.6f,%.6f", lon1, lat1));
+            for (Place st : stops) ll.append('|').append(String.format(Locale.US, "%.6f,%.6f", st.lon, st.lat));
+            String url = BROUTER_URL + ll + "&profile=" + (avoidHighways ? "car-eco" : "car-fast")
+                    + "&alternativeidx=0&format=geojson";
+            Throwable last = null;
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try {
+                    String raw = new String(navGet(c, url, 12000), "UTF-8");
+                    List<Route> rs = parseBrouterList(raw, stops);
+                    if (rs != null && !rs.isEmpty()) return rs;
+                } catch (Throwable e) {
+                    last = e;
+                    android.util.Log.w("StradaNav", "brouter intento " + (attempt + 1) + " → " + e);
+                    try { Thread.sleep(350); } catch (InterruptedException ignored) { break; }
+                }
+            }
+            if (last != null) throw last;
+            return null;
+        } catch (Throwable e) {
+            if (errOut != null) errOut[0] = shortErr(e);
+            return null;
+        }
+    }
+
+    /**
+     * BRouter (GeoJSON): da el trazado, la distancia y el tiempo; no trae giros escritos,
+     * así que los pasos (derecha/izquierda/retorno y llegada) se deducen de los cambios de rumbo.
+     */
+    public static List<Route> parseBrouterList(String json, List<Place> stops) throws Exception {
+        JSONObject root = new JSONObject(json);
+        JSONArray feats = root.optJSONArray("features");
+        if (feats == null || feats.length() == 0 || stops == null || stops.isEmpty()) return null;
+        JSONObject f = feats.getJSONObject(0);
+        JSONObject geo = f.optJSONObject("geometry");
+        JSONArray coords = geo != null ? geo.optJSONArray("coordinates") : null;
+        if (coords == null || coords.length() < 2) return null;
+        int nPts = coords.length();
+        double[] pts = new double[nPts * 2];
+        for (int i = 0; i < nPts; i++) {
+            JSONArray co = coords.optJSONArray(i);
+            if (co == null || co.length() < 2) return null;
+            pts[i * 2] = co.optDouble(1);       // lat
+            pts[i * 2 + 1] = co.optDouble(0);   // lon
+        }
+        JSONObject props = f.optJSONObject("properties");
+        Place last = stops.get(stops.size() - 1);
+
+        Route r = new Route();
+        r.pts = pts;
+        r.destLat = last.lat;
+        r.destLon = last.lon;
+        r.destName = last.name;
+        for (int wi = 0; wi + 1 < stops.size(); wi++) r.waypoints.add(stops.get(wi));
+        r.source = "brouter";
+        r.offline = false;
+        r.cumDistM = new double[nPts];
+        for (int i = 1; i < nPts; i++) {
+            r.cumDistM[i] = r.cumDistM[i - 1] + approxDist(pts[(i - 1) * 2], pts[(i - 1) * 2 + 1], pts[i * 2], pts[i * 2 + 1]);
+        }
+        double len = props != null ? props.optDouble("track-length", 0) : 0;
+        double dur = props != null ? props.optDouble("total-time", 0) : 0;
+        r.totalDistM = len > 0 ? len : r.cumDistM[nPts - 1];
+        r.totalDurS = dur > 0 ? dur : r.totalDistM / 11.0;
+        buildGeomSteps(r, stops);
+        List<Route> out = new ArrayList<Route>(1);
+        out.add(r);
+        return out;
+    }
+
+    /** Pasos para una ruta sin maniobras del servidor: detecta giros por el cambio de rumbo del trazado. */
+    private static void buildGeomSteps(Route r, List<Place> stops) {
+        int nPts = r.pts.length / 2;
+        List<Step> steps = new ArrayList<Step>();
+        List<Integer> idxs = new ArrayList<Integer>();
+        Step start = new Step();
+        start.icon = 0;
+        start.instruction = "Start driving";
+        steps.add(start);
+        idxs.add(0);
+
+        double lastTurnM = -1e9;
+        final double WIN = 28.0;        // ventana a cada lado: ignora curvas suaves de la vía
+        final double MIN_TURN = 35.0;   // grados mínimos para considerar un giro
+        for (int i = 1; i < nPts - 1; i++) {
+            double here = r.cumDistM[i];
+            if (here - lastTurnM < 55.0) continue;
+            int a = i, b = i;
+            while (a > 0 && here - r.cumDistM[a] < WIN) a--;
+            while (b < nPts - 1 && r.cumDistM[b] - here < WIN) b++;
+            if (here - r.cumDistM[a] < 8.0 || r.cumDistM[b] - here < 8.0) continue;
+            double b1 = bearingDeg(r.pts[a * 2], r.pts[a * 2 + 1], r.pts[i * 2], r.pts[i * 2 + 1]);
+            double b2 = bearingDeg(r.pts[i * 2], r.pts[i * 2 + 1], r.pts[b * 2], r.pts[b * 2 + 1]);
+            double d = ((b2 - b1 + 540.0) % 360.0) - 180.0;
+            if (Math.abs(d) < MIN_TURN) continue;
+            boolean right = d > 0;
+            double ad = Math.abs(d);
+            int icon;
+            if (ad >= 160) icon = 4;
+            else if (ad >= 115) icon = right ? 3 : 5;
+            else if (ad >= 55) icon = right ? 2 : 6;
+            else icon = right ? 1 : 7;
+            Step st = new Step();
+            st.icon = icon;
+            st.instruction = iconInstruction(icon, "", 0);
+            steps.add(st);
+            idxs.add(i);
+            lastTurnM = here;
+        }
+        Step arr = new Step();
+        arr.icon = 9;
+        arr.street = r.destName != null ? r.destName : "";
+        arr.instruction = "You have arrived at your destination";
+        steps.add(arr);
+        idxs.add(nPts - 1);
+
+        for (int wi = 0; wi + 1 < stops.size(); wi++) {
+            Place wp = stops.get(wi);
+            int best = 0;
+            double bd = Double.MAX_VALUE;
+            for (int i = 0; i < nPts; i++) {
+                double dd = approxDist(r.pts[i * 2], r.pts[i * 2 + 1], wp.lat, wp.lon);
+                if (dd < bd) { bd = dd; best = i; }
+            }
+            Step st = new Step();
+            st.icon = 9;
+            st.street = wp.name != null ? wp.name : "";
+            st.instruction = "Stopover";
+            int at = 0;
+            while (at < idxs.size() && idxs.get(at) < best) at++;
+            steps.add(at, st);
+            idxs.add(at, best);
+        }
+
+        for (int i = 0; i < steps.size(); i++) {
+            Step st = steps.get(i);
+            int from = idxs.get(i);
+            int to = i + 1 < idxs.size() ? idxs.get(i + 1) : nPts - 1;
+            if (from > nPts - 1) from = nPts - 1;
+            if (to < from) to = from;
+            double d = Math.max(0, r.cumDistM[to] - r.cumDistM[from]);
+            st.distM = d;
+            st.durS = r.totalDistM > 1 ? r.totalDurS * (d / r.totalDistM) : 0;
+            st.lat = r.pts[from * 2];
+            st.lon = r.pts[from * 2 + 1];
+        }
+        r.steps.clear();
+        r.steps.addAll(steps);
+        r.stepPtIdx = new int[steps.size()];
+        for (int i = 0; i < steps.size(); i++) r.stepPtIdx[i] = idxs.get(i);
+    }
+
+    private static double bearingDeg(double lat1, double lon1, double lat2, double lon2) {
+        double p1 = Math.toRadians(lat1), p2 = Math.toRadians(lat2);
+        double dl = Math.toRadians(lon2 - lon1);
+        double y = Math.sin(dl) * Math.cos(p2);
+        double x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+        return (Math.toDegrees(Math.atan2(y, x)) + 360.0) % 360.0;
     }
 
     private static double[] decodePolyline(String encoded) {
