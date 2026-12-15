@@ -104,6 +104,9 @@ XML
 }
 
 write_prefs_yt() {   # $1 idioma, $2 flotante (1 = ventana emergente)
+  mq_name="Abdulhamid Abdulaziz Al Sanea"; mq_area="Hawalli"; yt_float_val=false
+  [ "$1" = "ar" ] && mq_name="عبدالحميد عبدالعزيز الصانع" && mq_area="حولي"
+  [ "$2" = "1" ] && yt_float_val=true
   cat > /tmp/launcher.xml <<XML
 <?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map>
@@ -112,6 +115,12 @@ write_prefs_yt() {   # $1 idioma, $2 flotante (1 = ventana emergente)
     <boolean name="welcome_on" value="false" />
     <int name="welcome_dua_mode" value="0" />
     <boolean name="mosque_auto" value="false" />
+    <string name="mosque_id">778</string>
+    <string name="mosque_name">$mq_name</string>
+    <string name="mosque_area">$mq_area</string>
+    <string name="mosque_lat">29.33311389</string>
+    <string name="mosque_lon">48.02704167</string>
+    <string name="mosque_timing">{"fajr":"20","fajr_is_fixed":"0","fajr_fixed_time":"","dhuhr":"15","dhuhr_is_fixed":"0","dhuhr_fixed_time":"","asr":"15","asr_is_fixed":"0","asr_fixed_time":"","maghrib":"7","maghrib_is_fixed":"0","maghrib_fixed_time":"","isha":"15","isha_is_fixed":"0","isha_fixed_time":""}</string>
     <boolean name="prayer_loc_auto" value="false" />
     <string name="prayer_lat">29.3759</string>
     <string name="prayer_lon">47.9774</string>
@@ -123,8 +132,43 @@ write_prefs_yt() {   # $1 idioma, $2 flotante (1 = ventana emergente)
     <string name="dock_mode">normal</string>
     <string name="player_side">right</string>
     <string name="skin">classic</string>
-    <boolean name="yt_float" value="$2" />
+    <boolean name="yt_float" value="$yt_float_val" />
     <string name="lang">$1</string>
+</map>
+XML
+  adb shell am force-stop "$PKG" || true
+  adb shell "run-as $PKG mkdir -p shared_prefs"
+  adb shell "run-as $PKG sh -c 'cat > shared_prefs/launcher.xml'" < /tmp/launcher.xml
+}
+
+write_prefs_prem() {   # $1 idioma, $2 tema premium, $3 1 = YouTube flotante encima
+  mq_name="Abdulhamid Abdulaziz Al Sanea"; mq_area="Hawalli"; yt_lines=""
+  [ "$1" = "ar" ] && mq_name="عبدالحميد عبدالعزيز الصانع" && mq_area="حولي"
+  if [ "$3" = "1" ]; then
+    yt_lines='    <string name="map_split">youtube</string>
+    <boolean name="yt_float" value="true" />'
+  fi
+  cat > /tmp/launcher.xml <<XML
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="setup_done" value="true" />
+    <boolean name="home_never" value="true" />
+    <boolean name="welcome_on" value="false" />
+    <int name="welcome_dua_mode" value="0" />
+    <boolean name="mosque_auto" value="false" />
+    <string name="mosque_id">778</string>
+    <string name="mosque_name">$mq_name</string>
+    <string name="mosque_area">$mq_area</string>
+    <string name="mosque_lat">29.33311389</string>
+    <string name="mosque_lon">48.02704167</string>
+    <string name="mosque_timing">{"fajr":"20","fajr_is_fixed":"0","fajr_fixed_time":"","dhuhr":"15","dhuhr_is_fixed":"0","dhuhr_fixed_time":"","asr":"15","asr_is_fixed":"0","asr_fixed_time":"","maghrib":"7","maghrib_is_fixed":"0","maghrib_fixed_time":"","isha":"15","isha_is_fixed":"0","isha_fixed_time":""}</string>
+    <boolean name="prayer_loc_auto" value="false" />
+    <string name="prayer_lat">29.3759</string>
+    <string name="prayer_lon">47.9774</string>
+    <string name="premium_theme">$2</string>
+    <string name="skin">classic</string>
+    <string name="lang">$1</string>
+$yt_lines
 </map>
 XML
   adb shell am force-stop "$PKG" || true
@@ -265,6 +309,30 @@ home
 shot youtube-popup-en.png
 settings_at ajustes:11
 shot themes-en.png
+
+# 1.0.17: segunda página de la barra de oración (iqama y mezquita) deslizando; barra del Corán en temas premium;
+# ventana de YouTube flotante sobre un tema premium
+write_prefs_yt en 0
+home
+adb shell input swipe 950 92 630 92 250; sleep 2
+shot youtube-iqama-en.png
+write_prefs_yt ar 0
+home
+adb shell input swipe 950 92 630 92 250; sleep 2
+shot youtube-iqama-ar.png
+
+write_prefs_prem en cards 0
+home
+shot premium-cards-en.png
+write_prefs_prem ar cards 0
+home
+shot premium-cards-ar.png
+write_prefs_prem en cards 1
+home
+shot premium-youtube-en.png
+write_prefs_prem ar cards 1
+home
+shot premium-youtube-ar.png
 
 echo "--- crashes ---"
 adb logcat -d -t 400 | grep -E "FATAL EXCEPTION|AndroidRuntime|com.stradaos.launcher.*(Exception|Error)" | tail -40 || true
