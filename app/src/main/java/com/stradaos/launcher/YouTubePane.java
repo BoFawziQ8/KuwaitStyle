@@ -69,6 +69,10 @@ final class YouTubePane extends FrameLayout {
     private TextView timesTv, remainTv, iqamaTv, mosqueTv;
     private int prayerPage, swipeSign = 1;
     private EditText input;
+    private LinearLayout toolBar, toolButtons;
+    private View externalBtn, fsBox;
+    private TextView toggleTv, closeTv;
+    private boolean narrowLayout;
     private WebView web;
     private View customView;
     private WebChromeClient.CustomViewCallback customCallback;
@@ -203,6 +207,7 @@ final class YouTubePane extends FrameLayout {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setPadding(0, (int) (6 * s), 0, (int) (2 * s));
+        toolBar = bar;
 
         input = new EditText(host);
         input.setSingleLine(true);
@@ -230,12 +235,17 @@ final class YouTubePane extends FrameLayout {
         ilp.rightMargin = (int) (4 * s);
         bar.addView(input, ilp);
 
-        bar.addView(toolIcon(host, "chevron_right", new Runnable() { public void run() { go(); } }));
-        bar.addView(toolIcon(host, "arrow_back", new Runnable() { public void run() { back(); } }));
-        bar.addView(toolIcon(host, "autorenew", new Runnable() { public void run() { reload(); } }));
-        bar.addView(toolIcon(host, "play_arrow", new Runnable() { public void run() { openExternal(); } }));
+        toolButtons = new LinearLayout(host);
+        toolButtons.setOrientation(LinearLayout.HORIZONTAL);
+        toolButtons.setGravity(Gravity.CENTER_VERTICAL);
+        toolButtons.addView(toolIcon(host, "chevron_right", new Runnable() { public void run() { go(); } }));
+        toolButtons.addView(toolIcon(host, "arrow_back", new Runnable() { public void run() { back(); } }));
+        toolButtons.addView(toolIcon(host, "autorenew", new Runnable() { public void run() { reload(); } }));
+        externalBtn = toolIcon(host, "play_arrow", new Runnable() { public void run() { openExternal(); } });
+        toolButtons.addView(externalBtn);
 
         FrameLayout fsf = new FrameLayout(host);
+        fsBox = fsf;
         fsf.setBackground(bg(Main.BTN, 10));
         fsIcon = new FsIcon(host);
         int gsz = (int) (17 * s);
@@ -246,9 +256,10 @@ final class YouTubePane extends FrameLayout {
         fsf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { toggleUserFull(); } });
         LinearLayout.LayoutParams flp = new LinearLayout.LayoutParams((int) (26 * s), (int) (26 * s));
         flp.leftMargin = (int) (2 * s);
-        bar.addView(fsf, flp);
+        toolButtons.addView(fsf, flp);
 
-        TextView tg = text(host, floating ? "Split" : "Popup", 10.5f, Main.TEXT, true);
+        toggleTv = text(host, floating ? "Split" : "Popup", 10.5f, Main.TEXT, true);
+        TextView tg = toggleTv;
         tg.setGravity(Gravity.CENTER);
         tg.setSingleLine(true);
         tg.setBackground(bg(Main.BTN, 10));
@@ -258,10 +269,11 @@ final class YouTubePane extends FrameLayout {
         }});
         LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (24 * s));
         tlp.leftMargin = (int) (2 * s);
-        bar.addView(tg, tlp);
+        toolButtons.addView(tg, tlp);
 
         if (floating) {
-            TextView x = text(host, "✕", 12.5f, Main.TEXT, true);
+            closeTv = text(host, "✕", 12.5f, Main.TEXT, true);
+            TextView x = closeTv;
             x.setGravity(Gravity.CENTER);
             x.setBackground(bg(Main.BTN, 10));
             x.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -269,10 +281,89 @@ final class YouTubePane extends FrameLayout {
             }});
             LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams((int) (24 * s), (int) (24 * s));
             xlp.leftMargin = (int) (3 * s);
-            bar.addView(x, xlp);
+            toolButtons.addView(x, xlp);
         }
+        bar.addView(toolButtons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         hd.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return hd;
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        applyResponsive(w / Math.max(0.01f, s));
+    }
+
+    /** 1.0.17: la barra, las letras y los íconos se ajustan al ancho de la ventana (pegada, flotante o pantalla completa). */
+    private void applyResponsive(float pw) {
+        if (toolBar == null || input == null || toolButtons == null) return;
+        boolean narrow = pw < 340f;
+        if (narrow != narrowLayout) {
+            narrowLayout = narrow;
+            toolBar.setOrientation(narrow ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            if (narrow) {
+                toolBar.setPadding(0, (int) (4 * s), 0, 0);
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (int) (30 * s));
+                ilp.bottomMargin = (int) (4 * s);
+                input.setLayoutParams(ilp);
+                toolButtons.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                toolButtons.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            } else {
+                toolBar.setPadding(0, (int) (6 * s), 0, (int) (2 * s));
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(0, (int) (30 * s), 1f);
+                ilp.rightMargin = (int) (4 * s);
+                input.setLayoutParams(ilp);
+                toolButtons.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                toolButtons.setGravity(Gravity.CENTER_VERTICAL);
+            }
+        }
+        float k = Math.max(0.72f, Math.min(1f, pw / 360f));
+        float bk = Math.max(0.82f, Math.min(1f, pw / 340f));
+        if (externalBtn != null) externalBtn.setVisibility(pw < 260f ? View.GONE : View.VISIBLE);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * Math.max(0.82f, k) * s);
+        shrinkScaled(timesTv, 7.5f, 11.5f, k);
+        shrinkScaled(remainTv, 9.5f, 14.5f, k);
+        shrinkScaled(iqamaTv, 7.5f, 11.5f, k);
+        shrinkScaled(mosqueTv, 9.5f, 14.5f, k);
+        if (toggleTv != null) {
+            toggleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10.5f * bk * s);
+            int hp = (int) (6 * bk * s);
+            toggleTv.setPadding(hp, 0, hp, 0);
+        }
+        if (closeTv != null) closeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * bk * s);
+        for (int i = 0; i < toolButtons.getChildCount(); i++) {
+            View b = toolButtons.getChildAt(i);
+            ViewGroup.LayoutParams raw = b.getLayoutParams();
+            if (!(raw instanceof LinearLayout.LayoutParams)) continue;
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) raw;
+            boolean isClose = b == closeTv, isToggle = b == toggleTv;
+            int dim = Math.round(((isClose || isToggle) ? 24f : 26f) * bk * s);
+            lp.width = isToggle ? ViewGroup.LayoutParams.WRAP_CONTENT : dim;
+            lp.height = dim;
+            lp.leftMargin = (int) ((isClose ? 3f : 2f) * s);
+            b.setLayoutParams(lp);
+            if (b instanceof FrameLayout) {
+                View inner = ((FrameLayout) b).getChildAt(0);
+                if (inner != null && inner.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams ilp2 = (FrameLayout.LayoutParams) inner.getLayoutParams();
+                    int ipx = Math.max(1, Math.round(17f * bk * s));
+                    ilp2.width = ipx;
+                    ilp2.height = ipx;
+                    inner.setLayoutParams(ilp2);
+                }
+            }
+        }
+    }
+
+    private void shrinkScaled(TextView v, float min, float max, float k) {
+        if (v == null) return;
+        float mn = min * k * s, mx = max * k * s;
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                v.setAutoSizeTextTypeUniformWithConfiguration(Math.max(1, (int) mn), Math.max(2, (int) mx), 1, TypedValue.COMPLEX_UNIT_PX);
+            } catch (Throwable ignored) { }
+        } else {
+            v.setTextSize(TypedValue.COMPLEX_UNIT_PX, mx);
+        }
     }
 
     private View toolIcon(Activity host, String res, final Runnable action) {

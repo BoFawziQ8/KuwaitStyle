@@ -2068,6 +2068,12 @@ public class Main extends Activity {
                 rebuild();
                 if (settingsView != null) showSettings(C_QURAN);
             }});
+        if (premiumActive() && Prem.mirage() && prefs.getBoolean(Quran.PREF_BAR, true)) {
+            TextView qn = tv("This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.", 12, MUTED, false);
+            multiLine(qn);
+            qn.setPadding((int) (6 * s), 0, (int) (6 * s), (int) (8 * s));
+            pl.addView(qn);
+        }
         row(pl, "Reciter", "Who recites; remembered for next time",
             Quran.reciterLabel(arabic(), quranReciterIndex()), new Runnable() { public void run() { pickQuranReciter(); } });
         row(pl, "Surah", "Starts with this surah; continues with the next one when it ends",
@@ -3622,8 +3628,8 @@ public class Main extends Activity {
             buildAaCard();
             buildAudioCard();
             if (!noDock) buildDock();
-            if (ytFloat()) buildYouTubeFloat();
         }
+        if (ytFloat()) buildYouTubeFloat();
         if (!showMap) updateNavHud();
         // vertical con solo la tarjeta del vehículo: flota encima del mapa
         if (!premium && vertical && showCar && !showPlayer && carCard != null) carCard.bringToFront();
@@ -3770,6 +3776,31 @@ public class Main extends Activity {
         audX = playerLeft ? x0 : rightX;
     }
 
+    /** Barra de la recitación en la barra de arriba (toca para abrir el reproductor del Corán). */
+    private void addQuranPill(LinearLayout parent, float marginLeft, float maxW, boolean compact) {
+        quranPill = new LinearLayout(this);
+        quranPill.setGravity(Gravity.CENTER_VERTICAL);
+        if (premiumActive()) quranPill.setBackground(glass(14));
+        else quranPill.setBackground(round(CIRCLE, 14));
+        int hpad = (int) ((compact ? 8f : 9f) * s);
+        quranPill.setPadding(hpad, (int) (4 * s), hpad, (int) (4 * s));
+        float isz = compact ? 15f : 17f;
+        quranPillIc = icon("description", isz);
+        quranPill.addView(quranPillIc, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
+        quranPillTv = tv("Quran", compact ? 12.5f : 13f, TEXT, true);
+        quranPillTv.setSingleLine(true);
+        quranPillTv.setEllipsize(TextUtils.TruncateAt.END);
+        quranPillTv.setMaxWidth((int) (maxW * s));
+        quranPillTv.setPadding((int) (6 * s), 0, 0, 0);
+        quranPill.addView(quranPillTv);
+        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
+        qlp.leftMargin = (int) (marginLeft * s);
+        qlp.gravity = Gravity.CENTER_VERTICAL;
+        quranPill.setVisibility(prefs.getBoolean(Quran.PREF_BAR, true) ? View.VISIBLE : View.GONE);
+        quranPill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranPillClick(); } });
+        parent.addView(quranPill, qlp);
+    }
+
     private void buildTop() {
         quranPill = null; quranPillTv = null; quranPillIc = null;
         LinearLayout row = new LinearLayout(this);
@@ -3802,24 +3833,7 @@ public class Main extends Activity {
             topOilTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { badgeMenu(); } });
         }
         // KuwaitStyle: barra de la recitación (toca para abrir el reproductor del Corán)
-        quranPill = new LinearLayout(this);
-        quranPill.setGravity(Gravity.CENTER_VERTICAL);
-        quranPill.setBackground(round(CIRCLE, 14));
-        quranPill.setPadding((int) (8 * s), (int) (4 * s), (int) (11 * s), (int) (4 * s));
-        quranPillIc = icon("description", 17);
-        quranPill.addView(quranPillIc, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
-        quranPillTv = tv("Quran", 13, TEXT, true);
-        quranPillTv.setSingleLine(true);
-        quranPillTv.setEllipsize(TextUtils.TruncateAt.END);
-        quranPillTv.setMaxWidth((int) (145 * s));
-        quranPillTv.setPadding((int) (6 * s), 0, 0, 0);
-        quranPill.addView(quranPillTv);
-        LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
-        qlp.leftMargin = (int) (12 * s);
-        qlp.gravity = Gravity.CENTER_VERTICAL;
-        quranPill.setVisibility(prefs.getBoolean(Quran.PREF_BAR, true) ? View.VISIBLE : View.GONE);
-        quranPill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranPillClick(); } });
-        row.addView(quranPill, qlp);
+        addQuranPill(row, 12, 145, false);
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setBackground(round(CIRCLE, 14));
@@ -5475,8 +5489,8 @@ public class Main extends Activity {
     /** El tema completo de YouTube usa map_split = "youtube" (también se elige desde su tarjeta en Temas). */
     private boolean ytTheme() { return "youtube".equals(prefs.getString("map_split", "player")); }
 
-    /** Ventana pegada al mapa (mitad del tema) o flotante encima del inicio. */
-    private boolean ytFloat() { return !premium && ytTheme() && prefs.getBoolean("yt_float", false); }
+    /** Ventana pegada al mapa (mitad del tema) o flotante encima del inicio. En los temas premium siempre flota. */
+    private boolean ytFloat() { return ytTheme() && (premium || prefs.getBoolean("yt_float", false)); }
 
     private boolean ytSplit() { return !premium && ytTheme() && !prefs.getBoolean("yt_float", false); }
 
@@ -5511,11 +5525,18 @@ public class Main extends Activity {
         y = Math.max(0, Math.min(Math.max(0, bh - h), y));
         youtubePane = new YouTubePane(this, s, prefs, true, new YouTubePane.Listener() {
             public void onClose() {
-                prefs.edit().putBoolean("yt_float", false).putString("map_split", "player")
-                    .putBoolean("music_prayer", true).putBoolean("show_car", true).apply();
+                SharedPreferences.Editor e = prefs.edit().putBoolean("yt_float", false).putString("map_split", "player");
+                if (!premium) e.putBoolean("music_prayer", true).putBoolean("show_car", true);
+                e.apply();
                 rebuild();
             }
-            public void onToggleFloat() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
+            public void onToggleFloat() {
+                if (premium) {
+                    toast("The YouTube window floats over this theme. Switch to a free theme to dock it beside the map");
+                    return;
+                }
+                prefs.edit().putBoolean("yt_float", false).apply(); rebuild();
+            }
             public void onDragEnd(float nx, float ny) {
                 prefs.edit().putFloat("yt_float_x", nx).putFloat("yt_float_y", ny).apply();
             }
@@ -7216,6 +7237,7 @@ public class Main extends Activity {
     private void buildPremium() {
         carCard = null; mapGauge = null; mapGaugeBox = null; carGauge = null; chipTv = null; carDataTv = null;
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; carbMaintBox = null; carbRpm = null;
+        quranPill = null; quranPillTv = null; quranPillIc = null;
         if (Prem.mirage()) { buildMirage(); setGps(false, 0); return; }
         if (Prem.cockpit()) { buildCockpit(); setGps(false, 0); return; }
         if (Prem.cards()) { buildCards(); setGps(false, 0); return; }
@@ -7620,6 +7642,7 @@ public class Main extends Activity {
         dateTv.setPadding((int) (10 * s), 0, 0, 0);
         row.addView(timeTv);
         row.addView(dateTv);
+        addQuranPill(row, 12, 110, true);
         place(board, row, x + 4, 8, w * 0.6f, 34);
         premTopRow = row;
         topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
@@ -8283,6 +8306,7 @@ public class Main extends Activity {
             cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openCarPlay(); } });
             cp.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("carplay", "CarPlay"); return true; } });
         }
+        addQuranPill(proj, 10, 90, true);
         place(board, proj, x, y, vertical ? w * 0.5f : w / 2 - 88, cdTopH);
 
         LinearLayout right = new LinearLayout(this);
@@ -10067,6 +10091,7 @@ public class Main extends Activity {
             cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openCarPlay(); } });
             cp.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("carplay", "CarPlay"); return true; } });
         }
+        addQuranPill(proj, 10, 90, true);
         place(board, proj, x, y, w * 0.6f, ckTopH);
 
         LinearLayout right = new LinearLayout(this);
@@ -10800,6 +10825,7 @@ public class Main extends Activity {
 
         LinearLayout right = new LinearLayout(this);
         right.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        addQuranPill(right, 0, 95, true);
         addCarData(right);
         timeTv = tv("", 20, TEXT, true);
         right.addView(timeTv);
@@ -11258,6 +11284,7 @@ public class Main extends Activity {
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openNavMenu(); } });
         topNavPill = pill;
         row.addView(pill, plp);
+        addQuranPill(row, 12, 110, true);
         placeWrap(board, row, 24, mapOnly ? 10 : 20);
         premTopRow = row;
 
@@ -11628,7 +11655,13 @@ public class Main extends Activity {
         e.apply();
         rebuild();
         showSettings(C_STYLE);
-        if (id != null) toast(I18n.t("Theme applied:") + " " + I18n.t(Prem.name(id)));
+        if (id != null) {
+            String msg = I18n.t("Theme applied:") + " " + I18n.t(Prem.name(id));
+            if (ytTheme()) msg += " · " + I18n.t("YouTube opens as a floating window in this theme");
+            if (Mirage.ID.equals(id) && prefs.getBoolean(Quran.PREF_BAR, true))
+                msg += " · " + I18n.t("The Quran bar is not shown in this theme");
+            toast(msg);
+        }
         else toast("Premium theme removed");
     }
 
@@ -15905,18 +15938,29 @@ public class Main extends Activity {
                 applyThemeNow(); applyAccent(); rebuild(); showSettings(settingsCat);
             }});
         final String splitPref = prefs.getString("map_split", "player");
-        final int splitSel = "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : "youtube".equals(splitPref) ? 3 : 2;
+        final int splitSel = premiumActive() ? ("youtube".equals(splitPref) ? 3 : 0)
+            : "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : "youtube".equals(splitPref) ? 3 : 2;
         choice(look, "Extra window next to the map", premiumActive()
-                ? "Custom theme styles build their own home screen; the extra window needs the Classic layout"
-                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available",
+                ? "Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme"
+                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list",
             new String[]{"Off", "Prayer times", "Audio player", "YouTube"}, splitSel, new IntCb() { public void on(int i) {
-                if (i > 0 && premiumActive()) {
-                    toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
+                if (i > 0 && i < 3 && premiumActive()) {
+                    toast("The extra window needs a free theme. Switch to a free theme first");
                     showSettings(C_STYLE);
                     return;
                 }
                 if (i == 3) {
-                    for (FreeTheme ft : FREE_THEMES) if (ft.youtube) { applyFreeTheme(ft); return; }
+                    if (premiumActive()) {
+                        prefs.edit().putString("map_split", "youtube").putBoolean("yt_float", true).apply();
+                        rebuild();
+                        showSettings(C_STYLE);
+                        toast("YouTube opens as a floating window in this theme. Drag it by the prayer bar");
+                    } else {
+                        prefs.edit().putString("map_split", "youtube").putBoolean("yt_float", false).apply();
+                        rebuild();
+                        showSettings(C_STYLE);
+                    }
+                    return;
                 }
                 prefs.edit().putString("map_split", i == 0 ? "off" : i == 1 ? "prayer" : "player").apply();
                 rebuild();
@@ -16960,7 +17004,7 @@ public class Main extends Activity {
         row(mo, "Prayer times beside the map", "The live map shrinks and today's prayer times (countdown ring and iqama) stay in view while you drive or navigate; they run inside KuwaitStyle, so no account is needed. For the audio player in that extra window instead (the default), use Settings → Personalization → Extra window next to the map",
             besideMap ? (premiumActive() ? "Classic only" : "On") : "Off", new Runnable() { public void run() {
                 if (!besideMap && premiumActive()) {
-                    toast("The extra window needs the Classic layout. Switch the theme style to Classic first");
+                    toast("The extra window needs a free theme. Switch to a free theme first");
                     return;
                 }
                 prefs.edit().putString("map_split", besideMap ? "off" : "prayer").apply();
