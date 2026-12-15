@@ -559,6 +559,8 @@ public class Main extends Activity {
         refreshStates();
         startGps();
         h.postDelayed(ticker, 1000);
+        h.removeCallbacks(prayerRealTick);
+        h.postDelayed(prayerRealTick, 1000);
         h.removeCallbacks(progressTick);
         h.post(progressTick);
         applyAaNotif(NotifArt.lastArt, NotifArt.lastTexts);
@@ -817,16 +819,20 @@ public class Main extends Activity {
     // 1.0.8: la tabla se refresca sola (ritmo elegido en Ajustes → Oraciones) y al cambiar el día
     private LinearLayout prayerTodayTable;
     private int prayerTickAcc;
+    private long prayerRealMin = -1;
     private long prayerDayKey;
-    private static final int[] PRAYER_REFRESH_MIN = {1, 5, 15, 60};
+    // 1.0.16: 0 = tiempo real (cada segundo); por defecto, cada minuto
+    private static final int[] PRAYER_REFRESH_MIN = {0, 1, 5, 15, 60};
 
     private int prayerRefreshIndex() {
         int m = prefs.getInt("prayer_refresh", 1);
         for (int i = 0; i < PRAYER_REFRESH_MIN.length; i++) if (PRAYER_REFRESH_MIN[i] == m) return i;
-        return 0;
+        return 1;
     }
 
     private int prayerRefreshMin() { return PRAYER_REFRESH_MIN[prayerRefreshIndex()]; }
+
+    private boolean prayerRealtime() { return prayerRefreshMin() == 0; }
 
     private long prayerDayKeyNow() {
         long local = System.currentTimeMillis() + prayerOffset() * 60000L;
@@ -1360,7 +1366,7 @@ public class Main extends Activity {
         return hijriText;
     }
 
-    /** Actualiza las cuentas atrás de la tarjeta y de la pantalla en reposo (cada 2 s). */
+    /** Actualiza las cuentas atrás de la tarjeta y de la pantalla en reposo (cada 2 s, o cada segundo en tiempo real). */
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
                 && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null) return;
@@ -1801,10 +1807,12 @@ public class Main extends Activity {
                 : "Kuwait by default. With GPS, tap to use where you are",
             String.format(java.util.Locale.US, "%.3f, %.3f", prayerLat(), prayerLon()),
             new Runnable() { public void run() { prayerLocation(); } });
-        choice(pr, "Refresh rate", "How often the table and the next-prayer highlight update on screen",
-            new String[]{"Every minute", "Every 5 minutes", "Every 15 minutes", "Every hour"}, prayerRefreshIndex(),
+        choice(pr, "Refresh rate", "How often prayer times, the iqama and the nearest mosque update on screen",
+            new String[]{"Real-time (every second)", "Every minute", "Every 5 minutes", "Every 15 minutes", "Every hour"}, prayerRefreshIndex(),
             new IntCb() { public void on(int i) {
                 prefs.edit().putInt("prayer_refresh", PRAYER_REFRESH_MIN[i]).apply();
+                prayerTickAcc = 0;
+                prayerRealMin = -1;
                 if (settingsView != null) showSettings(C_PRAYER);
             }});
         final String tblLang = prefs.getString("prayer_lang", "auto");
@@ -2476,6 +2484,7 @@ public class Main extends Activity {
         h.removeCallbacks(gpsStopRun);
         h.postDelayed(gpsStopRun, 4000);   // 2.47.2: no se apaga al instante (ver startGps)
         h.removeCallbacks(ticker);
+        h.removeCallbacks(prayerRealTick);
         h.removeCallbacks(progressTick);
         h.removeCallbacks(mosqueRefreshTick);
     }
@@ -3274,9 +3283,11 @@ public class Main extends Activity {
             }
             updatePlayIcon();
             updateStatusIcons();
-            updatePrayerLive();
-            prayerTickAcc += 2;
-            if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
+            if (!prayerRealtime()) {
+                updatePrayerLive();
+                prayerTickAcc += 2;
+                if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
+            }
             updateQuranLive();
             if (++themeTick % 30 == 0) {
                 int was = themeKey();
@@ -3285,6 +3296,25 @@ public class Main extends Activity {
                 maybeWeather();
             }
             h.postDelayed(this, 2000);
+        }
+    };
+
+    /** 1.0.16: «مباشر (كل ثانية)» actualiza las cuentas atrás, la mezquita más cercana y las oraciones cada segundo. */
+    private final Runnable prayerRealTick = new Runnable() {
+        public void run() {
+            if (!resumed) return;
+            if (prayerRealtime()) {
+                updatePrayerLive();
+                maybeAutoMosque();
+                maybeRefreshMosque();
+                if (prayerDayKeyNow() != prayerDayKey) {
+                    prayerAutoRefresh();
+                } else if (settingsView != null && settingsCat == C_PRAYER) {
+                    long min = (System.currentTimeMillis() + prayerOffset() * 60000L) / 60000L;
+                    if (min != prayerRealMin) { prayerRealMin = min; refreshPrayerTodayTable(); }
+                }
+            }
+            h.postDelayed(this, 1000);
         }
     };
 

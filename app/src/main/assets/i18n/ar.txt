@@ -2697,7 +2697,8 @@ Plays the audio without showing a screen	يشغّل الصوت دون عرض ش�
 Preview the riding dua	معاينة دعاء الركوب
 Playing the riding dua audio	يُشغّل صوت دعاء الركوب
 Refresh rate	معدل التحديث
-How often the table and the next-prayer highlight update on screen	كم مرة يتحدّث الجدول وتظليل الصلاة القادمة على الشاشة
+Real-time (every second)	مباشر (كل ثانية)
+How often prayer times, the iqama and the nearest mosque update on screen	كم مرة تتحدّث مواقيت الصلاة والإقامة وأقرب مسجد على الشاشة
 Every minute	كل دقيقة
 Every 5 minutes	كل 5 دقائق
 Every 15 minutes	كل 15 دقيقة

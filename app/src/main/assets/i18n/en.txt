@@ -2691,7 +2691,8 @@ Plays the audio without showing a screen	Plays the audio without showing a scree
 Preview the riding dua	Preview the riding dua
 Playing the riding dua audio	Playing the riding dua audio
 Refresh rate	Refresh rate
-How often the table and the next-prayer highlight update on screen	How often the table and the next-prayer highlight update on screen
+Real-time (every second)	Real-time (every second)
+How often prayer times, the iqama and the nearest mosque update on screen	How often prayer times, the iqama and the nearest mosque update on screen
 Every minute	Every minute
 Every 5 minutes	Every 5 minutes
 Every 15 minutes	Every 15 minutes
