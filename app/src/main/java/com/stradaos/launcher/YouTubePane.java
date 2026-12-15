@@ -63,7 +63,11 @@ final class YouTubePane extends FrameLayout {
     private final LinearLayout column;
     private View header;
     private LinearLayout prayerBar;
-    private TextView timesTv, remainTv;
+    private FrameLayout prayerPages;
+    private LinearLayout prayerPage1, prayerPage2, prayerDots;
+    private View prayerDot1, prayerDot2;
+    private TextView timesTv, remainTv, iqamaTv, mosqueTv;
+    private int prayerPage, swipeSign = 1;
     private EditText input;
     private WebView web;
     private View customView;
@@ -74,7 +78,7 @@ final class YouTubePane extends FrameLayout {
     private long resumeMs;
     private boolean resumePlay;
     private boolean resumeUsed;
-    private boolean userFull, paused, prayerRtl;
+    private boolean userFull, paused, prayerRtl, prayerStyleDone;
     private volatile boolean destroyed;
 
     YouTubePane(Activity host, float s, SharedPreferences prefs, boolean floating, Listener listener) {
@@ -137,27 +141,63 @@ final class YouTubePane extends FrameLayout {
         prayerBar.setBackground(bg(Main.INNER, 12));
         int pp = (int) (9 * s);
         prayerBar.setPadding(pp, (int) (5 * s), pp, (int) (5 * s));
+
+        prayerPages = new FrameLayout(host);
+        prayerPage1 = new LinearLayout(host);
+        prayerPage1.setOrientation(LinearLayout.VERTICAL);
         timesTv = text(host, "", 11.5f, Main.TEXT, false);
         timesTv.setSingleLine(true);
         timesTv.setEllipsize(TextUtils.TruncateAt.END);
         shrink(timesTv, 7.5f, 11.5f);
-        prayerBar.addView(timesTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        prayerPage1.addView(timesTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         remainTv = text(host, "", 14.5f, Main.RED, true);
         remainTv.setSingleLine(true);
         remainTv.setEllipsize(TextUtils.TruncateAt.END);
         shrink(remainTv, 9.5f, 14.5f);
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = (int) (2 * s);
-        prayerBar.addView(remainTv, rlp);
-        hd.addView(prayerBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        prayerRtl = ar;
-        if (Build.VERSION.SDK_INT >= 17)
-            prayerBar.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        int g = ar ? Gravity.RIGHT : Gravity.LEFT;
-        timesTv.setGravity(g | Gravity.CENTER_VERTICAL);
-        remainTv.setGravity(g | Gravity.CENTER_VERTICAL);
+        prayerPage1.addView(remainTv, rlp);
 
-        if (floating) attachDrag();
+        prayerPage2 = new LinearLayout(host);
+        prayerPage2.setOrientation(LinearLayout.VERTICAL);
+        iqamaTv = text(host, "", 11.5f, Main.TEXT, false);
+        iqamaTv.setSingleLine(true);
+        iqamaTv.setEllipsize(TextUtils.TruncateAt.END);
+        shrink(iqamaTv, 7.5f, 11.5f);
+        prayerPage2.addView(iqamaTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        mosqueTv = text(host, "", 14.5f, Main.RED, true);
+        mosqueTv.setSingleLine(true);
+        mosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+        shrink(mosqueTv, 9.5f, 14.5f);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        mlp.topMargin = (int) (2 * s);
+        prayerPage2.addView(mosqueTv, mlp);
+        prayerPage2.setVisibility(View.GONE);
+
+        prayerPages.addView(prayerPage1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        prayerPages.addView(prayerPage2, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        int ds = Math.max(3, (int) (5 * s));
+        prayerDots = new LinearLayout(host);
+        prayerDots.setOrientation(LinearLayout.HORIZONTAL);
+        prayerDots.setGravity(Gravity.CENTER_VERTICAL);
+        prayerDot1 = dotView(host, ds);
+        prayerDot2 = dotView(host, ds);
+        LinearLayout.LayoutParams d1 = new LinearLayout.LayoutParams(ds, ds);
+        prayerDots.addView(prayerDot1, d1);
+        LinearLayout.LayoutParams d2 = new LinearLayout.LayoutParams(ds, ds);
+        d2.leftMargin = Math.max(2, (int) (3 * s));
+        prayerDots.addView(prayerDot2, d2);
+        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM | Gravity.RIGHT);
+        dlp.bottomMargin = (int) (2 * s);
+        prayerPages.addView(prayerDots, dlp);
+        prayerBar.addView(prayerPages, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        hd.addView(prayerBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setPrayerRtl(ar);
+        updatePrayerDots();
+
+        attachPrayerTouch();
 
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -649,40 +689,182 @@ final class YouTubePane extends FrameLayout {
         }
     }
 
-    private void attachDrag() {
+    private View dotView(Context c, int size) {
+        View v = new View(c);
+        v.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        return v;
+    }
+
+    /** 1.0.17: deslizar la barra de oraciones (o tocarla) alterna entre horarios y la iqama / el mezquita más cercano. */
+    private void attachPrayerTouch() {
+        final float slop = Math.max(6f, 7f * s);
         prayerBar.setOnTouchListener(new View.OnTouchListener() {
-            float dx, dy;
-            boolean moved;
+            float downRawX, downRawY, downX, downY;
+            boolean moved, swiping, decided;
+            long downTime;
+            int startPage;
             @Override public boolean onTouch(View v, MotionEvent e) {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         if (userFull) return false;
-                        dx = e.getRawX(); dy = e.getRawY(); moved = false;
+                        normalizePrayerPages();
+                        downRawX = e.getRawX(); downRawY = e.getRawY();
+                        downX = e.getX(); downY = e.getY();
+                        moved = false; swiping = false; decided = false;
+                        startPage = prayerPage;
+                        downTime = System.currentTimeMillis();
                         return true;
                     case MotionEvent.ACTION_MOVE: {
-                        View parent = (View) getParent();
-                        if (parent == null || !(getLayoutParams() instanceof FrameLayout.LayoutParams)) return true;
-                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
-                        float maxX = Math.max(0, parent.getWidth() - getWidth());
-                        float maxY = Math.max(0, parent.getHeight() - getHeight());
-                        float nx = Math.max(0, Math.min(maxX, lp.leftMargin + (e.getRawX() - dx)));
-                        float ny = Math.max(0, Math.min(maxY, lp.topMargin + (e.getRawY() - dy)));
-                        lp.leftMargin = (int) nx; lp.topMargin = (int) ny;
-                        setLayoutParams(lp);
-                        dx = e.getRawX(); dy = e.getRawY(); moved = true;
+                        float dx = e.getX() - downX, dy = e.getY() - downY;
+                        if (!decided) {
+                            if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
+                                decided = true;
+                                if (!floating) {
+                                    if (Math.abs(dx) > Math.abs(dy) * 1.2f) {
+                                        swiping = true;
+                                        beginSwipe(dx >= 0 ? 1 : -1);
+                                    } else {
+                                        moved = true;
+                                    }
+                                }
+                            }
+                        }
+                        if (floating) {
+                            if (decided) {
+                                View parent = (View) getParent();
+                                if (parent == null || !(getLayoutParams() instanceof FrameLayout.LayoutParams)) return true;
+                                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
+                                float maxX = Math.max(0, parent.getWidth() - getWidth());
+                                float maxY = Math.max(0, parent.getHeight() - getHeight());
+                                float nx = Math.max(0, Math.min(maxX, lp.leftMargin + (e.getRawX() - downRawX)));
+                                float ny = Math.max(0, Math.min(maxY, lp.topMargin + (e.getRawY() - downRawY)));
+                                if ((int) nx != lp.leftMargin || (int) ny != lp.topMargin) {
+                                    lp.leftMargin = (int) nx; lp.topMargin = (int) ny;
+                                    setLayoutParams(lp);
+                                    moved = true;
+                                }
+                            }
+                            return true;
+                        }
+                        if (swiping) {
+                            updateSwipe(dx);
+                            return true;
+                        }
+                        if (decided) moved = true;
                         return true;
                     }
                     case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
-                        if (moved && listener != null && getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
-                            listener.onDragEnd(lp.leftMargin / s, lp.topMargin / s);
+                    case MotionEvent.ACTION_CANCEL: {
+                        boolean cancel = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                        if (floating) {
+                            if (!cancel && moved && listener != null && getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
+                                listener.onDragEnd(lp.leftMargin / s, lp.topMargin / s);
+                            }
+                            if (!cancel && !moved && System.currentTimeMillis() - downTime < 450) togglePrayerPage();
+                            return true;
                         }
+                        if (swiping && !cancel) {
+                            float dx = e.getX() - downX;
+                            int w = prayerPages != null ? prayerPages.getWidth() : 0;
+                            float threshold = Math.max(slop * 2f, w * 0.18f);
+                            if (Math.abs(dx) >= threshold) settlePrayerPages(prayerPage == 0 ? 1 : 0, swipeSign);
+                            else settlePrayerPages(startPage, swipeSign);
+                        } else if (swiping) {
+                            settlePrayerPages(startPage, swipeSign);
+                        } else if (!decided && !cancel && System.currentTimeMillis() - downTime < 450) {
+                            togglePrayerPage();
+                        } else {
+                            normalizePrayerPages();
+                        }
+                        swiping = false; decided = false; moved = false;
                         return true;
+                    }
                 }
                 return false;
             }
         });
+    }
+
+    private View pageView(int page) {
+        return page == 1 ? prayerPage2 : prayerPage1;
+    }
+
+    private void beginSwipe(int dir) {
+        if (prayerPages == null) return;
+        swipeSign = dir;
+        prayerPage1.animate().cancel();
+        prayerPage2.animate().cancel();
+        int w = prayerPages.getWidth();
+        View cur = pageView(prayerPage);
+        View other = pageView(prayerPage == 0 ? 1 : 0);
+        cur.setVisibility(View.VISIBLE);
+        other.setVisibility(View.VISIBLE);
+        cur.setTranslationX(0);
+        other.setTranslationX(dir > 0 ? -w : w);
+    }
+
+    private void updateSwipe(float dx) {
+        if (prayerPages == null) return;
+        int w = Math.max(1, prayerPages.getWidth());
+        float d = swipeSign > 0 ? Math.max(0, Math.min(w, dx)) : Math.min(0, Math.max(-w, dx));
+        View cur = pageView(prayerPage);
+        View other = pageView(prayerPage == 0 ? 1 : 0);
+        cur.setTranslationX(d);
+        other.setTranslationX((swipeSign > 0 ? -w : w) + d);
+    }
+
+    private void settlePrayerPages(final int targetPage, int dir) {
+        if (prayerPages == null) { prayerPage = targetPage; updatePrayerDots(); return; }
+        int w = Math.max(1, prayerPages.getWidth());
+        final View cur = pageView(prayerPage);
+        final View other = pageView(prayerPage == 0 ? 1 : 0);
+        final boolean commit = targetPage != prayerPage;
+        final View inPage = commit ? other : cur;
+        final View outPage = commit ? cur : other;
+        final float outTo = commit ? (dir >= 0 ? w : -w) : (swipeSign >= 0 ? -w : w);
+        if (commit) prayerPage = targetPage;
+        updatePrayerDots();
+        inPage.animate().translationX(0).setDuration(150).start();
+        outPage.animate().translationX(outTo).setDuration(150).withEndAction(new Runnable() {
+            public void run() {
+                if (prayerPage == targetPage) {
+                    inPage.setTranslationX(0);
+                    outPage.setTranslationX(0);
+                    outPage.setVisibility(View.GONE);
+                }
+            }
+        }).start();
+    }
+
+    private void normalizePrayerPages() {
+        if (prayerPages == null) return;
+        prayerPage1.animate().cancel();
+        prayerPage2.animate().cancel();
+        prayerPage1.setTranslationX(0);
+        prayerPage2.setTranslationX(0);
+        prayerPage1.setVisibility(prayerPage == 0 ? View.VISIBLE : View.GONE);
+        prayerPage2.setVisibility(prayerPage == 1 ? View.VISIBLE : View.GONE);
+        updatePrayerDots();
+    }
+
+    private void togglePrayerPage() {
+        prayerPage = prayerPage == 0 ? 1 : 0;
+        normalizePrayerPages();
+    }
+
+    private void updatePrayerDots() {
+        if (prayerDot1 == null) return;
+        styleDot(prayerDot1, prayerPage == 0);
+        styleDot(prayerDot2, prayerPage == 1);
+    }
+
+    private void styleDot(View v, boolean on) {
+        GradientDrawable d = new GradientDrawable();
+        d.setShape(GradientDrawable.OVAL);
+        d.setColor(on ? Main.RED : Main.MUTED);
+        if (!on) d.setAlpha(110);
+        v.setBackground(d);
     }
 
     void setPrayer(String times, String remain) {
@@ -690,14 +872,30 @@ final class YouTubePane extends FrameLayout {
         if (remainTv != null && remain != null) remainTv.setText(remain);
     }
 
+    void setPrayerExtra(String iqama, String mosque) {
+        if (iqamaTv != null && iqama != null) iqamaTv.setText(iqama);
+        if (mosqueTv != null && mosque != null) mosqueTv.setText(mosque);
+    }
+
     void setPrayerRtl(boolean rtl) {
-        if (rtl == prayerRtl) return;
+        if (prayerStyleDone && rtl == prayerRtl) return;
+        prayerStyleDone = true;
         prayerRtl = rtl;
-        if (Build.VERSION.SDK_INT >= 17)
+        if (Build.VERSION.SDK_INT >= 17 && prayerBar != null)
             prayerBar.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        int g = rtl ? Gravity.RIGHT : Gravity.LEFT;
-        timesTv.setGravity(g | Gravity.CENTER_VERTICAL);
-        remainTv.setGravity(g | Gravity.CENTER_VERTICAL);
+        int g = (rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL;
+        if (timesTv != null) timesTv.setGravity(g);
+        if (remainTv != null) remainTv.setGravity(g);
+        if (iqamaTv != null) iqamaTv.setGravity(g);
+        if (mosqueTv != null) mosqueTv.setGravity(g);
+        int pad = Math.max(8, (int) (14 * s));
+        if (prayerPage1 != null) prayerPage1.setPadding(rtl ? pad : 0, 0, rtl ? 0 : pad, 0);
+        if (prayerPage2 != null) prayerPage2.setPadding(rtl ? pad : 0, 0, rtl ? 0 : pad, 0);
+        if (prayerDots != null && prayerDots.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+            FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) prayerDots.getLayoutParams();
+            dlp.gravity = Gravity.BOTTOM | (rtl ? Gravity.LEFT : Gravity.RIGHT);
+            prayerDots.setLayoutParams(dlp);
+        }
     }
 
     void onPause() {

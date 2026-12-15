@@ -5595,7 +5595,16 @@ public class Main extends Activity {
         String remain = np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
                 ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) + " · " + pt("Remaining") + " " + pc
                 : pt("Remaining") + " " + pc;
+        int[] ni = new int[2];
+        long ims = nextIqamaMs(ni);
+        String iqama = ni[0] >= 0
+                ? pt("Next iqama") + " · " + pLabel(ni[0]) + " " + Prayer.hm(ni[1], hour24())
+                    + (ims >= 0 ? " · " + pt("Remaining") + " " + leftClock(ims) : "")
+                : pt("No iqama data");
+        boolean hasMosque = prefs.getString("mosque_id", "").length() > 0;
+        String mosque = hasMosque ? mosqueLabel() : pt("Choose a mosque…");
         youtubePane.setPrayer(sb.toString(), remain);
+        youtubePane.setPrayerExtra(iqama, mosque);
         youtubePane.setPrayerRtl(prayerArabic());
     }
 
