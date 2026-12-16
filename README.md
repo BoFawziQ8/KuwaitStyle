@@ -35,14 +35,18 @@
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=117" alt="Home in English"> | <img src="docs/media/home-ar.png?v=117" alt="Home in Arabic"> |
-| <img src="docs/media/settings-en.png?v=117" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=117" alt="Settings in Arabic"> |
-| <img src="docs/media/split-en.png?v=117" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=117" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=117" alt="Iqama countdown and timeline"> | <img src="docs/media/split-iqama-ar.png?v=117" alt="عدّاد الإقامة والخط الزمني"> |
-| <img src="docs/media/youtube-en.png?v=117" alt="YouTube theme with the prayer-times bar"> | <img src="docs/media/youtube-ar.png?v=117" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
-| <img src="docs/media/youtube-iqama-en.png?v=117" alt="YouTube prayer bar showing the next iqama and nearest mosque"> | <img src="docs/media/youtube-iqama-ar.png?v=117" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
-| <img src="docs/media/premium-cards-en.png?v=117" alt="Premium Cards theme with the Quran bar in the top bar"> | <img src="docs/media/premium-cards-ar.png?v=117" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
-| <img src="docs/media/premium-youtube-en.png?v=117" alt="Floating YouTube window over a premium theme"> | <img src="docs/media/premium-youtube-ar.png?v=117" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/home-en.png?v=118" alt="Home in English"> | <img src="docs/media/home-ar.png?v=118" alt="Home in Arabic"> |
+| <img src="docs/media/settings-en.png?v=118" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=118" alt="Settings in Arabic"> |
+| <img src="docs/media/split-en.png?v=118" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=118" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=118" alt="Iqama countdown and timeline"> | <img src="docs/media/split-iqama-ar.png?v=118" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=118" alt="YouTube theme with the prayer-times bar"> | <img src="docs/media/youtube-ar.png?v=118" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
+| <img src="docs/media/youtube-iqama-en.png?v=118" alt="YouTube prayer bar showing the next iqama and nearest mosque"> | <img src="docs/media/youtube-iqama-ar.png?v=118" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
+| <img src="docs/media/premium-cards-en.png?v=118" alt="Premium Cards theme with the Quran bar in the top bar"> | <img src="docs/media/premium-cards-ar.png?v=118" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
+| <img src="docs/media/premium-youtube-en.png?v=118" alt="Floating YouTube window over a premium theme"> | <img src="docs/media/premium-youtube-ar.png?v=118" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/weather-en.png?v=118" alt="Weather window with the official Kuwait Meteorological Department forecast"> | <img src="docs/media/weather-ar.png?v=118" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
+| <img src="docs/media/car-buttons-en.png?v=118" alt="Settings → Music → Car buttons: Audio player, YouTube or Quran"> | <img src="docs/media/car-buttons-ar.png?v=118" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
+| <img src="docs/media/video-source-en.png?v=118" alt="Video source chooser with YouTube and TikTok at the top"> | <img src="docs/media/video-source-ar.png?v=118" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
+| <img src="docs/media/about-credits-en.png?v=118" alt="About credits: official Kuwait weather, NewPipeExtractor, ExoPlayer, Kuwait TV channels and TikTok"> | <img src="docs/media/about-credits-ar.png?v=118" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، قنوات تلفزيون الكويت وTikTok"> |
 
 ### What KuwaitStyle adds
 
@@ -65,7 +69,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 
 ### Install
 
-1. Download **`KuwaitStyle-1.0.17.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
+1. Download **`KuwaitStyle-1.0.18.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
@@ -91,7 +95,7 @@ Java 17 and the Android SDK are required. The release build is signed from envir
 
 ### Credits and license
 
-KuwaitStyle is a fork of **StradaOS** by [lordnordic-debug](https://github.com/lordnordic-debug/StradaOS), licensed under **GNU GPL v3.0**; the original work and credit belong to its author. Maps © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), OpenTopoMap and Esri; the default **Kuwait Finder** map style uses the official [Kuwait Finder](https://gis.paci.gov.kw/) tiles of Kuwait's Public Authority for Civil Information (PACI, inside Kuwait only); offline maps use a reader adapted from [mapsforge](https://github.com/mapsforge/mapsforge) (LGPL-3.0). Weather: [Open-Meteo](https://open-meteo.com). Prayer times and mosque iqama: Kuwait Ministry of Awqaf (official *Kuwait Mosques* app). Adhan audio: the full adhan is a user-supplied recording, voice of Salah Al-Ruwaili Al-Anzi; the short adhan is a CC0 recording from [Wikimedia Commons](https://commons.wikimedia.org) (by Aishatu98); the Fajr adhan is a user-supplied recording, voice of Muhammad Sultan Al Zaabi; the «حان وقت الصلاة» phrase is the project's own audio. Android Auto with [Open Headunit](https://github.com/andreknieriem/headunit-revived) (GPL-3.0). Quran recitation streamed from [mp3quran.net](https://mp3quran.net) and [quranicaudio.com](https://quranicaudio.com). QR by [Project Nayuki](https://github.com/nayuki/QR-Code-generator) (MIT). Icons: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+KuwaitStyle is a fork of **StradaOS** by [lordnordic-debug](https://github.com/lordnordic-debug/StradaOS), licensed under **GNU GPL v3.0**; the original work and credit belong to its author. Maps © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), OpenTopoMap and Esri; the default **Kuwait Finder** map style uses the official [Kuwait Finder](https://gis.paci.gov.kw/) tiles of Kuwait's Public Authority for Civil Information (PACI, inside Kuwait only); offline maps use a reader adapted from [mapsforge](https://github.com/mapsforge/mapsforge) (LGPL-3.0). Weather: inside Kuwait, the official Kuwait Meteorological Department ([met.gov.kw](https://www.met.gov.kw/)); outside Kuwait, [Open-Meteo](https://open-meteo.com). Video: the in-window player uses [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0) and [ExoPlayer](https://github.com/google/ExoPlayer) (Apache 2.0); Kuwait TV channels stream from the official 51 service ([51.com.kw](https://51.com.kw)); TikTok is an optional source that opens [tiktok.com](https://www.tiktok.com/). Prayer times and mosque iqama: Kuwait Ministry of Awqaf (official *Kuwait Mosques* app). Adhan audio: the full adhan is a user-supplied recording, voice of Salah Al-Ruwaili Al-Anzi; the short adhan is a CC0 recording from [Wikimedia Commons](https://commons.wikimedia.org) (by Aishatu98); the Fajr adhan is a user-supplied recording, voice of Muhammad Sultan Al Zaabi; the «حان وقت الصلاة» phrase is the project's own audio. Android Auto with [Open Headunit](https://github.com/andreknieriem/headunit-revived) (GPL-3.0). Quran recitation streamed from [mp3quran.net](https://mp3quran.net) and [quranicaudio.com](https://quranicaudio.com). QR by [Project Nayuki](https://github.com/nayuki/QR-Code-generator) (MIT). Icons: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
 
 KuwaitStyle is an independent project, not affiliated with Google, Apple, the Kuwaiti government or any car manufacturer. *Android Auto* is a trademark of Google LLC and *CarPlay* of Apple Inc. Do not use the app while driving.
 
@@ -105,14 +109,18 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=117" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=117" alt="الواجهة بالعربية"> |
-| <img src="docs/media/settings-en.png?v=117" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=117" alt="الإعدادات بالعربية"> |
-| <img src="docs/media/split-en.png?v=117" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=117" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=117" alt="عدّاد الإقامة والخط الزمني"> | <img src="docs/media/split-iqama-ar.png?v=117" alt="عدّاد الإقامة والخط الزمني"> |
-| <img src="docs/media/youtube-en.png?v=117" alt="ثيم YouTube مع شريط مواقيت الصلاة"> | <img src="docs/media/youtube-ar.png?v=117" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
-| <img src="docs/media/youtube-iqama-en.png?v=117" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> | <img src="docs/media/youtube-iqama-ar.png?v=117" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
-| <img src="docs/media/premium-cards-en.png?v=117" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> | <img src="docs/media/premium-cards-ar.png?v=117" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
-| <img src="docs/media/premium-youtube-en.png?v=117" alt="نافذة YouTube العائمة فوق ثيم مخصص"> | <img src="docs/media/premium-youtube-ar.png?v=117" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/home-en.png?v=118" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=118" alt="الواجهة بالعربية"> |
+| <img src="docs/media/settings-en.png?v=118" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=118" alt="الإعدادات بالعربية"> |
+| <img src="docs/media/split-en.png?v=118" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=118" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=118" alt="عدّاد الإقامة والخط الزمني"> | <img src="docs/media/split-iqama-ar.png?v=118" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=118" alt="ثيم YouTube مع شريط مواقيت الصلاة"> | <img src="docs/media/youtube-ar.png?v=118" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
+| <img src="docs/media/youtube-iqama-en.png?v=118" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> | <img src="docs/media/youtube-iqama-ar.png?v=118" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
+| <img src="docs/media/premium-cards-en.png?v=118" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> | <img src="docs/media/premium-cards-ar.png?v=118" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
+| <img src="docs/media/premium-youtube-en.png?v=118" alt="نافذة YouTube العائمة فوق ثيم مخصص"> | <img src="docs/media/premium-youtube-ar.png?v=118" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/weather-en.png?v=118" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> | <img src="docs/media/weather-ar.png?v=118" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
+| <img src="docs/media/car-buttons-en.png?v=118" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> | <img src="docs/media/car-buttons-ar.png?v=118" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
+| <img src="docs/media/video-source-en.png?v=118" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> | <img src="docs/media/video-source-ar.png?v=118" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
+| <img src="docs/media/about-credits-en.png?v=118" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، قنوات تلفزيون الكويت وTikTok"> | <img src="docs/media/about-credits-ar.png?v=118" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، قنوات تلفزيون الكويت وTikTok"> |
 
 ### ما يضيفه كويت ستايل
 
@@ -132,7 +140,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### التثبيت
 
-1. نزّل **`KuwaitStyle-1.0.17.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
+1. نزّل **`KuwaitStyle-1.0.18.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 
@@ -158,6 +166,6 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### الحقوق والترخيص
 
-كويت ستايل فرع من **StradaOS** للمطوّر [lordnordic-debug](https://github.com/lordnordic-debug/StradaOS) تحت رخصة **GNU GPL v3.0**؛ العمل الأصلي وحقوقه لصاحبه. الخرائط © [مساهمو OpenStreetMap](https://www.openstreetmap.org/copyright)، وOpenTopoMap وEsri؛ ويستخدم شكل الخريطة الاختياري **كويت فايندر** بلاطات [كويت فايندر](https://gis.paci.gov.kw/) الرسمية من الهيئة العامة للمعلومات المدنية (PACI، داخل الكويت فقط)؛ وتستخدم الخرائط دون اتصال قارئًا مقتبسًا من [mapsforge](https://github.com/mapsforge/mapsforge) (LGPL-3.0). الطقس: [Open-Meteo](https://open-meteo.com). مواقيت الصلاة وإقامة المساجد: وزارة الأوقاف الكويتية (تطبيق «مساجد الكويت» الرسمي). أصوات الأذان: تسجيلات CC0 من [ويكيميديا كومنز](https://commons.wikimedia.org) (الأذان الكامل لـAaqib Azeez، والمختصر لـAishatu98)، وأذان الفجر تسجيل مقدَّم من المستخدم بصوت محمد سلطان الزعابي، وعبارة «حان وقت الصلاة» تسجيل خاص بالمشروع. Android Auto مع [Open Headunit](https://github.com/andreknieriem/headunit-revived) (GPL-3.0). رمز QR من [Project Nayuki](https://github.com/nayuki/QR-Code-generator) (MIT). الأيقونات: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
+كويت ستايل فرع من **StradaOS** للمطوّر [lordnordic-debug](https://github.com/lordnordic-debug/StradaOS) تحت رخصة **GNU GPL v3.0**؛ العمل الأصلي وحقوقه لصاحبه. الخرائط © [مساهمو OpenStreetMap](https://www.openstreetmap.org/copyright)، وOpenTopoMap وEsri؛ ويستخدم شكل الخريطة الاختياري **كويت فايندر** بلاطات [كويت فايندر](https://gis.paci.gov.kw/) الرسمية من الهيئة العامة للمعلومات المدنية (PACI، داخل الكويت فقط)؛ وتستخدم الخرائط دون اتصال قارئًا مقتبسًا من [mapsforge](https://github.com/mapsforge/mapsforge) (LGPL-3.0). الطقس: داخل الكويت من إدارة الأرصاد الجوية الكويتية الرسمية ([met.gov.kw](https://www.met.gov.kw/))، وخارجها من [Open-Meteo](https://open-meteo.com). الفيديو: يستخدم المشغّل داخل النافذة [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (GPL-3.0) و[ExoPlayer](https://github.com/google/ExoPlayer) (Apache 2.0)؛ وتُبَث قنوات تلفزيون الكويت من خدمة 51 الرسمية ([51.com.kw](https://51.com.kw))؛ وTikTok مصدر اختياري يفتح [tiktok.com](https://www.tiktok.com/). مواقيت الصلاة وإقامة المساجد: وزارة الأوقاف الكويتية (تطبيق «مساجد الكويت» الرسمي). أصوات الأذان: تسجيلات CC0 من [ويكيميديا كومنز](https://commons.wikimedia.org) (الأذان الكامل لـAaqib Azeez، والمختصر لـAishatu98)، وأذان الفجر تسجيل مقدَّم من المستخدم بصوت محمد سلطان الزعابي، وعبارة «حان وقت الصلاة» تسجيل خاص بالمشروع. Android Auto مع [Open Headunit](https://github.com/andreknieriem/headunit-revived) (GPL-3.0). رمز QR من [Project Nayuki](https://github.com/nayuki/QR-Code-generator) (MIT). الأيقونات: [Material Symbols](https://fonts.google.com/icons) (Apache 2.0).
 
 كويت ستايل مشروع مستقل، غير تابع لـGoogle أو Apple أو الحكومة الكويتية أو أي شركة سيارات. *Android Auto* علامة تجارية لـGoogle LLC و*CarPlay* لـApple Inc. لا تستخدم التطبيق أثناء القيادة.
