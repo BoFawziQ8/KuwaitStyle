@@ -2,17 +2,21 @@ package com.stradaos.launcher;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.ActivityOptions;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
+import android.graphics.Rect;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -97,8 +101,6 @@ final class YouTubePane extends FrameLayout {
         void onDragEnd(float x, float y);
         void onFullscreen(boolean full);
         void onRefreshMosque();
-        /** 1.0.18: ancho que pide la ventana pegada al mapa segun el video (vertical: se angosta; 0 = mitad normal). */
-        void onDockWidth(float w);
     }
 
     private static final String K_URL = "yt_url";
@@ -113,26 +115,19 @@ final class YouTubePane extends FrameLayout {
     private final boolean floating;
     private final String engine;
     private final String homeUrl;
-    /** 1.0.18: la ventana muestra TikTok (motor web) en lugar de YouTube. */
+    /** 1.0.18: la fuente del video del carrusel es TikTok Lite (abre la app instalada, no una web). */
     private final boolean tiktok;
-    /** 1.0.18: ventana pegada al mapa (tema YouTube): con un video vertical se angosta al ancho del video y el tablero de oraciones pasa a columna al lado. */
-    private boolean dockFit;
-    private boolean videoSizeKnown;
-    private float dockWant = -1f;
-    private boolean boardVertical;
-    private int cellGapH;
     private final LinearLayout column;
     private View header;
-    private LinearLayout prayerBar;
-    private FrameLayout prayerPages;
-    private LinearLayout prayerPage1, prayerPage2, prayerDots;
-    private View prayerDot1, prayerDot2;
-    private TextView timesTv, remainTv, iqamaTv, mosqueTv;
-    private int prayerPage, swipeSign = 1;
+    private PrayerBar prayerBar;
+    private boolean prayerStripHidden;
     private EditText input;
     private LinearLayout toolBar, toolButtons;
     private View externalBtn, fsBox, backBtn, reloadBtn;
     private TextView toggleTv, closeTv;
+    private TextView appStatusTv;
+    private String ytAppPkgCache;
+    private String lastAppQuery;
     private boolean narrowLayout;
     private float respPw = -1f;
     private WebView web;
@@ -144,7 +139,7 @@ final class YouTubePane extends FrameLayout {
     private long resumeMs;
     private boolean resumePlay;
     private boolean resumeUsed;
-    private boolean userFull, paused, prayerRtl, prayerStyleDone;
+    private boolean userFull, paused;
     private volatile boolean destroyed;
 
     // ---- in-window player ----
@@ -184,13 +179,6 @@ final class YouTubePane extends FrameLayout {
     private SimpleExoPlayer player;
     private StageLayout stageLayout;
     private View infoScroll, fullExit;
-    /** 1.0.18: horarios de oración bajo el video (solo si el video no es vertical). */
-    private LinearLayout prayBoard, prayRow;
-    private TextView prayHeadTv;
-    private final TextView[] prayNameTv = new TextView[6];
-    private final TextView[] prayTimeTv = new TextView[6];
-    private final View[] prayCell = new View[6];
-    private GradientDrawable prayHiBg;
     private GradientDrawable outerBg, videoBg;
     private LinearLayout controlsBar;
     private boolean isLive;
@@ -245,11 +233,11 @@ final class YouTubePane extends FrameLayout {
         boolean ar = isAr();
         homeUrl = tiktok ? "https://www.tiktok.com/" : "https://m.youtube.com/?hl=" + (ar ? "ar" : "en");
         String eng = "native";
-        if (tiktok) eng = "web";
+        if (tiktok) eng = "app";
         else {
             try { eng = prefs.getString("yt_engine", "native"); } catch (Throwable ignored) { }
             if (eng == null) eng = "native";
-            if (!"web".equals(eng)) eng = "native";
+            if (!"web".equals(eng) && !"app".equals(eng)) eng = "native";
         }
         engine = eng;
 
@@ -267,25 +255,13 @@ final class YouTubePane extends FrameLayout {
         column.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         if ("web".equals(engine)) initWebBody(host);
+        else if (isApp()) initAppBody(host);
         else buildNativeBody(host);
     }
 
     /** 1.0.18: dentro de la página del video (fuente «YouTube») no hay ventana flotante: sin botón Popup. */
     void hidePopupButton() {
         if (toggleTv != null) toggleTv.setVisibility(View.GONE);
-    }
-
-    /** 1.0.18: activa el ajuste al ancho del video para la ventana pegada al mapa. */
-    void setDockFit(boolean on) {
-        dockFit = on;
-        if (!on) {
-            dockWant = -1f;
-            videoSizeKnown = false;
-            if (stageLayout != null) stageLayout.setSide(false);
-            setBoardVertical(false);
-        } else {
-            applyStageMode();
-        }
     }
 
     private boolean isAr() {
@@ -296,6 +272,10 @@ final class YouTubePane extends FrameLayout {
         return "native".equals(engine);
     }
 
+    private boolean isApp() {
+        return "app".equals(engine);
+    }
+
     // ------------------------- header (search bar + controls) -------------------------
 
     private View buildHeader(Activity host, boolean ar) {
@@ -304,95 +284,39 @@ final class YouTubePane extends FrameLayout {
         int p = (int) (8 * s);
         hd.setPadding(p, p, p, (int) (4 * s));
 
-        prayerBar = new LinearLayout(host);
-        prayerBar.setOrientation(LinearLayout.VERTICAL);
-        prayerBar.setBackground(bg(Main.INNER, 12));
-        int pp = (int) (9 * s);
-        prayerBar.setPadding(pp, (int) (5 * s), pp, (int) (5 * s));
-
-        prayerPages = new FrameLayout(host);
-        prayerPage1 = new LinearLayout(host);
-        prayerPage1.setOrientation(LinearLayout.VERTICAL);
-        timesTv = text(host, "", 11.5f, Main.TEXT, false);
-        timesTv.setSingleLine(true);
-        timesTv.setEllipsize(TextUtils.TruncateAt.END);
-        shrink(timesTv, 7.5f, 11.5f);
-        prayerPage1.addView(timesTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        remainTv = text(host, "", 14.5f, Main.RED, true);
-        remainTv.setSingleLine(true);
-        remainTv.setEllipsize(TextUtils.TruncateAt.END);
-        shrink(remainTv, 9.5f, 14.5f);
-        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.topMargin = (int) (2 * s);
-        prayerPage1.addView(remainTv, rlp);
-
-        prayerPage2 = new LinearLayout(host);
-        prayerPage2.setOrientation(LinearLayout.HORIZONTAL);
-        prayerPage2.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout iqCol = new LinearLayout(host);
-        iqCol.setOrientation(LinearLayout.VERTICAL);
-        iqamaTv = text(host, "", 11.5f, Main.TEXT, false);
-        iqamaTv.setSingleLine(true);
-        iqamaTv.setEllipsize(TextUtils.TruncateAt.END);
-        shrink(iqamaTv, 7.5f, 11.5f);
-        iqCol.addView(iqamaTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        mosqueTv = text(host, "", 14.5f, Main.RED, true);
-        mosqueTv.setSingleLine(true);
-        mosqueTv.setEllipsize(TextUtils.TruncateAt.END);
-        shrink(mosqueTv, 9.5f, 14.5f);
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        mlp.topMargin = (int) (2 * s);
-        iqCol.addView(mosqueTv, mlp);
-        prayerPage2.addView(iqCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        FrameLayout rf = new FrameLayout(host);
-        GradientDrawable rbg = new GradientDrawable();
-        rbg.setShape(GradientDrawable.OVAL);
-        rbg.setColor(Main.BTN);
-        rf.setBackground(rbg);
-        ImageView rIcon = new ImageView(host);
-        Bitmap rbmp = asset("autorenew");
-        if (rbmp != null) rIcon.setImageBitmap(rbmp);
-        rIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        if (Main.ICON != 0xFFFFFFFF) rIcon.setColorFilter(Main.ICON);
-        int rsz = (int) (14 * s);
-        FrameLayout.LayoutParams rp = new FrameLayout.LayoutParams(rsz, rsz);
-        rp.gravity = Gravity.CENTER;
-        rf.addView(rIcon, rp);
-        rf.setContentDescription(I18n.t("Refresh the nearest mosque"));
-        rf.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { if (listener != null) listener.onRefreshMosque(); }
-        });
-        LinearLayout.LayoutParams rflp = new LinearLayout.LayoutParams((int) (24 * s), (int) (24 * s));
-        if (Build.VERSION.SDK_INT >= 17) rflp.setMarginStart((int) (6 * s));
-        else rflp.leftMargin = (int) (6 * s);
-        prayerPage2.addView(rf, rflp);
-        prayerPage2.setVisibility(View.GONE);
-
-        prayerPages.addView(prayerPage1, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        prayerPages.addView(prayerPage2, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        int ds = Math.max(3, (int) (5 * s));
-        prayerDots = new LinearLayout(host);
-        prayerDots.setOrientation(LinearLayout.HORIZONTAL);
-        prayerDots.setGravity(Gravity.CENTER_VERTICAL);
-        prayerDot1 = dotView(host, ds);
-        prayerDot2 = dotView(host, ds);
-        LinearLayout.LayoutParams d1 = new LinearLayout.LayoutParams(ds, ds);
-        prayerDots.addView(prayerDot1, d1);
-        LinearLayout.LayoutParams d2 = new LinearLayout.LayoutParams(ds, ds);
-        d2.leftMargin = Math.max(2, (int) (3 * s));
-        prayerDots.addView(prayerDot2, d2);
-        FrameLayout.LayoutParams dlp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.RIGHT);
-        dlp.bottomMargin = (int) (2 * s);
-        prayerPages.addView(prayerDots, dlp);
-        prayerBar.addView(prayerPages, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        final PrayerBar.Mover pm = floating ? new PrayerBar.Mover() {
+            int startL, startT;
+            public void beginDrag() {
+                if (YouTubePane.this.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) YouTubePane.this.getLayoutParams();
+                    startL = lp.leftMargin; startT = lp.topMargin;
+                }
+            }
+            public void drag(float dx, float dy) {
+                View parent = (View) YouTubePane.this.getParent();
+                if (parent == null || !(YouTubePane.this.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) YouTubePane.this.getLayoutParams();
+                float maxX = Math.max(0, parent.getWidth() - YouTubePane.this.getWidth());
+                float maxY = Math.max(0, parent.getHeight() - YouTubePane.this.getHeight());
+                int nx = (int) Math.max(0, Math.min(maxX, startL + dx));
+                int ny = (int) Math.max(0, Math.min(maxY, startT + dy));
+                if (nx != lp.leftMargin || ny != lp.topMargin) {
+                    lp.leftMargin = nx; lp.topMargin = ny;
+                    YouTubePane.this.setLayoutParams(lp);
+                }
+            }
+            public void endDrag(boolean moved) {
+                if (moved && listener != null && YouTubePane.this.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                    FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) YouTubePane.this.getLayoutParams();
+                    listener.onDragEnd(lp.leftMargin / s, lp.topMargin / s);
+                }
+            }
+        } : null;
+        prayerBar = new PrayerBar(host, s, prefs, new Runnable() {
+            public void run() { if (listener != null) listener.onRefreshMosque(); }
+        }, pm);
         hd.addView(prayerBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        setPrayerRtl(ar);
-        prayerPage = prefs.getInt("yt_prayer_page", 0) == 1 ? 1 : 0;
-        normalizePrayerPages();
-
-        attachPrayerTouch();
+        prayerBar.setRtl(ar);
 
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -407,7 +331,7 @@ final class YouTubePane extends FrameLayout {
         input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * s);
         input.setTextColor(Main.TEXT);
         input.setHintTextColor(Main.MUTED);
-        input.setHint(I18n.t(tiktok ? "Search TikTok or paste a link" : "Search YouTube or paste a link"));
+        input.setHint(I18n.t(tiktok ? "Search TikTok Lite or paste a link" : "Search YouTube or paste a link"));
         input.setBackground(bg(Main.BTN, 12));
         input.setPadding((int) (9 * s), 0, (int) (9 * s), 0);
         input.setIncludeFontPadding(false);
@@ -476,6 +400,12 @@ final class YouTubePane extends FrameLayout {
             xlp.leftMargin = (int) (3 * s);
             toolButtons.addView(x, xlp);
         }
+        if (isApp()) {
+            if (backBtn != null) backBtn.setVisibility(View.GONE);
+            if (reloadBtn != null) reloadBtn.setVisibility(View.GONE);
+            if (externalBtn != null) externalBtn.setVisibility(View.GONE);
+            if (fsBox != null) fsBox.setVisibility(View.GONE);
+        }
         bar.addView(toolButtons, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         hd.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return hd;
@@ -490,7 +420,6 @@ final class YouTubePane extends FrameLayout {
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        if (dockFit && isNative()) applyStageMode();
         // 1.0.18: applyResponsive cambia los LayoutParams de la barra dentro del pase de layout (donde requestLayout se ignora): se re-mide al terminar
         if (toolBar != null) toolBar.post(respRelayout);
     }
@@ -503,8 +432,6 @@ final class YouTubePane extends FrameLayout {
 
     @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
-        // 1.0.18: el alto del encabezado cambia con la barra estrecha; recalcular el ancho pedido con el alto ya medido
-        if (dockFit && isNative()) applyStageMode();
     }
 
     /** 1.0.17: la barra, las letras y los íconos se ajustan al ancho de la ventana (pegada, flotante o pantalla completa). */
@@ -534,12 +461,9 @@ final class YouTubePane extends FrameLayout {
         }
         float k = Math.max(0.72f, Math.min(1f, pw / 360f));
         float bk = Math.max(0.82f, Math.min(1f, pw / 340f));
-        if (externalBtn != null) externalBtn.setVisibility(pw < 260f ? View.GONE : View.VISIBLE);
+        if (externalBtn != null) externalBtn.setVisibility(isApp() ? View.GONE : pw < 260f ? View.GONE : View.VISIBLE);
         input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * Math.max(0.82f, k) * s);
-        shrinkScaled(timesTv, 7.5f, 11.5f, k);
-        shrinkScaled(remainTv, 9.5f, 14.5f, k);
-        shrinkScaled(iqamaTv, 7.5f, 11.5f, k);
-        shrinkScaled(mosqueTv, 9.5f, 14.5f, k);
+        if (prayerBar != null) prayerBar.setTextScale(k);
         if (toggleTv != null) {
             toggleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10.5f * bk * s);
             int hp = (int) (6 * bk * s);
@@ -680,7 +604,7 @@ final class YouTubePane extends FrameLayout {
         WebView w;
         try { w = new WebView(host); } catch (Throwable e) { w = null; }
         if (w == null) {
-            TextView err = text(host, tiktok ? "Could not open TikTok here" : "Could not open YouTube here", 13, Main.MUTED, false);
+            TextView err = text(host, "Could not open YouTube here", 13, Main.MUTED, false);
             err.setGravity(Gravity.CENTER);
             column.addView(err, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             return;
@@ -692,7 +616,7 @@ final class YouTubePane extends FrameLayout {
         lp.leftMargin = lp.rightMargin = m;
         lp.bottomMargin = m;
         column.addView(w, lp);
-        String saved = prefs.getString(tiktok ? "tt_url" : K_URL, null);
+        String saved = prefs.getString(K_URL, null);
         String start = saved != null && (saved.startsWith("http://") || saved.startsWith("https://")) ? saved : homeUrl;
         curUrl = start;
         String posUrl = prefs.getString(K_POS_URL, null);
@@ -710,7 +634,7 @@ final class YouTubePane extends FrameLayout {
         if (!(url.startsWith("http://") || url.startsWith("https://"))) return;
         try {
             SharedPreferences.Editor e = prefs.edit();
-            e.putString(tiktok ? "tt_url" : K_URL, url);
+            e.putString(K_URL, url);
             if (videoId(url) != null && durSec > 0 && !Double.isNaN(durSec) && !Double.isInfinite(durSec)) {
                 long d = Math.round(durSec * 1000.0);
                 long t = Math.round(Math.max(0.0, timeSec) * 1000.0);
@@ -827,7 +751,7 @@ final class YouTubePane extends FrameLayout {
             @Override public void onPageFinished(WebView view, String url) {
                 if (url != null && url.startsWith("http")) {
                     curUrl = url;
-                    try { prefs.edit().putString(tiktok ? "tt_url" : K_URL, url).apply(); } catch (Throwable ignored) { }
+                    try { prefs.edit().putString(K_URL, url).apply(); } catch (Throwable ignored) { }
                     injectTracker(url);
                 }
             }
@@ -857,7 +781,7 @@ final class YouTubePane extends FrameLayout {
             customView = null;
         }
         header.setVisibility(View.VISIBLE);
-        if (prayerBar != null) prayerBar.setVisibility(userFull ? View.GONE : View.VISIBLE);
+        syncPrayerBar();
         if (web != null) web.setVisibility(View.VISIBLE);
         if (customCallback != null) { try { customCallback.onCustomViewHidden(); } catch (Throwable ignored) { } customCallback = null; }
         notifyFullscreen();
@@ -983,12 +907,11 @@ final class YouTubePane extends FrameLayout {
                 if (immersive) showControls();
                 else { cancelControlsHide(); controlsBar.setVisibility(View.VISIBLE); }
             }
-        } else if (prayerBar != null) {
-            prayerBar.setVisibility(userFull ? View.GONE : View.VISIBLE);
+        } else {
+            syncPrayerBar();
         }
         if (fsIcon != null) fsIcon.setActive(userFull);
         try { setContentDescription(I18n.t(userFull ? "Exit full screen" : "Full screen")); } catch (Throwable ignored) { }
-        if (dockFit && isNative()) applyStageMode();
     }
 
     void exitFullscreen() {
@@ -1105,13 +1028,10 @@ final class YouTubePane extends FrameLayout {
     private static final class StageLayout extends LinearLayout {
         private boolean fill;
         private float ratio = 16f / 9f;
-        private final float scale;
-        private View board;
-        private boolean side;
 
-        StageLayout(Context c, float scale) {
+        StageLayout(Context c) {
             super(c);
-            this.scale = scale;
+            setGravity(Gravity.CENTER_VERTICAL);
         }
 
         void setFill(boolean f) {
@@ -1125,76 +1045,22 @@ final class YouTubePane extends FrameLayout {
             }
         }
 
-        void setBoard(View b) { board = b; }
-
-        void setSide(boolean on) {
-            if (side == on) return;
-            side = on;
-            setOrientation(on ? HORIZONTAL : VERTICAL);
-            requestLayout();
-        }
-
         @Override protected void onMeasure(int wSpec, int hSpec) {
             int w = MeasureSpec.getSize(wSpec) - getPaddingLeft() - getPaddingRight();
             int h = MeasureSpec.getSize(hSpec) - getPaddingTop() - getPaddingBottom();
-            boolean boardSide = false;
             if (w > 0 && h > 0 && getChildCount() > 0) {
                 ViewGroup.LayoutParams lp = getChildAt(0).getLayoutParams();
-                LinearLayout.LayoutParams blp = board != null && board.getLayoutParams() instanceof LinearLayout.LayoutParams
-                        ? (LinearLayout.LayoutParams) board.getLayoutParams() : null;
-                int gap = Math.max(1, Math.round(3 * scale));
-                int topM = Math.round(5 * scale);
-                if (side) {
-                    int vw = Math.max(1, Math.round(h * ratio));
-                    int bw = Math.max(0, w - vw - gap * 2);
-                    if (bw < Math.round(70 * scale)) { vw = w; bw = 0; }
-                    boardSide = bw > 0;
-                    if (lp != null && (lp.width != vw || lp.height != h)) {
-                        lp.width = vw;
-                        lp.height = h;
-                    }
-                    if (blp != null && (blp.width != bw || blp.height != h || blp.leftMargin != gap || blp.rightMargin != gap || blp.topMargin != 0)) {
-                        blp.width = bw;
-                        blp.height = h;
-                        blp.leftMargin = gap;
-                        blp.rightMargin = gap;
-                        blp.topMargin = 0;
-                    }
-                } else {
-                    boolean wide = ratio >= 1.05f;
-                    int vh = h;
-                    if (!fill && wide) {
-                        int ah = Math.round(w / ratio);
-                        if (ah < h) vh = ah;
-                    }
-                    if (blp != null) {
-                        int ph = 0;
-                        if (!fill && wide) {
-                            ph = Math.max(0, h - vh - topM);
-                            if (ph < Math.round(46 * scale)) { vh = h; ph = 0; }
-                        }
-                        if (blp.width != ViewGroup.LayoutParams.MATCH_PARENT || blp.height != ph || blp.topMargin != topM
-                                || blp.leftMargin != 0 || blp.rightMargin != 0) {
-                            blp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                            blp.height = ph;
-                            blp.leftMargin = 0;
-                            blp.rightMargin = 0;
-                            blp.topMargin = topM;
-                        }
-                    }
-                    if (lp != null && (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.height != vh)) {
-                        lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
-                        lp.height = vh;
-                    }
+                int vh = h;
+                if (!fill && ratio >= 1.05f) {
+                    int ah = Math.round(w / ratio);
+                    if (ah < h) vh = ah;
+                }
+                if (lp != null && (lp.width != ViewGroup.LayoutParams.MATCH_PARENT || lp.height != vh)) {
+                    lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                    lp.height = vh;
                 }
             }
             super.onMeasure(wSpec, hSpec);
-            if (board != null && board.getLayoutParams() instanceof LinearLayout.LayoutParams) {
-                LinearLayout.LayoutParams blp = (LinearLayout.LayoutParams) board.getLayoutParams();
-                boolean show = side ? boardSide : blp.height > 0;
-                if (!show && board.getVisibility() == VISIBLE) board.setVisibility(INVISIBLE);
-                else if (show && board.getVisibility() != VISIBLE) board.setVisibility(VISIBLE);
-            }
         }
     }
 
@@ -1326,7 +1192,7 @@ final class YouTubePane extends FrameLayout {
         playerView = new LinearLayout(host);
         ((LinearLayout) playerView).setOrientation(LinearLayout.VERTICAL);
 
-        StageLayout stage = new StageLayout(host, s);
+        StageLayout stage = new StageLayout(host);
         stageLayout = stage;
         stage.setOrientation(LinearLayout.VERTICAL);
         ((LinearLayout) playerView).addView(stage, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1478,64 +1344,6 @@ final class YouTubePane extends FrameLayout {
         relatedRows = new LinearLayout(host);
         relatedRows.setOrientation(LinearLayout.VERTICAL);
         infoBox.addView(relatedRows, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        // 1.0.18: tablero de horarios de oración en el espacio que deja el video horizontal
-        prayBoard = new LinearLayout(host);
-        prayBoard.setOrientation(LinearLayout.VERTICAL);
-        GradientDrawable pbd = new GradientDrawable();
-        pbd.setColor(Main.INNER);
-        pbd.setCornerRadius(12 * s);
-        pbd.setStroke(Math.max(1, (int) (1.2f * s)), (Main.RED & 0x00FFFFFF) | 0x5A000000);
-        prayBoard.setBackground(pbd);
-        int pbp = (int) (3 * s);
-        prayBoard.setPadding((int) (7 * s), pbp, (int) (7 * s), pbp);
-        LinearLayout.LayoutParams pblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0);
-        pblp.topMargin = (int) (5 * s);
-        stage.addView(prayBoard, pblp);
-        stage.setBoard(prayBoard);
-
-        prayHeadTv = rawText(host, "", 10.5f, Main.MUTED, false);
-        prayHeadTv.setSingleLine(true);
-        prayHeadTv.setEllipsize(TextUtils.TruncateAt.END);
-        prayHeadTv.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        prayHeadTv.setVisibility(View.GONE);
-        prayBoard.addView(prayHeadTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        prayRow = new LinearLayout(host);
-        prayRow.setOrientation(LinearLayout.HORIZONTAL);
-        prayRow.setGravity(Gravity.CENTER_VERTICAL);
-        if (Build.VERSION.SDK_INT >= 17) prayRow.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        prayBoard.addView(prayRow, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        prayHiBg = bg(Main.RED_DARK, 9);
-        int cpadH = (int) (3 * s), cpadV = (int) (5 * s);
-        cellGapH = cpadH;
-        for (int i = 0; i < 6; i++) {
-            LinearLayout cell = new LinearLayout(host);
-            cell.setOrientation(LinearLayout.VERTICAL);
-            cell.setGravity(Gravity.CENTER);
-            cell.setPadding((int) (4 * s), cpadV, (int) (4 * s), cpadV);
-            prayCell[i] = cell;
-            TextView nm = rawText(host, "", 10f, Main.MUTED, false);
-            nm.setSingleLine(true);
-            nm.setGravity(Gravity.CENTER);
-            nm.setEllipsize(TextUtils.TruncateAt.END);
-            shrink(nm, 8f, 10f);
-            cell.addView(nm, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            TextView tm = rawText(host, "", 14f, Main.TEXT, true);
-            tm.setSingleLine(true);
-            tm.setGravity(Gravity.CENTER);
-            if (Build.VERSION.SDK_INT >= 17) tm.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-            shrink(tm, 10.5f, 14f);
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            tl.topMargin = (int) (1 * s);
-            cell.addView(tm, tl);
-            prayNameTv[i] = nm;
-            prayTimeTv[i] = tm;
-            LinearLayout.LayoutParams cellLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            cellLp.leftMargin = cpadH;
-            cellLp.rightMargin = cpadH;
-            prayRow.addView(cell, cellLp);
-        }
     }
 
     private void refreshHome() {
@@ -1729,9 +1537,7 @@ final class YouTubePane extends FrameLayout {
         if (playerView != null) playerView.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
         if (mode == 2) startTicker();
         if (mode != 2 && controlsBar != null) { cancelControlsHide(); controlsBar.setVisibility(View.VISIBLE); }
-        if (mode != 2) videoSizeKnown = false;
         if (userFull && isNative()) applyUserFull();
-        if (dockFit && isNative()) applyStageMode();
     }
 
     private void pauseAndLeavePlayerSilently() {
@@ -1848,7 +1654,7 @@ final class YouTubePane extends FrameLayout {
 
     /** true si la ventana tiene algo que los botones del coche puedan controlar (video, en vivo o página web). */
     boolean carActive() {
-        if (destroyed) return false;
+        if (destroyed || isApp()) return false;
         if (isNative()) return current != null || isLive;
         return web != null;
     }
@@ -1921,18 +1727,14 @@ final class YouTubePane extends FrameLayout {
         } catch (Throwable ignored) { }
     }
 
-    /** Motor web (YouTube web / TikTok): play-pausa sobre el video y siguiente/anterior con los botones de la página. */
+    /** Motor web de YouTube: play-pausa sobre el video y siguiente/anterior con los botones de la página. */
     private void carWebKey(int keyCode) {
         if (web == null) return;
         String js;
         if (keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) {
-            js = tiktok
-                    ? "(function(){try{var b=document.querySelector('[data-e2e=\"arrow-right\"]')||document.querySelector('[data-e2e=\"watch-next\"]');if(b)b.click();}catch(e){}})()"
-                    : "(function(){try{var b=document.querySelector('.next-button');if(b)b.click();}catch(e){}})()";
+            js = "(function(){try{var b=document.querySelector('.next-button');if(b)b.click();}catch(e){}})()";
         } else if (keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
-            js = tiktok
-                    ? "(function(){try{var b=document.querySelector('[data-e2e=\"arrow-left\"]');if(b)b.click();}catch(e){}})()"
-                    : "(function(){try{var b=document.querySelector('.previous-button');if(b)b.click();}catch(e){}})()";
+            js = "(function(){try{var b=document.querySelector('.previous-button');if(b)b.click();}catch(e){}})()";
         } else {
             js = "(function(){try{var v=document.querySelector('video');if(!v)return;if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();}catch(e){}})()";
         }
@@ -2279,82 +2081,12 @@ final class YouTubePane extends FrameLayout {
         videoRatio = r;
         aspect.setRatio(r);
         if (stageLayout != null) stageLayout.setRatio(r);
-        videoSizeKnown = true;
-        if (dockFit && isNative()) applyStageMode();
     }
 
     private void resetVideoFit() {
         videoRatio = 16f / 9f;
         if (aspect != null) aspect.setRatio(videoRatio);
         if (stageLayout != null) stageLayout.setRatio(videoRatio);
-        videoSizeKnown = false;
-        if (dockFit && isNative()) applyStageMode();
-    }
-
-    /** 1.0.18: modo del escenario en la ventana pegada al mapa: video vertical -> escenario en dos columnas (video a su ancho + oraciones al lado) y la ventana pide angostarse. */
-    private void applyStageMode() {
-        if (!dockFit || !isNative()) return;
-        boolean side = !userFull && videoSizeKnown && viewMode == 2 && videoRatio < 1.0f
-                && playerView != null && playerView.getVisibility() == View.VISIBLE;
-        if (stageLayout != null) stageLayout.setSide(side);
-        setBoardVertical(side);
-        requestDockWidth(side);
-    }
-
-    private void requestDockWidth(boolean side) {
-        if (listener == null || !dockFit || userFull) return;
-        float want = 0f;
-        if (side) {
-            int H = getHeight();
-            int hh = header != null ? header.getHeight() : 0;
-            int m = Math.round(4 * s);
-            int contentH = H - hh - m;
-            if (contentH <= 0) return;
-            int vw = Math.round(contentH * videoRatio);
-            int bw = Math.round(132 * s);
-            int gap = Math.round(6 * s);
-            want = (2 * m + vw + gap + bw) / s;
-            if (want < 190f) want = 190f;
-        }
-        if (dockWant < 0f) {
-            dockWant = want;
-            if (want <= 0f) return;
-        } else if (Math.abs(want - dockWant) < 10f) {
-            return;
-        }
-        dockWant = want;
-        try { listener.onDockWidth(want); } catch (Throwable ignored) { }
-    }
-
-    /** 1.0.18: con el video vertical el tablero de horarios se vuelve una columna (una oración por fila). */
-    private void setBoardVertical(boolean vertical) {
-        if (boardVertical == vertical) return;
-        boardVertical = vertical;
-        if (prayRow != null) prayRow.setOrientation(vertical ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
-        int vg = Math.max(1, Math.round(1.5f * s));
-        for (int i = 0; i < 6; i++) {
-            if (prayCell[i] == null) continue;
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    vertical ? ViewGroup.LayoutParams.MATCH_PARENT : 0,
-                    vertical ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (vertical) {
-                lp.topMargin = vg;
-                lp.bottomMargin = vg;
-            } else {
-                lp.leftMargin = cellGapH;
-                lp.rightMargin = cellGapH;
-            }
-            prayCell[i].setLayoutParams(lp);
-        }
-        for (int i = 0; i < 6; i++) {
-            if (prayNameTv[i] != null) shrink(prayNameTv[i], vertical ? 9f : 8f, vertical ? 11.5f : 10f);
-            if (prayTimeTv[i] != null) shrink(prayTimeTv[i], vertical ? 11f : 10.5f, vertical ? 16f : 14f);
-        }
-        if (prayHeadTv != null) {
-            prayHeadTv.setSingleLine(!vertical);
-            prayHeadTv.setMaxLines(vertical ? 2 : 1);
-            prayHeadTv.setEllipsize(TextUtils.TruncateAt.END);
-        }
     }
 
     private MediaSource buildSource(StreamInfo info) {
@@ -2436,18 +2168,207 @@ final class YouTubePane extends FrameLayout {
         return m + ":" + (s < 10 ? "0" : "") + s;
     }
 
+    // ------------------------- YouTube app engine (installed ReVanced / YouTube) -------------------------
+
+    private String ytAppPkg() {
+        if (ytAppPkgCache != null) return ytAppPkgCache.length() == 0 ? null : ytAppPkgCache;
+        Context c = getContext();
+        String found = "";
+        if (c != null) {
+            PackageManager pm = c.getPackageManager();
+            for (String p : new String[]{"app.revanced.android.youtube", "app.rvx.android.youtube", "com.google.android.youtube"}) {
+                try {
+                    pm.getPackageInfo(p, 0);
+                    if (pm.getLaunchIntentForPackage(p) != null) { found = p; break; }
+                } catch (Throwable ignored) { }
+            }
+        }
+        ytAppPkgCache = found;
+        return found.length() == 0 ? null : found;
+    }
+
+    private String ttAppPkg() {
+        Context c = getContext();
+        if (c == null) return null;
+        PackageManager pm = c.getPackageManager();
+        for (String p : new String[]{"com.zhiliaoapp.musically.go", "com.ss.android.ugc.tiktok.lite"}) {
+            try {
+                pm.getPackageInfo(p, 0);
+                if (pm.getLaunchIntentForPackage(p) != null) return p;
+            } catch (Throwable ignored) { }
+        }
+        return null;
+    }
+
+    private String appPkg() {
+        return tiktok ? ttAppPkg() : ytAppPkg();
+    }
+
+    private String ytAppLabel(String pkg) {
+        Context c = getContext();
+        if (c == null || pkg == null) return tiktok ? "TikTok Lite" : "YouTube";
+        try {
+            PackageManager pm = c.getPackageManager();
+            CharSequence cs = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
+            if (cs != null && cs.length() > 0) return cs.toString();
+        } catch (Throwable ignored) { }
+        return tiktok ? "TikTok Lite" : "YouTube";
+    }
+
+    private void initAppBody(Activity host) {
+        LinearLayout body = new LinearLayout(host);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setGravity(Gravity.CENTER);
+        int p = (int) (14 * s);
+        body.setPadding(p, p, p, p);
+        column.addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        final String pkg = appPkg();
+        if (pkg != null) {
+            try {
+                Drawable ic = host.getPackageManager().getApplicationIcon(pkg);
+                ImageView iv = new ImageView(host);
+                iv.setImageDrawable(ic);
+                int isz = (int) (46 * s);
+                body.addView(iv, new LinearLayout.LayoutParams(isz, isz));
+            } catch (Throwable ignored) { }
+        }
+        final String label = pkg != null ? ytAppLabel(pkg) : I18n.t(tiktok ? "TikTok Lite" : "YouTube app");
+        TextView title = rawText(host, pkg != null ? label : I18n.t(tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), 16f, Main.TEXT, true);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.topMargin = (int) (10 * s);
+        body.addView(title, tlp);
+
+        TextView sub = rawText(host, pkg != null
+                ? I18n.t("Search or paste a video link above; it opens in the app")
+                : I18n.t(tiktok
+                    ? "Install TikTok Lite on this device, then choose it here"
+                    : "Install ReVanced or YouTube on this device, then choose it here"), 11.5f, Main.MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setMaxLines(3);
+        sub.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        slp.topMargin = (int) (5 * s);
+        body.addView(sub, slp);
+
+        if (pkg != null) {
+            TextView open = rawText(host, I18n.t("Open {}").replace("{}", label), 13f, Color.WHITE, true);
+            open.setGravity(Gravity.CENTER);
+            open.setSingleLine(true);
+            open.setEllipsize(TextUtils.TruncateAt.END);
+            open.setBackground(bg(Main.RED, 11));
+            int bp = (int) (10 * s);
+            open.setPadding((int) (22 * s), bp, (int) (22 * s), bp);
+            open.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { openInApp(null); }
+            });
+            LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            olp.topMargin = (int) (12 * s);
+            body.addView(open, olp);
+        }
+
+        appStatusTv = rawText(host, "", 10.5f, Main.MUTED, false);
+        appStatusTv.setSingleLine(true);
+        appStatusTv.setEllipsize(TextUtils.TruncateAt.END);
+        appStatusTv.setGravity(Gravity.CENTER);
+        appStatusTv.setVisibility(View.GONE);
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stlp.topMargin = (int) (8 * s);
+        body.addView(appStatusTv, stlp);
+    }
+
+    /** True when the device supports Android's own freeform (floating) windows, so the app opens in its own window over the home screen. */
+    private static boolean hasFreeform(Context c) {
+        if (Build.VERSION.SDK_INT < 24 || c == null) return false;
+        try { return c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_FREEFORM_WINDOW_MANAGEMENT); }
+        catch (Throwable ignored) { return false; }
+    }
+
+    /** Abre la app instalada (YouTube/ReVanced o TikTok Lite) con un enlace, o en su pantalla principal si url es null. */
+    private void openInApp(String url) {
+        Context c = getContext();
+        if (c == null) return;
+        String pkg = appPkg();
+        if (pkg == null) {
+            try { android.widget.Toast.makeText(c, I18n.t(tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+            return;
+        }
+        if (url != null && url.length() > 0 && lastAppQuery != null && appStatusTv != null) {
+            appStatusTv.setText(lastAppQuery);
+            appStatusTv.setVisibility(View.VISIBLE);
+        }
+        boolean launched = false;
+        try {
+            Intent i = url != null && url.length() > 0
+                    ? new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(pkg)
+                    : c.getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (hasFreeform(c)) {
+                try {
+                    int[] loc = new int[2];
+                    getLocationOnScreen(loc);
+                    int w = getWidth(), h = getHeight();
+                    if (w > 0 && h > 0 && loc[0] >= 0 && loc[1] >= 0) {
+                        ActivityOptions o = ActivityOptions.makeBasic();
+                        o.setLaunchBounds(new Rect(loc[0], loc[1], loc[0] + w, loc[1] + h));
+                        c.startActivity(i, o.toBundle());
+                        launched = true;
+                    }
+                } catch (Throwable ignored) { }
+            }
+            if (!launched) c.startActivity(i);
+            return;
+        } catch (Throwable e) {
+            launched = false;
+        }
+        if (!launched && url != null && url.length() > 0) {
+            try {
+                Intent home = c.getPackageManager().getLaunchIntentForPackage(pkg);
+                if (home != null) {
+                    home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    c.startActivity(home);
+                    return;
+                }
+            } catch (Throwable ignored) { }
+            try { android.widget.Toast.makeText(c, I18n.t(tiktok ? "Could not open TikTok Lite" : "Could not open YouTube app"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+        }
+    }
+
     // ------------------------- search bar actions -------------------------
 
     private void go() {
         String q = input != null && input.getText() != null ? input.getText().toString().trim() : "";
+        if (isApp()) {
+            if (q.length() == 0) { openInApp(null); return; }
+            String url = null;
+            if (tiktok) {
+                if (q.matches("(?i)^https?://\\S+$")) url = q;
+                else {
+                    try { url = "https://www.tiktok.com/search?q=" + URLEncoder.encode(q, "UTF-8"); }
+                    catch (Throwable ignored) { }
+                }
+            } else {
+                String vid = videoId(q);
+                if (vid != null) url = "https://www.youtube.com/watch?v=" + vid;
+                else if (q.matches("(?i)^https?://\\S+$")) url = q;
+                else if (q.matches("^[A-Za-z0-9_-]{11}$")) url = "https://www.youtube.com/watch?v=" + q;
+                else {
+                    try { url = "https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8"); }
+                    catch (Throwable ignored) { }
+                }
+            }
+            if (url == null) return;
+            lastAppQuery = q;
+            openInApp(url);
+            return;
+        }
         if (!isNative()) {
             if (q.length() == 0) { load(homeUrl); return; }
             if (q.matches("(?i)^https?://\\S+$")) { load(q); return; }
-            if (tiktok) {
-                try { load("https://www.tiktok.com/search?q=" + URLEncoder.encode(q, "UTF-8")); }
-                catch (Throwable e) { load(homeUrl); }
-                return;
-            }
             if (q.matches("^[A-Za-z0-9_-]{11}$")) { load("https://m.youtube.com/watch?v=" + q); return; }
             try { load("https://m.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")); }
             catch (Throwable e) { load(homeUrl); }
@@ -2509,6 +2430,7 @@ final class YouTubePane extends FrameLayout {
     private void openExternal() {
         Context c = getContext();
         if (c == null) return;
+        if (isApp()) { openInApp(null); return; }
         String url;
         if (isNative()) {
             if (current == null) return;
@@ -2517,26 +2439,6 @@ final class YouTubePane extends FrameLayout {
             url = curUrl != null ? curUrl : homeUrl;
         }
         Uri u = Uri.parse(url);
-        if (tiktok) {
-            for (String pkg : new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}) {
-                try {
-                    if (c.getPackageManager().getLaunchIntentForPackage(pkg) != null) {
-                        Intent i = new Intent(Intent.ACTION_VIEW, u).setPackage(pkg);
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        c.startActivity(i);
-                        return;
-                    }
-                } catch (Throwable ignored) { }
-            }
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                c.startActivity(i);
-            } catch (Throwable e) {
-                try { android.widget.Toast.makeText(c, I18n.t("TikTok is not installed"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
-            }
-            return;
-        }
         // Si el usuario tiene PipePipe/NewPipe (para videos/canales) o la app de YouTube, se abre ahí
         String low = url.toLowerCase(java.util.Locale.US);
         boolean videoUrl = low.contains("youtube.com/watch") || low.contains("youtu.be/")
@@ -2564,239 +2466,26 @@ final class YouTubePane extends FrameLayout {
 
     // ------------------------- prayer bar -------------------------
 
-    private View dotView(Context c, int size) {
-        View v = new View(c);
-        v.setLayoutParams(new LinearLayout.LayoutParams(size, size));
-        return v;
+    /** Oculta la barra dentro de la ventana (cuando esta fijada arriba en el inicio). */
+    void setPrayerBarHidden(boolean hidden) {
+        prayerStripHidden = hidden;
+        syncPrayerBar();
     }
 
-    /** 1.0.17: deslizar la barra de oraciones (o tocarla) alterna entre horarios y la iqama / el mezquita más cercano. */
-    private void attachPrayerTouch() {
-        final float slop = Math.max(6f, 7f * s);
-        prayerBar.setOnTouchListener(new View.OnTouchListener() {
-            float downRawX, downRawY, downX, downY;
-            boolean moved, swiping, decided;
-            long downTime;
-            int startPage;
-            @Override public boolean onTouch(View v, MotionEvent e) {
-                switch (e.getActionMasked()) {
-                    case MotionEvent.ACTION_DOWN:
-                        if (userFull) return false;
-                        normalizePrayerPages();
-                        downRawX = e.getRawX(); downRawY = e.getRawY();
-                        downX = e.getX(); downY = e.getY();
-                        moved = false; swiping = false; decided = false;
-                        startPage = prayerPage;
-                        downTime = System.currentTimeMillis();
-                        return true;
-                    case MotionEvent.ACTION_MOVE: {
-                        float dx = e.getX() - downX, dy = e.getY() - downY;
-                        if (!decided) {
-                            if (Math.abs(dx) > slop || Math.abs(dy) > slop) {
-                                decided = true;
-                                if (!floating) {
-                                    if (Math.abs(dx) > Math.abs(dy) * 1.2f) {
-                                        swiping = true;
-                                        beginSwipe(dx >= 0 ? 1 : -1);
-                                    } else {
-                                        moved = true;
-                                    }
-                                }
-                            }
-                        }
-                        if (floating) {
-                            if (decided) {
-                                View parent = (View) getParent();
-                                if (parent == null || !(getLayoutParams() instanceof FrameLayout.LayoutParams)) return true;
-                                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
-                                float maxX = Math.max(0, parent.getWidth() - getWidth());
-                                float maxY = Math.max(0, parent.getHeight() - getHeight());
-                                float nx = Math.max(0, Math.min(maxX, lp.leftMargin + (e.getRawX() - downRawX)));
-                                float ny = Math.max(0, Math.min(maxY, lp.topMargin + (e.getRawY() - downRawY)));
-                                if ((int) nx != lp.leftMargin || (int) ny != lp.topMargin) {
-                                    lp.leftMargin = (int) nx; lp.topMargin = (int) ny;
-                                    setLayoutParams(lp);
-                                    moved = true;
-                                }
-                            }
-                            return true;
-                        }
-                        if (swiping) {
-                            updateSwipe(dx);
-                            return true;
-                        }
-                        if (decided) moved = true;
-                        return true;
-                    }
-                    case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL: {
-                        boolean cancel = e.getActionMasked() == MotionEvent.ACTION_CANCEL;
-                        if (floating) {
-                            if (!cancel && moved && listener != null && getLayoutParams() instanceof FrameLayout.LayoutParams) {
-                                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) getLayoutParams();
-                                listener.onDragEnd(lp.leftMargin / s, lp.topMargin / s);
-                            }
-                            if (!cancel && !moved && System.currentTimeMillis() - downTime < 450) togglePrayerPage();
-                            return true;
-                        }
-                        if (swiping && !cancel) {
-                            float dx = e.getX() - downX;
-                            int w = prayerPages != null ? prayerPages.getWidth() : 0;
-                            float threshold = Math.max(slop * 2f, w * 0.18f);
-                            if (Math.abs(dx) >= threshold) settlePrayerPages(prayerPage == 0 ? 1 : 0, swipeSign);
-                            else settlePrayerPages(startPage, swipeSign);
-                        } else if (swiping) {
-                            settlePrayerPages(startPage, swipeSign);
-                        } else if (!decided && !cancel && System.currentTimeMillis() - downTime < 450) {
-                            togglePrayerPage();
-                        } else {
-                            normalizePrayerPages();
-                        }
-                        swiping = false; decided = false; moved = false;
-                        return true;
-                    }
-                }
-                return false;
-            }
-        });
-    }
-
-    private View pageView(int page) {
-        return page == 1 ? prayerPage2 : prayerPage1;
-    }
-
-    private void beginSwipe(int dir) {
-        if (prayerPages == null) return;
-        swipeSign = dir;
-        prayerPage1.animate().cancel();
-        prayerPage2.animate().cancel();
-        int w = prayerPages.getWidth();
-        View cur = pageView(prayerPage);
-        View other = pageView(prayerPage == 0 ? 1 : 0);
-        cur.setVisibility(View.VISIBLE);
-        other.setVisibility(View.VISIBLE);
-        cur.setTranslationX(0);
-        other.setTranslationX(dir > 0 ? -w : w);
-    }
-
-    private void updateSwipe(float dx) {
-        if (prayerPages == null) return;
-        int w = Math.max(1, prayerPages.getWidth());
-        float d = swipeSign > 0 ? Math.max(0, Math.min(w, dx)) : Math.min(0, Math.max(-w, dx));
-        View cur = pageView(prayerPage);
-        View other = pageView(prayerPage == 0 ? 1 : 0);
-        cur.setTranslationX(d);
-        other.setTranslationX((swipeSign > 0 ? -w : w) + d);
-    }
-
-    private void settlePrayerPages(final int targetPage, int dir) {
-        if (prayerPages == null) { prayerPage = targetPage; updatePrayerDots(); return; }
-        int w = Math.max(1, prayerPages.getWidth());
-        final View cur = pageView(prayerPage);
-        final View other = pageView(prayerPage == 0 ? 1 : 0);
-        final boolean commit = targetPage != prayerPage;
-        final View inPage = commit ? other : cur;
-        final View outPage = commit ? cur : other;
-        final float outTo = commit ? (dir >= 0 ? w : -w) : (swipeSign >= 0 ? -w : w);
-        if (commit) prayerPage = targetPage;
-        updatePrayerDots();
-        inPage.animate().translationX(0).setDuration(150).start();
-        outPage.animate().translationX(outTo).setDuration(150).withEndAction(new Runnable() {
-            public void run() {
-                if (prayerPage == targetPage) {
-                    inPage.setTranslationX(0);
-                    outPage.setTranslationX(0);
-                    outPage.setVisibility(View.GONE);
-                }
-            }
-        }).start();
-    }
-
-    private void normalizePrayerPages() {
-        if (prayerPages == null) return;
-        prayerPage1.animate().cancel();
-        prayerPage2.animate().cancel();
-        prayerPage1.setTranslationX(0);
-        prayerPage2.setTranslationX(0);
-        prayerPage1.setVisibility(prayerPage == 0 ? View.VISIBLE : View.GONE);
-        prayerPage2.setVisibility(prayerPage == 1 ? View.VISIBLE : View.GONE);
-        updatePrayerDots();
-    }
-
-    private void togglePrayerPage() {
-        prayerPage = prayerPage == 0 ? 1 : 0;
-        normalizePrayerPages();
-    }
-
-    private void updatePrayerDots() {
-        if (prayerDot1 == null) return;
-        styleDot(prayerDot1, prayerPage == 0);
-        styleDot(prayerDot2, prayerPage == 1);
-        prefs.edit().putInt("yt_prayer_page", prayerPage).apply();
-    }
-
-    private void styleDot(View v, boolean on) {
-        GradientDrawable d = new GradientDrawable();
-        d.setShape(GradientDrawable.OVAL);
-        d.setColor(on ? Main.RED : Main.MUTED);
-        if (!on) d.setAlpha(110);
-        v.setBackground(d);
+    private void syncPrayerBar() {
+        if (prayerBar != null) prayerBar.setVisibility(userFull || prayerStripHidden ? View.GONE : View.VISIBLE);
     }
 
     void setPrayer(String times, String remain) {
-        if (timesTv != null && times != null) timesTv.setText(times);
-        if (remainTv != null && remain != null) remainTv.setText(remain);
+        if (prayerBar != null) prayerBar.setPrayer(times, remain);
     }
 
     void setPrayerExtra(String iqama, String mosque) {
-        if (iqamaTv != null && iqama != null) iqamaTv.setText(iqama);
-        if (mosqueTv != null && mosque != null) mosqueTv.setText(mosque);
+        if (prayerBar != null) prayerBar.setPrayerExtra(iqama, mosque);
     }
 
     void setPrayerRtl(boolean rtl) {
-        if (prayerStyleDone && rtl == prayerRtl) return;
-        prayerStyleDone = true;
-        prayerRtl = rtl;
-        if (Build.VERSION.SDK_INT >= 17 && prayerBar != null)
-            prayerBar.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        int g = (rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL;
-        if (timesTv != null) timesTv.setGravity(g);
-        if (remainTv != null) remainTv.setGravity(g);
-        if (iqamaTv != null) iqamaTv.setGravity(g);
-        if (mosqueTv != null) mosqueTv.setGravity(g);
-        int pad = Math.max(8, (int) (14 * s));
-        if (prayerPage1 != null) prayerPage1.setPadding(rtl ? pad : 0, 0, rtl ? 0 : pad, 0);
-        if (prayerPage2 != null) prayerPage2.setPadding(rtl ? pad : 0, 0, rtl ? 0 : pad, 0);
-        if (prayerDots != null && prayerDots.getLayoutParams() instanceof FrameLayout.LayoutParams) {
-            FrameLayout.LayoutParams dlp = (FrameLayout.LayoutParams) prayerDots.getLayoutParams();
-            dlp.gravity = Gravity.BOTTOM | (rtl ? Gravity.LEFT : Gravity.RIGHT);
-            prayerDots.setLayoutParams(dlp);
-        }
-        if (Build.VERSION.SDK_INT >= 17 && prayRow != null)
-            prayRow.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
-        if (prayHeadTv != null) prayHeadTv.setGravity((rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-    }
-
-    /** Horarios de oración del tablero bajo el video: encabezado (lugar · fecha hijri), 6 nombres, 6 horas y la próxima oración resaltada. */
-    void setPrayerBoard(String head, String[] names, String[] times, int next) {
-        if (prayHeadTv != null) {
-            String h = head == null ? "" : head;
-            prayHeadTv.setText(h);
-            prayHeadTv.setVisibility(h.length() > 0 ? View.VISIBLE : View.GONE);
-        }
-        for (int i = 0; i < 6; i++) {
-            boolean nx = i == next;
-            if (prayNameTv[i] != null) {
-                prayNameTv[i].setText(names != null && i < names.length && names[i] != null ? names[i] : "");
-                prayNameTv[i].setTextColor(nx ? Main.RED : Main.MUTED);
-                prayNameTv[i].setTypeface(Typeface.create(nx ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
-            }
-            if (prayTimeTv[i] != null) {
-                prayTimeTv[i].setText(times != null && i < times.length && times[i] != null ? times[i] : "");
-                prayTimeTv[i].setTextColor(nx ? Main.RED : Main.TEXT);
-            }
-            if (prayCell[i] != null) prayCell[i].setBackground(nx ? prayHiBg : null);
-        }
+        if (prayerBar != null) prayerBar.setRtl(rtl);
     }
 
     // ------------------------- lifecycle -------------------------

@@ -2293,11 +2293,22 @@ This Android does not allow adding widgets	This Android does not allow adding wi
 Widget added	Widget added
 Without permission the widget cannot be shown	Without permission the widget cannot be shown
 Use a widget in the center	Use a widget in the center
-Replaces the live map with an Android widget. Android only allows it if KuwaitStyle is the home screen	Replaces the live map with an Android widget. Android only allows it if KuwaitStyle is the home screen
+Adds Android widgets as extra pages next to the map and video. Android only allows them if KuwaitStyle is the home screen	Adds Android widgets as extra pages next to the map and video. Android only allows them if KuwaitStyle is the home screen
+Extra window	Extra window
+Right card	Right card
+Shown in	Shown in
+Add widget to	Add widget to
+Widgets are extra pages inside that card: swipe the card to reach them	Widgets are extra pages inside that card: swipe the card to reach them
+Removes the widgets from every card	Removes the widgets from every card
+Remove widget	Remove widget
+Widget moved	Widget moved
+Widgets on home cards	Widgets on home cards
+Add Android widgets to any home card as extra pages you swipe to: Center card, Extra window, Right card or Vehicle card. Android only allows them if KuwaitStyle is the home screen	Add Android widgets to any home card as extra pages you swipe to: Center card, Extra window, Right card or Vehicle card. Android only allows them if KuwaitStyle is the home screen
+widgets	widgets
 Center widget	Center widget
 Details and size of the chosen widget	Details and size of the chosen widget
 Remove the widget	Remove the widget
-Shows the live map again	Shows the live map again
+Removes them from the center card	Removes them from the center card
 Free and open source. Based on StradaOS, with prayers, widgets and Arabic.	Free and open source. Based on StradaOS, with prayers, widgets and Arabic.
 Unexpected crashes or freezes of KuwaitStyle on this screen	Unexpected crashes or freezes of KuwaitStyle on this screen
 Versions published in the KuwaitStyle repository	Versions published in the KuwaitStyle repository
@@ -2392,7 +2403,7 @@ Full and short adhan: free recordings (CC0) from Wikimedia Commons. The phrase i
 Tap again to stop it	Tap again to stop it
 Fajr adhan chosen	Fajr adhan chosen
 Swipe the center card to switch between them	Swipe the center card to switch between them
-Shown on the same card: swipe to switch	Shown on the same card: swipe to switch
+Shown as another page: swipe the center card	Shown as another page: swipe the center card
 Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here
 Open in maps	Open in maps
 Opens the chosen mosque in the maps app	Opens the chosen mosque in the maps app
@@ -2762,11 +2773,14 @@ YouTube opens as a floating window in this theme	YouTube opens as a floating win
 YouTube opens as a floating window in this theme. Drag it by the prayer bar	YouTube opens as a floating window in this theme. Drag it by the prayer bar
 The Quran bar is not shown in this theme	The Quran bar is not shown in this theme
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.
-Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme	Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list
+Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme	Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)
 YouTube window player	YouTube window player
 In the window	In the window
 Web page	Web page
+Prayer & iqama bar	Prayer & iqama bar
+Pinned at the top	Pinned at the top
+In the YouTube theme. In the window keeps the prayer times, countdown and iqama bar at the top of the YouTube window. Pinned at the top moves it to the top of the home screen above the map and the window; swipe or tap it to switch between the prayer times and the iqama	In the YouTube theme. In the window keeps the prayer times, countdown and iqama bar at the top of the YouTube window. Pinned at the top moves it to the top of the home screen above the map and the window; swipe or tap it to switch between the prayer times and the iqama
 Up next	Up next
 Could not play this video	Could not play this video
 Could not load search results	Could not load search results
@@ -2777,7 +2791,7 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	Media player by Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.
-Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window	Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window
+In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app
 Kuwait TV channels	Kuwait TV channels
 Kuwait TV	Kuwait TV
 Kuwait News	Kuwait News
@@ -2790,9 +2804,9 @@ KTV2	KTV2
 Could not play this channel	Could not play this channel
 Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)
 The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.
-Search TikTok or paste a link	Search TikTok or paste a link
-TikTok is not installed	TikTok is not installed
-Could not open TikTok here	Could not open TikTok here
+Search TikTok Lite or paste a link	Search TikTok Lite or paste a link
+TikTok Lite is not installed	TikTok Lite is not installed
+Could not open TikTok Lite	Could not open TikTok Lite
 Car buttons	Car buttons
 Next, previous and pause	Next, previous and pause
 Choose what the car's own media buttons control	Choose what the car's own media buttons control
@@ -2809,6 +2823,55 @@ Weather outside Kuwait	Weather outside Kuwait
 Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
 Open-Meteo	Open-Meteo
 Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/
-TikTok	TikTok
-Optional in-window video source · tiktok.com	Optional in-window video source · tiktok.com
-When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.	When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.
+TikTok Lite	TikTok Lite
+Optional video source · opens your installed TikTok Lite app	Optional video source · opens your installed TikTok Lite app
+When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.	When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.
+Install TikTok Lite on this device, then choose it here	Install TikTok Lite on this device, then choose it here
+YouTube app	YouTube app
+YouTube app is not installed	YouTube app is not installed
+Could not open YouTube app	Could not open YouTube app
+Search or paste a video link above; it opens in the app	Search or paste a video link above; it opens in the app
+Install ReVanced or YouTube on this device, then choose it here	Install ReVanced or YouTube on this device, then choose it here
+Open {}	Open {}
+ReVanced	ReVanced
+Optional: opens your installed ReVanced YouTube app · revanced.app	Optional: opens your installed ReVanced YouTube app · revanced.app
+ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.	ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.
+Audio player	Audio player
+Home from scratch	Home from scratch
+Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app	Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app
+Arrange cells	Arrange cells
+Choose the number of cells and what goes in each. Changes show on the home screen right away	Choose the number of cells and what goes in each. Changes show on the home screen right away
+Reset cells	Reset cells
+Empties every cell	Empties every cell
+Cell	Cell
+Window	Window
+App	App
+Remove from cell	Remove from cell
+Choose an app	Choose an app
+Tap to add	Tap to add
+Tap a cell to add a window, widget or app	Tap a cell to add a window, widget or app
+Voice search	Voice search
+Listening…	Listening…
+Say an address or place in Arabic or English	Say an address or place in Arabic or English
+Speech recognition isn't available on this device	Speech recognition isn't available on this device
+Without microphone permission voice search can't listen	Without microphone permission voice search can't listen
+Didn't catch that. Tap the microphone and try again	Didn't catch that. Tap the microphone and try again
+Couldn't start voice search	Couldn't start voice search
+Speech recognition failed. Check the connection and try again	Speech recognition failed. Check the connection and try again
+★ Radio 51 (built-in)	★ Radio 51 (built-in)
+Radio 51 (built-in)	Radio 51 (built-in)
+Saved: Radio 51	Saved: Radio 51
+Radio 51	Radio 51
+Live radio · 51.com.kw	Live radio · 51.com.kw
+Could not play this station. Check the connection and try again	Could not play this station. Check the connection and try again
+Main Program	Main Program
+Kuwait FM	Kuwait FM
+Al Dana	Al Dana
+Old Arabic Songs	Old Arabic Songs
+Holy Quran	Holy Quran
+Al Dhikr Al Hakim	Al Dhikr Al Hakim
+Second Program	Second Program
+Dar Al Itha'a	Dar Al Itha'a
+Kuwait radio stations	Kuwait radio stations
+Live radio stations via the official 51 service (51.com.kw/radio-live)	Live radio stations via the official 51 service (51.com.kw/radio-live)
+The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.

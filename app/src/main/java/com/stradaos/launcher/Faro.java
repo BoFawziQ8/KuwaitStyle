@@ -200,7 +200,7 @@ final class Faro {
 
     static final int I_SUN = 1, I_MOON = 2, I_CLOUD = 3, I_SUN_CLOUD = 4, I_MOON_CLOUD = 5, I_RAIN = 6, I_DRIZZLE = 7,
         I_STORM = 8, I_SNOW = 9, I_FOG = 10, I_DROP = 11, I_UMBRELLA = 12, I_SEARCH = 13, I_PLUS = 14, I_MINUS = 15,
-        I_LOCATE = 16, I_PREV = 17, I_NEXT = 18, I_PLAY = 19, I_PAUSE = 20, I_APPS = 21;
+        I_LOCATE = 16, I_PREV = 17, I_NEXT = 18, I_PLAY = 19, I_PAUSE = 20, I_APPS = 21, I_MIC = 22;
 
     /** Código del clima (WMO) → ícono de trazo. */
     static int weatherIcon(int code, boolean day) {
@@ -404,6 +404,11 @@ final class Faro {
                 case I_APPS:
                     p.setStyle(Paint.Style.FILL);
                     for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) c.drawCircle(6 + 6 * i, 6 + 6 * j, 1.9f, p);
+                    break;
+                case I_MIC:
+                    o.set(9, 2.5f, 15, 13); c.drawRoundRect(o, 3, 3, p);
+                    o.set(5.5f, 6, 18.5f, 19); c.drawArc(o, 0, 180, false, p);
+                    line(c, 12, 19, 12, 22); line(c, 8.5f, 22, 15.5f, 22);
                     break;
                 default: break;
             }

@@ -137,12 +137,10 @@ public class Main extends Activity {
     private float splitWNow;
     /** 1.0.16: ventana de YouTube (tema completo «YouTube») y su ancho en el último armado. */
     private YouTubePane youtubePane;
+    /** 1.0.19: barra de oración e iqama fijada arriba del inicio en el tema YouTube (ajuste yt_prayer_top). */
+    private PrayerBar ytTopBar;
+    private View topLeftCluster, topRightCluster;
     private float ytPaneWNow;
-    /** 1.0.18: ancho pedido por la ventana de YouTube segun el video (0 = mitad normal), ancho de la ultima mitad y ventana conservada al rearmar. */
-    private float ytDockWantW;
-    private float ytDockHalfNow;
-    private boolean ytKeepPane;
-    private final Runnable ytDockRebuild = new Runnable() { public void run() { if (ytKeepPane && youtubePane != null && !isFinishing()) rebuild(); } };
     /** 1.0.17: ventana de YouTube a pantalla completa (oculta el resto del tablero sin recrear el WebView). */
     private boolean ytFull;
     private FrameLayout.LayoutParams ytRestoreLp;
@@ -156,6 +154,15 @@ public class Main extends Activity {
     private FrameLayout.LayoutParams vYtLp;
     private final ArrayList<View> vYtHiddenViews = new ArrayList<>();
     private final ArrayList<Integer> vYtHiddenVis = new ArrayList<>();
+    /** Inicio desde cero: celdas con ventana, widget o app y editor en vivo (Ajustes → Inicio). */
+    private boolean homeEdit;
+    private final ArrayList<YouTubePane> homeYtCells = new ArrayList<>();
+    private YouTubePane cellYtFullPane;
+    private ViewGroup cellYtFullParent;
+    private int cellYtFullIndex = -1;
+    private FrameLayout.LayoutParams cellYtFullLp;
+    private final ArrayList<View> cellYtHiddenViews = new ArrayList<>();
+    private final ArrayList<Integer> cellYtHiddenVis = new ArrayList<>();
     /** Escala de 1024x600 para Ajustes, el cajón y sus ventanas: con la barra lateral el inicio se agranda, pero
      *  esas pantallas deben conservar su tamaño (en un S23 con barra lateral Ajustes quedaba cortado arriba). */
     private float uiS = 1f;
@@ -188,7 +195,13 @@ public class Main extends Activity {
     private NowPlaying nowPlaying;
     private Boolean playingState;
     private TextView sourceTv, timePosTv, mapTagTv, cpSubTv;
-    private View mapTagBox, navSearchBtn, navHud, navLaneBox, topNavPill;
+    private View mapTagBox, navSearchBtn, navMicBtn, navHud, navLaneBox, topNavPill;
+    private VoiceSearch voiceSearch;
+    private Radio51 radio51;
+    private final VoiceSearch.Listener voiceListener = new VoiceSearch.Listener() {
+        public void onVoiceResult(String text, String lang) { voiceSearchQuery(text); }
+        public void onVoiceFail(String key) { toast(key); }
+    };
     private Nav.ManeuverView navTurnIc, topNavIc;
     private Nav.LaneStripView navLaneView;
     private TextView navDistTv, navStepTv, navEtaTv, speedSignTv, camBadgeTv, topNavDistTv;
@@ -518,6 +531,8 @@ public class Main extends Activity {
     @Override
     protected void onDestroy() {
         try { stopGps(); } catch (Throwable ignored) { }   // 2.47.2: onPause ya no lo apaga al instante
+        if (voiceSearch != null) { voiceSearch.destroy(); voiceSearch = null; }
+        if (radio51 != null) { radio51.destroy(); radio51 = null; }
         if (Canal.PLAY) Pay.end();
         removeWelcome();
         try { if (welcomeVoice != null) welcomeVoice.shutdown(); } catch (Throwable ignored) { }
@@ -570,9 +585,11 @@ public class Main extends Activity {
         updateQuranLive();
         resumed = true;
         front = true;
+        warmVoice();
         if (videoCard != null) videoCard.onResume();
         if (youtubePane != null) youtubePane.onResume();
-        if (videoYtPane != null && (centerPager == null || centerPager.page() == 1)) videoYtPane.onResume();
+        for (YouTubePane p : homeYtCells) { try { p.onResume(); } catch (Throwable ignored) { } }
+        if (videoYtPane != null && (centerPager == null || isVideoPage())) videoYtPane.onResume();
         Obd.addListener(obdWatch);
         try { odoFromObd(); } catch (Throwable ignored) { }   // lo recorrido con el escáner mientras StradaOS estaba detrás
         if (homeFixing && SDK < 29) h.postDelayed(new Runnable() { public void run() { homeResult(); } }, 700);
@@ -1044,11 +1061,12 @@ public class Main extends Activity {
     }
 
     private void maybePrayerCard(FrameLayout card, float w, float hh) {
-        maybePrayerCard(card, w, hh, false);
+        maybePrayerCard(card, w, hh, false, null);
     }
 
-    /** force: la ventana extra junto al mapa muestra las oraciones sin depender del ajuste de la tarjeta del reproductor. */
-    private void maybePrayerCard(FrameLayout card, float w, float hh, boolean force) {
+    /** force: la ventana extra junto al mapa muestra las oraciones sin depender del ajuste de la tarjeta del reproductor.
+     *  slot: tarjeta del inicio donde está esta tarjeta (para añadir sus widgets como páginas extra), o null. */
+    private void maybePrayerCard(FrameLayout card, float w, float hh, boolean force, String slot) {
         if (card == null || (!force && !prefs.getBoolean("music_prayer", true))) return;
         prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = prayerNextTv = null;
         ringIqama = null;
@@ -1067,6 +1085,7 @@ public class Main extends Activity {
             if (SDK >= 17 && prayerArabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
             updatePrayerLive();
+            if (slot != null && slot.length() > 0) wrapCardWithWidgets(card, w, hh, slot);
             return;
         }
         float fs = Math.max(9.5f, Math.min(17f, Math.min(w * 0.078f, hh * 0.058f)));
@@ -1121,15 +1140,6 @@ public class Main extends Activity {
         iqTop.setGravity(Gravity.CENTER_VERTICAL);
         iqTop.addView(tv(pt("Iqama"), fs * 0.95f, MUTED, true));
         iqTop.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
-        if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") != null) {
-            View yt = circleIcon("play_arrow", 30, 15, BTN);
-            yt.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-                if (!launchPkg("com.google.android.youtube")) toast("YouTube is not installed");
-            }});
-            LinearLayout.LayoutParams ylp = new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s));
-            ylp.rightMargin = (int) (8 * s);
-            iqTop.addView(yt, ylp);
-        }
         View rf = circleIcon("autorenew", 30, 17, BTN);
         rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(); }});
         iqTop.addView(rf, new LinearLayout.LayoutParams((int) (30 * s), (int) (30 * s)));
@@ -1171,6 +1181,9 @@ public class Main extends Activity {
 
         pager.addPage(p1);
         pager.addPage(p2);
+        if (slot != null && slot.length() > 0) {
+            for (View p : widgetPages(slot, w, hh)) pager.addPage(p);
+        }
         pager.setListener(new CenterPager.Listener() { public void onPage(int p) {
             prefs.edit().putInt("prayer_page", p).apply();
         }});
@@ -1178,7 +1191,7 @@ public class Main extends Activity {
         if (SDK >= 17 && prayerArabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
         prayerPager = pager;
-        pager.setPage(prefs.getInt("prayer_page", 0) % 2);
+        pager.setPage(prefs.getInt("prayer_page", 0) % Math.max(1, pager.getChildCount()));
         updatePrayerLive();
     }
 
@@ -1510,7 +1523,7 @@ public class Main extends Activity {
     private void updatePrayerLive() {
         if (prayerCountTv == null && prayerMosqueTv == null && prayerHijriTv == null && prayerPlaceTv == null
                 && prayerNextTv == null && idleCountTv == null && idleMosqueTv == null && idleHijriTv == null && idlePlaceTv == null
-                && youtubePane == null && videoYtPane == null) return;
+                && youtubePane == null && videoYtPane == null && ytTopBar == null && homeYtCells.isEmpty()) return;
         AreaName.ensure(this, prayerLat(), prayerLon(), prayerLang(), new Runnable() { public void run() {
             String a = prayerPlace();
             if (prayerPlaceTv != null) prayerPlaceTv.setText(a);
@@ -1527,7 +1540,7 @@ public class Main extends Activity {
             prayerNextTv.setText(np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
                     ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) : "");
         }
-        if (youtubePane != null || videoYtPane != null) updateYouTubePrayer(pl, np, pc);
+        if (youtubePane != null || videoYtPane != null || ytTopBar != null || !homeYtCells.isEmpty()) updateYouTubePrayer(pl, np, pc);
         if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
         if (idleHijriTv != null) idleHijriTv.setText(hijriDate());
         if (idlePlaceTv != null) idlePlaceTv.setText(pl);
@@ -2609,6 +2622,11 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_VOICE) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startVoiceSearch();
+            else toast("Without microphone permission voice search can't listen");
+            return;
+        }
         if (req == ObdDialogs.REQ_BT_SCAN) {
             obdDialogs().onPermission(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
             return;
@@ -2646,6 +2664,7 @@ public class Main extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        if (voiceSearch != null) voiceSearch.cancel();
         WidgetCard.stop();
         Adhan.stopPreview();
         saveQuranState();
@@ -2653,6 +2672,7 @@ public class Main extends Activity {
         front = false;
         if (videoCard != null) videoCard.onPause();
         if (youtubePane != null) youtubePane.onPause();
+        for (YouTubePane p : homeYtCells) { try { p.onPause(); } catch (Throwable ignored) { } }
         if (videoYtPane != null) videoYtPane.onPause();
         Obd.removeListener(obdWatch);
         if (obdDlg != null) obdDlg.stopDiscovery();
@@ -2792,7 +2812,7 @@ public class Main extends Activity {
                 }
                 else if (v.startsWith("video-modo:")) { if (videoCard != null) videoMode(videoCard, Integer.parseInt(v.substring(11))); }
                 else if (v.startsWith("video-aviso:")) { prefs.edit().putString("video_moving", v.endsWith("cover") ? "cover" : "ask").apply(); }
-                else if (v.startsWith("video-fuente:")) { String vf = v.endsWith("youtube") ? "youtube" : v.endsWith("tiktok") ? "tiktok" : "files"; prefs.edit().putString("video_source", vf).apply(); rebuild(); }
+                else if (v.startsWith("video-fuente:")) { String vf = v.endsWith("youtube") ? "youtube" : (v.endsWith("tiktok") || v.endsWith("tiktoklite")) ? "tiktok" : "files"; prefs.edit().putString("video_source", vf).apply(); rebuild(); }
                 else if (v.startsWith("car-keys:")) { String ck = v.substring(9); prefs.edit().putString("car_keys", "youtube".equals(ck) ? "youtube" : "quran".equals(ck) ? "quran" : "audio").apply(); updateCarMediaSession(); }
                 else if ("video-elegir".equals(v)) { if (videoCard != null) pickVideo(videoCard); }
                 // 2.35 r3: selector en los almacenamientos («video-elegir:arriba») o en una carpeta («video-elegir:/ruta»)
@@ -3329,6 +3349,7 @@ public class Main extends Activity {
             else setVideoYtFull(false);
             return;
         }
+        if (cellYtFullPane != null) { cellYtFullPane.exitFullscreen(); return; }
         if (ytFull) {
             if (youtubePane != null) youtubePane.exitFullscreen();
             else setYouTubeFull(false);
@@ -3343,6 +3364,7 @@ public class Main extends Activity {
             if (settingsSub != null && settingsCat == C_VEHICLE) { settingsBack(); return; }
             closeSettings(); return;
         }
+        if (homeEdit) { homeEdit = false; rebuild(); return; }
         closeDrawer(); // es la pantalla de inicio: atrás no la cierra
     }
 
@@ -3531,17 +3553,10 @@ public class Main extends Activity {
     }
 
     private void build0(int W, int H) {
-        boolean keepYt = ytKeepPane;
-        ytKeepPane = false;
-        if (keepYt && youtubePane != null) {
-            // 1.0.18: cambia solo el ancho de la ventana de YouTube (video vertical): se conserva la ventana y su reproduccion
-            try { if (youtubePane.getParent() instanceof ViewGroup) ((ViewGroup) youtubePane.getParent()).removeView(youtubePane); } catch (Throwable ignored) { }
-        } else {
-            releaseYouTubePane();
-        }
+        releaseYouTubePane();
         ytPaneWNow = 0;
-        ytDockHalfNow = 0f;
         ytFull = false;
+        ytTopBar = null;
         ytRestoreLp = null;
         ytHiddenViews.clear();
         ytHiddenVis.clear();
@@ -3591,8 +3606,8 @@ public class Main extends Activity {
         dockLabels = prefs.getBoolean("dock_labels", true);
         // 2.24: tema premium «Aurora»: su propia distribución (la barra lateral y la compacta no aplican)
         premium = premiumActive();
+        if (homeCustom()) premium = false;
         if (!ytSplit()) {
-            ytDockWantW = 0f;
             if (youtubePane != null && youtubePane.getParent() == null) releaseYouTubePane();
         }
         Prem.style = premium ? prefs.getString("premium_theme", Aurora.ID) : Aurora.ID;
@@ -3682,7 +3697,11 @@ public class Main extends Activity {
         ckMapUi = null; ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
         if (liveMap != null) liveMap.clearHoleFocus();
-        if (premium) buildPremium();
+        if (homeCustom()) {
+            buildTop();
+            buildCustomHome();
+            if (!noDock) buildDock();
+        } else if (premium) buildPremium();
         else {
             buildTop();
             buildCarCard();
@@ -3690,7 +3709,8 @@ public class Main extends Activity {
             buildAudioCard();
             if (!noDock) buildDock();
         }
-        if (ytFloat()) buildYouTubeFloat();
+        buildYtTopPrayer();
+        if (!homeCustom() && ytFloat()) buildYouTubeFloat();
         if (!showMap) updateNavHud();
         // vertical con solo la tarjeta del vehículo: flota encima del mapa
         if (!premium && vertical && showCar && !showPlayer && carCard != null) carCard.bringToFront();
@@ -3864,6 +3884,7 @@ public class Main extends Activity {
 
     private void buildTop() {
         quranPill = null; quranPillTv = null; quranPillIc = null;
+        topLeftCluster = null; topRightCluster = null;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBaselineAligned(true);
@@ -3922,6 +3943,7 @@ public class Main extends Activity {
         adhanMute.setVisibility(AdhanService.playing ? View.VISIBLE : View.GONE);
         row.addView(adhanMute, amp);
         placeWrap(board, row, ox + 24, 10);
+        topLeftCluster = row;
 
         LinearLayout right = new LinearLayout(this);
         right.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
@@ -3975,6 +3997,7 @@ public class Main extends Activity {
         // sin la tarjeta del vehículo, la velocidad y el aceite ocupan la barra de arriba: el saludo se oculta
         if (!showCar || vertical) greetTv.setVisibility(View.GONE);
         place(board, right, ox + 400 + ex - (noDock ? 50 : 0), 14, 552, 32);
+        topRightCluster = right;
         // #81 (shaharyarz): la fecha y la velocidad van alineadas por la base del texto de la hora; el clima y el saludo
         // iban centrados en su caja y quedaban ~6 px más altos. Se bajan a la misma línea (con la métrica real de la
         // fuente, así cuadra también con los textos más grandes). Wi-Fi, Bluetooth y el engranaje no se mueven.
@@ -4250,6 +4273,7 @@ public class Main extends Activity {
         }
         if (oilHome && speedo == 0) buildOilBadge(box, 0, 0);
         if (!oilHome) { oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null; }
+        wrapCardWithWidgets(card, 300, cardH, "car");
         // Oculta: se arma igual (la velocidad y el aceite siguen actualizándose sin fallar) pero no se muestra.
         if (!showCar) board.removeView(card);
         setGps(false, 0);
@@ -5261,8 +5285,13 @@ public class Main extends Activity {
 
     /** «Mapa y video» (2.35): el carrusel de la tarjeta del centro, o null con «Mapa». */
     private CenterPager centerPager;
+    /** Índice de la página del video en el carrusel (-1 si no está), y páginas de widgets añadidas después. */
+    private int videoPage = -1, widgetPageStart = -1, widgetPageCount = 0;
     /** Carbono: la caja del reproductor y el clima flotantes (se esconde en el video y al explorar el mapa). */
     private FrameLayout carbOvLive;
+
+    private boolean isVideoPage() { return centerPager != null && videoPage >= 0 && centerPager.page() == videoPage; }
+    private boolean onExtraPage() { return centerPager != null && centerPager.page() != 0; }
 
     // ───────────────────────── widget en el centro (KuwaitStyle) ─────────────────────────
 
@@ -5270,8 +5299,23 @@ public class Main extends Activity {
     private static final int REQ_ADHAN = 92;
     private ComponentName pendingWidget;
     private int pendingWidgetId = -1;
+    private String pendingWidgetSlot = "center";
+    private String widgetListSlot = "center";
+    /** Tarjetas del inicio que pueden mostrar widgets como páginas extra. */
+    private static final String[] WIDGET_PLACES = {"center", "split", "side", "car"};
+    private static final String[] WIDGET_PLACE_LABELS = {"Center card", "Extra window", "Right card", "Vehicle card"};
 
     private boolean mapWidgetOn() { return prefs.getBoolean("map_widget", false); }
+
+    private String widgetPlaceLabel(String place) {
+        for (int i = 0; i < WIDGET_PLACES.length; i++) if (WIDGET_PLACES[i].equals(place)) return I18n.t(WIDGET_PLACE_LABELS[i]);
+        return I18n.t(WIDGET_PLACE_LABELS[0]);
+    }
+
+    private int widgetPlaceIndex(String place) {
+        for (int i = 0; i < WIDGET_PLACES.length; i++) if (WIDGET_PLACES[i].equals(place)) return i;
+        return 0;
+    }
 
     /** Bandera de Kuwait en un mapa de bits (para la cabecera y las ventanas de KuwaitStyle). */
     private Bitmap kuwaitFlag(int px) {
@@ -5293,30 +5337,15 @@ public class Main extends Activity {
         return b;
     }
 
-    private void buildMapWidget(FrameLayout card) {
-        card.setBackground(round(CARD, 20));
+    private FrameLayout widgetCardPage() {
+        FrameLayout page = new FrameLayout(this);
+        page.setBackground(round(CARD, 20));
         int pad = (int) (10 * s);
-        card.setPadding(pad, pad, pad, pad);
-        ArrayList<View> views = new ArrayList<View>();
-        for (int id : WidgetCard.ids(this)) {
-            View wv = WidgetCard.build(this, id, mapW * s, mapH * s);
-            if (wv != null) views.add(wv);
-        }
-        if (views.size() == 1) {
-            card.addView(views.get(0), new FrameLayout.LayoutParams(-1, -1));
-            return;
-        }
-        if (views.size() > 1) {
-            CenterPager pager = new CenterPager(this, s);
-            pager.setDotsBottom(6 * s);
-            for (int i = 0; i < views.size(); i++) pager.addPage(views.get(i));
-            pager.setListener(new CenterPager.Listener() { public void onPage(int p) {
-                prefs.edit().putInt("widget_page", p).apply();
-            }});
-            card.addView(pager, new FrameLayout.LayoutParams(-1, -1));
-            pager.setPage(prefs.getInt("widget_page", 0) % views.size());
-            return;
-        }
+        page.setPadding(pad, pad, pad, pad);
+        return page;
+    }
+
+    private View noWidgetView(final String slot) {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER);
@@ -5333,15 +5362,92 @@ public class Main extends Activity {
         b.setGravity(Gravity.CENTER);
         b.setBackground(round(RED, 16));
         b.setPadding((int) (18 * s), (int) (8 * s), (int) (18 * s), (int) (8 * s));
-        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapWidgetList(); } });
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapWidgetList(slot); } });
         col.addView(t1);
         col.addView(t2);
         col.addView(b, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        return col;
+    }
+
+    /** Páginas de las widgets asignadas a una tarjeta del inicio, ya armadas y medidas para ese hueco. */
+    private java.util.List<View> widgetPages(String slot, float wPx, float hPx) {
+        java.util.List<View> pages = new java.util.ArrayList<View>();
+        for (int id : WidgetCard.idsInPlace(this, slot)) {
+            View wv = WidgetCard.build(this, id, wPx * s, hPx * s);
+            if (wv == null) continue;
+            FrameLayout page = widgetCardPage();
+            page.addView(wv, new FrameLayout.LayoutParams(-1, -1));
+            pages.add(page);
+        }
+        return pages;
+    }
+
+    /**
+     * Añade widgets como páginas extra a una tarjeta ya armada: su contenido pasa a la primera página y las
+     * widgets asignadas a ese hueco van después. Sin widgets asignados la tarjeta queda igual.
+     */
+    private void wrapCardWithWidgets(FrameLayout card, float wPx, float hPx, String slot) {
+        if (card == null) return;
+        java.util.List<View> pages = widgetPages(slot, wPx, hPx);
+        if (pages.isEmpty()) return;
+        FrameLayout first = new FrameLayout(this);
+        while (card.getChildCount() > 0) {
+            View ch = card.getChildAt(0);
+            FrameLayout.LayoutParams lp = ch.getLayoutParams() instanceof FrameLayout.LayoutParams
+                    ? (FrameLayout.LayoutParams) ch.getLayoutParams() : new FrameLayout.LayoutParams(-1, -1);
+            card.removeViewAt(0);
+            first.addView(ch, lp);
+        }
+        CenterPager pager = new CenterPager(this, s);
+        pager.setDotsBottom(5 * s);
+        pager.addPage(first);
+        for (View p : pages) pager.addPage(p);
+        card.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** Ventana extra junto al mapa mostrando solo widgets (map_split = "widget"). */
+    private void buildWidgetSlotPane(FrameLayout pane, float wPx, float hPx, String slot) {
+        pane.setBackground(round(CARD, 20));
+        java.util.List<View> pages = widgetPages(slot, wPx, hPx);
+        if (pages.isEmpty()) {
+            FrameLayout p = widgetCardPage();
+            p.addView(noWidgetView(slot), new FrameLayout.LayoutParams(-1, -1));
+            pages.add(p);
+        }
+        if (pages.size() == 1) {
+            pane.addView(pages.get(0), new FrameLayout.LayoutParams(-1, -1));
+            return;
+        }
+        CenterPager pager = new CenterPager(this, s);
+        pager.setDotsBottom(5 * s);
+        for (View p : pages) pager.addPage(p);
+        pane.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+        pager.setPage(0);
+    }
+
+    /** Widgets como páginas extra del carrusel del centro, después del mapa y del video: no los reemplazan. */
+    private void addWidgetPages() {
+        widgetPageStart = -1;
+        widgetPageCount = 0;
+        if (centerPager == null || !mapWidgetOn()) return;
+        widgetPageStart = centerPager.getChildCount();
+        for (View p : widgetPages("center", mapW, mapH)) {
+            centerPager.addPage(p);
+            widgetPageCount++;
+        }
+        if (widgetPageCount == 0) {
+            FrameLayout page = widgetCardPage();
+            page.addView(noWidgetView("center"), new FrameLayout.LayoutParams(-1, -1));
+            centerPager.addPage(page);
+            widgetPageCount = 1;
+        }
     }
 
     /** Lista de widgets instalados, con app, paquete y tamaño mínimo. */
-    private void mapWidgetList() {
+    private void mapWidgetList() { mapWidgetList(widgetListSlot); }
+
+    private void mapWidgetList(final String slot) {
+        widgetListSlot = slot == null || slot.length() == 0 ? "center" : slot;
         final java.util.List<WidgetCard.Provider> list = WidgetCard.providers(this);
         int[] saved = WidgetCard.ids(this);
         if (list.isEmpty() && saved.length == 0) { toast("No widgets installed"); return; }
@@ -5352,16 +5458,21 @@ public class Main extends Activity {
         android.widget.ScrollView sc = new android.widget.ScrollView(this);
         sc.setVerticalScrollBarEnabled(false);
         sc.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        if (!list.isEmpty()) {
+            choice(box, "Add widget to", "Widgets are extra pages inside that card: swipe the card to reach them",
+                WIDGET_PLACE_LABELS, widgetPlaceIndex(widgetListSlot), new IntCb() { public void on(int i) {
+                    mapWidgetList(WIDGET_PLACES[i]);
+                }});
+        }
         for (final int id : saved) {
-            String d = WidgetCard.describe(this, id);
+            final String d = WidgetCard.describe(this, id);
             if (d == null) continue;
-            row(box, "Remove this widget", d, "Remove", new Runnable() { public void run() {
-                WidgetCard.removeId(Main.this, id);
-                reportDone("Widget removed");
+            row(box, d, I18n.t("Shown in"), widgetPlaceLabel(WidgetCard.place(this, id)), new Runnable() { public void run() {
+                widgetPlaceDialog(id, d);
             }});
         }
         if (saved.length > 0) {
-            row(box, "Remove all widgets", "Shows the live map again", null, new Runnable() { public void run() {
+            row(box, "Remove all widgets", "Removes the widgets from every card", null, new Runnable() { public void run() {
                 WidgetCard.remove(Main.this);
                 prefs.edit().putBoolean("map_widget", false).apply();
                 reportDone("Widget removed");
@@ -5390,7 +5501,7 @@ public class Main extends Activity {
             col.addView(n);
             col.addView(d);
             r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-            r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { bindWidget(p); } });
+            r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { bindWidget(p, widgetListSlot); } });
             box.addView(r, new LinearLayout.LayoutParams(-1, -2));
             View div = new View(this);
             div.setBackgroundColor(BTN);
@@ -5400,17 +5511,39 @@ public class Main extends Activity {
             .setNegativeButton("Close", null).show();
     }
 
-    private void bindWidget(final WidgetCard.Provider p) {
+    /** Cambia la tarjeta donde se muestra un widget ya añadido, o lo quita. */
+    private void widgetPlaceDialog(final int id, final String name) {
+        final int cur = widgetPlaceIndex(WidgetCard.place(this, id));
+        String[] tr = new String[WIDGET_PLACE_LABELS.length];
+        for (int i = 0; i < tr.length; i++) tr[i] = I18n.t(WIDGET_PLACE_LABELS[i]);
+        new TB(this, dlg()).raw().setTitle(name)
+            .setSingleChoiceItems(tr, cur, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                d.dismiss();
+                WidgetCard.setPlace(Main.this, id, WIDGET_PLACES[w]);
+                if ("center".equals(WIDGET_PLACES[w])) prefs.edit().putBoolean("map_widget", true).apply();
+                reportDone("Widget moved");
+            }})
+            .setNegativeButton(I18n.t("Remove widget"), new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                WidgetCard.removeId(Main.this, id);
+                reportDone("Widget removed");
+            }})
+            .show();
+    }
+
+    private void bindWidget(final WidgetCard.Provider p, final String slot) {
+        final String place = slot == null || slot.length() == 0 ? "center" : slot;
         int id = WidgetCard.newId(this);
         if (id < 0) { toast("This Android does not allow adding widgets"); return; }
         if (WidgetCard.bind(this, id, p.cn)) {
             WidgetCard.saveId(this, id);
-            prefs.edit().putBoolean("map_widget", true).apply();
+            WidgetCard.setPlace(this, id, place);
+            if ("center".equals(place)) prefs.edit().putBoolean("map_widget", true).apply();
             reportDone("Widget added");
             return;
         }
         pendingWidget = p.cn;
         pendingWidgetId = id;
+        pendingWidgetSlot = place;
         try { startActivityForResult(WidgetCard.bindRequest(id, p.cn), REQ_WIDGET_BIND); }
         catch (Throwable e) { WidgetCard.delete(this, id); toast("This Android does not allow adding widgets"); }
     }
@@ -5421,17 +5554,507 @@ public class Main extends Activity {
         if (settingsView != null) showSettings(settingsCat);
     }
 
+    // ───────────────────────── inicio desde cero (home_custom) ─────────────────────────
+
+    private boolean homeCustom() { return prefs.getBoolean("home_custom", false); }
+
+    private int homeGridCount() { return Math.max(1, Math.min(8, prefs.getInt("home_grid_n", 4))); }
+
+    private int homeGridCols(int n) { return n <= 1 ? 1 : n == 2 ? 2 : n == 3 ? 3 : n == 4 ? 2 : n <= 6 ? 3 : 4; }
+
+    private String homeCell(int idx) { return prefs.getString("home_cell_" + idx, ""); }
+
+    private void setHomeCell(int idx, String spec) {
+        if (spec == null || spec.length() == 0) prefs.edit().remove("home_cell_" + idx).apply();
+        else prefs.edit().putString("home_cell_" + idx, spec).apply();
+    }
+
+    /** Guarda lo que va en una celda; libera el widget que hubiera y deja oración y reproductor en una sola celda. */
+    private void putHomeCell(int idx, String spec) {
+        String old = homeCell(idx);
+        if (old.equals(spec)) return;
+        if (old.startsWith("widget:")) {
+            try { WidgetCard.drop(this, Integer.parseInt(old.substring(7))); } catch (Throwable ignored) { }
+        }
+        if ("win:prayer".equals(spec) || "win:player".equals(spec)) {
+            for (int i = 0; i < 8; i++) if (i != idx && spec.equals(homeCell(i))) setHomeCell(i, "");
+        }
+        setHomeCell(idx, spec);
+    }
+
+    private void resetHomeCells() {
+        for (int i = 0; i < 8; i++) putHomeCell(i, "");
+    }
+
+    private void liveHomeChanged() { rebuild(); }
+
+    /** Hueco de la cuadrícula (coordenadas del lienzo): debajo de la barra de arriba y encima de la barra de apps. */
+    private float[] homeGridArea() {
+        float areaX, areaW, top = 72f, bottom;
+        if (vertical) { areaX = 16f; areaW = 688f; bottom = dockTop - 12f; }
+        else {
+            areaX = ox + 16f;
+            areaW = 1024f + ex - 32f;
+            bottom = (sideDock ? boardH : dockTop) - 12f;
+        }
+        float h = Math.max(80f, bottom - top - (homeEdit ? 52f : 0f));
+        return new float[]{areaX, top, areaW, h};
+    }
+
+    private void buildCustomHome() {
+        if (videoBig != null) { ((ViewGroup) videoBig.getParent()).removeView(videoBig); videoBig = null; videoHome = null; }
+        if (videoCard != null) { videoCard.release(); videoCard = null; }
+        releaseVideoYtPane();
+        centerPager = null; videoPage = -1; widgetPageStart = -1; widgetPageCount = 0; carbOvLive = null;
+        mapClipView = null; mapCardView = null;
+        liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
+        navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
+        mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null; aaBtnTv = null; aaSubTv = null;
+        cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
+        carCard = null;
+        LiveMapView.speedSrc = new LiveMapView.Speed() { public float kmh() { return currentKmh(); } };
+        seedLastLocation();
+        final int n = homeGridCount();
+        float[] area = homeGridArea();
+        int cols = homeGridCols(n), rows = (n + cols - 1) / cols;
+        float gap = 12f;
+        float cw = (area[2] - gap * (cols - 1)) / cols;
+        float ch = (area[3] - gap * (rows - 1)) / rows;
+        for (int i = 0; i < n; i++) {
+            int r = i / cols, c = i % cols;
+            int inRow = Math.min(cols, n - r * cols);
+            float rowW = inRow * cw + (inRow - 1) * gap;
+            float rowX = area[0] + (area[2] - rowW) / 2f;
+            final FrameLayout cell = new FrameLayout(this);
+            cell.setBackground(round(CARD, 20));
+            place(board, cell, rowX + c * (cw + gap), area[1] + r * (ch + gap), cw, ch);
+            fillHomeCell(cell, i, cw, ch);
+        }
+        if (!homeYtCells.isEmpty()) refreshYouTubePrayer();
+        if (homeEdit) buildHomeEditBar(area);
+    }
+
+    private void fillHomeCell(FrameLayout cell, final int idx, float cw, float ch) {
+        String spec = homeCell(idx);
+        if (spec.startsWith("widget:")) {
+            int id = -1;
+            try { id = Integer.parseInt(spec.substring(7)); } catch (Throwable ignored) { }
+            View wv = id < 0 ? null : WidgetCard.build(this, id, Math.max(1f, cw - 16f) * s, Math.max(1f, ch - 16f) * s);
+            if (wv != null) {
+                FrameLayout wrap = new FrameLayout(this);
+                int p = (int) (8 * s);
+                wrap.setPadding(p, p, p, p);
+                wrap.addView(wv, new FrameLayout.LayoutParams(-1, -1));
+                cell.addView(wrap, new FrameLayout.LayoutParams(-1, -1));
+            } else {
+                setHomeCell(idx, "");
+                homeEmptyTile(cell, idx);
+            }
+        } else if ("win:prayer".equals(spec)) {
+            maybePrayerCard(cell, cw, ch, true, null);
+        } else if ("win:player".equals(spec)) {
+            homeAudioTile(cell, cw, ch);
+        } else if ("win:youtube".equals(spec)) {
+            homeYouTubeTile(cell);
+        } else if (spec.startsWith("app:")) {
+            if (!homeAppTile(cell, spec.substring(4), cw, ch)) {
+                setHomeCell(idx, "");
+                homeEmptyTile(cell, idx);
+            }
+        } else {
+            homeEmptyTile(cell, idx);
+        }
+        if (homeEdit) addCellEditOverlay(cell, idx);
+    }
+
+    private void addCellEditOverlay(FrameLayout cell, final int idx) {
+        FrameLayout ov = new FrameLayout(this);
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0x1F000000);
+        g.setCornerRadius(20 * s);
+        g.setStroke(Math.max(2, (int) (2 * s)), RED);
+        ov.setBackground(g);
+        ov.setClickable(true);
+        ov.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { homeCellDialog(idx); } });
+        View badge = circleIcon("tune", 28, 14, RED);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams((int) (28 * s), (int) (28 * s));
+        blp.gravity = Gravity.TOP | Gravity.RIGHT;
+        blp.topMargin = (int) (8 * s);
+        blp.rightMargin = (int) (8 * s);
+        ov.addView(badge, blp);
+        cell.addView(ov, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private void homeEmptyTile(FrameLayout cell, final int idx) {
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        col.setClickable(true);
+        ImageView plus = icon("add_circle", 34);
+        plus.setAlpha(0.75f);
+        col.addView(plus, new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s)));
+        TextView lbl = tv("Tap to add", 12, MUTED, true);
+        lbl.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
+        llp.topMargin = (int) (6 * s);
+        col.addView(lbl, llp);
+        col.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (!homeEdit) { homeEdit = true; rebuild(); }
+            h.post(new Runnable() { public void run() { homeCellDialog(idx); } });
+        }});
+        cell.addView(col, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    private boolean homeAppTile(FrameLayout cell, final String comp, float cw, float ch) {
+        ComponentName cn = ComponentName.unflattenFromString(comp);
+        if (cn == null) return false;
+        final PackageManager pm = getPackageManager();
+        String label;
+        try { label = String.valueOf(pm.getActivityInfo(cn, 0).loadLabel(pm)); }
+        catch (Throwable e) { return false; }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER);
+        col.setClickable(true);
+        int pad = (int) (Math.max(8f, Math.min(16f, Math.min(cw, ch) * 0.06f)) * s);
+        col.setPadding(pad, pad, pad, pad);
+        Drawable d = null;
+        try { d = appIcon(comp); } catch (Throwable ignored) { }
+        if (d != null) {
+            ImageView iv = new ImageView(this);
+            iv.setImageDrawable(d);
+            iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            float isz = Math.max(28f, Math.min(76f, Math.min(cw * 0.38f, ch * 0.44f)));
+            LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s));
+            ilp.gravity = Gravity.CENTER_HORIZONTAL;
+            col.addView(iv, ilp);
+        }
+        TextView name = tv(label, Math.max(11f, Math.min(15f, ch * 0.09f + 6f)), TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.topMargin = (int) (Math.max(4f, 7f) * s);
+        col.addView(name, tlp);
+        col.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { launchComponent(comp); } });
+        cell.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        return true;
+    }
+
+    /** Reproductor compacto para una celda: carátula con anillo, canción, artista, tiempo y controles. */
+    private void homeAudioTile(final FrameLayout cell, final float cw, final float ch) {
+        float pad = Math.max(8f, Math.min(16f, Math.min(cw, ch) * 0.06f));
+        boolean horiz = ch < 250f && cw >= ch * 1.55f;
+        float k = Math.max(0.72f, Math.min(1.1f, Math.min(cw / 260f, ch / 180f)));
+        float btn = Math.max(26f, Math.min(44f, Math.min(cw, ch) * 0.16f));
+        float ps = Math.max(34f, btn + 10f);
+        sourceTv = tv("", 10, RED, true);
+        sourceTv.setVisibility(View.GONE);
+        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        trackTv = tv("Nothing playing", 16f * k, TEXT, true);
+        trackTv.setGravity(horiz ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
+        artistTv = tv("Radio, Bluetooth or USB", 12f * k, MUTED, false);
+        artistTv.setGravity(horiz ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
+        timePosTv = tv("", 11f * k, MUTED, false);
+        timePosTv.setGravity(horiz ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
+        View prev = circleIcon("skip_previous", btn, btn / 2f, BTN);
+        View play = circleIcon("play_arrow", ps, ps * 0.47f, RED);
+        View next = circleIcon("skip_next", btn, btn / 2f, BTN);
+        playIc = (ImageView) ((FrameLayout) play).getChildAt(0);
+        prev.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        play.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        next.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT));
+        int ip = (int) (pad * s);
+        int gap = Math.max(4, (int) (8 * s));
+        if (horiz) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ip, ip, ip, ip);
+            FrameLayout artBox = new FrameLayout(this);
+            row.addView(artBox, new LinearLayout.LayoutParams((int) ((ch - 2 * pad) * s), -1));
+            artBox.addView(playerArt, new FrameLayout.LayoutParams(-1, -1));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -1, 1f);
+            clp.leftMargin = (int) (12 * s);
+            row.addView(col, clp);
+            col.addView(trackTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(artistTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(timePosTv, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout ctl = new LinearLayout(this);
+            ctl.setOrientation(LinearLayout.HORIZONTAL);
+            ctl.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (ps * s), (int) (ps * s));
+            plp.leftMargin = gap; plp.rightMargin = gap;
+            ctl.addView(prev, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+            ctl.addView(play, plp);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s));
+            nlp.leftMargin = gap;
+            ctl.addView(next, nlp);
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+            tlp.topMargin = Math.max(4, (int) (6 * k * s));
+            col.addView(ctl, tlp);
+            cell.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(ip, ip, ip, ip);
+            FrameLayout artBox = new FrameLayout(this);
+            col.addView(artBox, new LinearLayout.LayoutParams(-1, 0, 1f));
+            artBox.addView(playerArt, new FrameLayout.LayoutParams(-1, -1));
+            col.addView(trackTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(artistTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(timePosTv, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout ctl = new LinearLayout(this);
+            ctl.setOrientation(LinearLayout.HORIZONTAL);
+            ctl.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (ps * s), (int) (ps * s));
+            plp.leftMargin = gap; plp.rightMargin = gap;
+            ctl.addView(prev, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+            ctl.addView(play, plp);
+            ctl.addView(next, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+            LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-1, -2);
+            clp2.topMargin = Math.max(4, (int) (6 * k * s));
+            col.addView(ctl, clp2);
+            cell.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        }
+        cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+        cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
+        renderTrack();
+    }
+
+    private void homeYouTubeTile(final FrameLayout cell) {
+        final YouTubePane[] ref = new YouTubePane[1];
+        YouTubePane pane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
+            public void onClose() { }
+            public void onToggleFloat() { }
+            public void onDragEnd(float x, float y) { }
+            public void onFullscreen(boolean full) { setHomeYtFull(ref[0], full); }
+            public void onRefreshMosque() { refreshNearestMosqueNow(); }
+        });
+        ref[0] = pane;
+        pane.hidePopupButton();
+        cell.addView(pane, new FrameLayout.LayoutParams(-1, -1));
+        homeYtCells.add(pane);
+    }
+
+    /** Pantalla completa de una celda de YouTube: se saca de su celda, tapa el tablero y vuelve a su sitio al salir. */
+    private void setHomeYtFull(YouTubePane pane, boolean on) {
+        if (pane == null || board == null) { cellYtFullPane = null; return; }
+        if (on) {
+            if (!(pane.getParent() instanceof ViewGroup)) return;
+            cellYtFullPane = pane;
+            cellYtFullParent = (ViewGroup) pane.getParent();
+            cellYtFullIndex = cellYtFullParent.indexOfChild(pane);
+            ViewGroup.LayoutParams lp = pane.getLayoutParams();
+            cellYtFullLp = lp instanceof FrameLayout.LayoutParams
+                    ? new FrameLayout.LayoutParams(lp.width, lp.height, ((FrameLayout.LayoutParams) lp).gravity)
+                    : new FrameLayout.LayoutParams(-1, -1);
+            cellYtFullParent.removeView(pane);
+            cellYtHiddenViews.clear();
+            cellYtHiddenVis.clear();
+            for (int i = 0; i < board.getChildCount(); i++) {
+                View c = board.getChildAt(i);
+                cellYtHiddenViews.add(c);
+                cellYtHiddenVis.add(Integer.valueOf(c.getVisibility()));
+                c.setVisibility(View.GONE);
+            }
+            board.addView(pane, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            pane.bringToFront();
+            if (SDK >= 21) pane.setElevation(30 * s);
+        } else {
+            if (cellYtFullPane != pane) return;
+            try { if (pane.getParent() instanceof ViewGroup) ((ViewGroup) pane.getParent()).removeView(pane); } catch (Throwable ignored) { }
+            for (int i = 0; i < cellYtHiddenViews.size(); i++) {
+                try { cellYtHiddenViews.get(i).setVisibility(cellYtHiddenVis.get(i).intValue()); } catch (Throwable ignored) { }
+            }
+            cellYtHiddenViews.clear();
+            cellYtHiddenVis.clear();
+            if (cellYtFullParent != null) {
+                try { cellYtFullParent.addView(pane, Math.max(0, Math.min(cellYtFullIndex, cellYtFullParent.getChildCount())),
+                        cellYtFullLp != null ? cellYtFullLp : new FrameLayout.LayoutParams(-1, -1)); } catch (Throwable ignored) { }
+            }
+            if (SDK >= 21) pane.setElevation(0);
+            cellYtFullPane = null; cellYtFullParent = null; cellYtFullLp = null; cellYtFullIndex = -1;
+        }
+    }
+
+    /** Barra del editor en vivo: Terminado, pista y número de celdas con − / +. */
+    private void buildHomeEditBar(float[] area) {
+        FrameLayout bar = new FrameLayout(this);
+        bar.setBackground(round(CARD, 16));
+        place(board, bar, area[0], area[1] + area[3] + 8f, area[2], 44f);
+        TextView done = tv("Done", 13, Color.WHITE, true);
+        done.setGravity(Gravity.CENTER);
+        done.setBackground(round(RED, 14));
+        done.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            homeEdit = false;
+            rebuild();
+        }});
+        place(bar, done, 8, 7, 78, 30);
+        TextView hint = tv("Tap a cell to add a window, widget or app", 11.5f, MUTED, false);
+        hint.setGravity(Gravity.CENTER_VERTICAL);
+        hint.setSingleLine(true);
+        hint.setEllipsize(TextUtils.TruncateAt.END);
+        place(bar, hint, 96, 0, Math.max(60f, area[2] - 96f - 134f), 44);
+        LinearLayout step = new LinearLayout(this);
+        step.setOrientation(LinearLayout.HORIZONTAL);
+        step.setGravity(Gravity.CENTER_VERTICAL);
+        final int n = homeGridCount();
+        TextView minus = tv("−", 20, n > 1 ? TEXT : MUTED, true);
+        minus.setGravity(Gravity.CENTER);
+        minus.setEllipsize(null);
+        minus.setBackground(round(BTN, 10));
+        TextView cnt = tv(String.valueOf(n), 15, TEXT, true);
+        cnt.setGravity(Gravity.CENTER);
+        TextView plus = tv("+", 20, n < 8 ? TEXT : MUTED, true);
+        plus.setGravity(Gravity.CENTER);
+        plus.setEllipsize(null);
+        plus.setBackground(round(BTN, 10));
+        step.addView(minus, new LinearLayout.LayoutParams((int) (34 * s), (int) (30 * s)));
+        step.addView(cnt, new LinearLayout.LayoutParams((int) (40 * s), (int) (30 * s)));
+        step.addView(plus, new LinearLayout.LayoutParams((int) (34 * s), (int) (30 * s)));
+        minus.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            int c = homeGridCount();
+            if (c <= 1) return;
+            prefs.edit().putInt("home_grid_n", c - 1).apply();
+            rebuild();
+        }});
+        plus.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            int c = homeGridCount();
+            if (c >= 8) return;
+            prefs.edit().putInt("home_grid_n", c + 1).apply();
+            rebuild();
+        }});
+        place(bar, step, area[2] - 124f, 7, 116, 30);
+        if (SDK >= 21) bar.setElevation(4 * s);
+    }
+
+    private void homeCellDialog(final int idx) {
+        final String spec = homeCell(idx);
+        final java.util.List<String> items = new ArrayList<String>();
+        items.add("Window");
+        items.add("Widget");
+        items.add("App");
+        if (spec.length() > 0) items.add("Remove from cell");
+        CharSequence[] arr = new CharSequence[items.size()];
+        for (int i = 0; i < items.size(); i++) arr[i] = I18n.t(items.get(i));
+        TB tb = new TB(this, dlg());
+        tb.setTitle(I18n.t("Cell") + " " + (idx + 1));
+        tb.setItems(arr, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+            d.dismiss();
+            if (w == 0) homeWindowChooser(idx);
+            else if (w == 1) homeWidgetChooser(idx);
+            else if (w == 2) homeAppChooser(idx);
+            else { putHomeCell(idx, ""); liveHomeChanged(); }
+        }});
+        tb.setNegativeButton("Cancel", null);
+        tb.show();
+    }
+
+    private void homeWindowChooser(final int idx) {
+        final String[] types = {"prayer", "player", "youtube"};
+        final String[] labels = {"Prayer times", "Audio player", "YouTube"};
+        String cur = homeCell(idx);
+        int sel = -1;
+        for (int i = 0; i < types.length; i++) if (cur.equals("win:" + types[i])) sel = i;
+        CharSequence[] tr = new CharSequence[labels.length];
+        for (int i = 0; i < labels.length; i++) tr[i] = I18n.t(labels[i]);
+        new TB(this, dlg()).raw().setTitle(I18n.t("Window"))
+            .setSingleChoiceItems(tr, sel, new DialogInterface.OnClickListener() { public void onClick(DialogInterface d, int w) {
+                d.dismiss();
+                putHomeCell(idx, "win:" + types[w]);
+                liveHomeChanged();
+            }})
+            .setNegativeButton("Cancel", null).show();
+    }
+
+    private void homeAppChooser(final int idx) {
+        pickApp(I18n.t("Choose an app"), null, null, true, new TargetCb() { public void on(String target) {
+            if (target == null || !target.startsWith("app:")) return;
+            putHomeCell(idx, target);
+            liveHomeChanged();
+        }});
+    }
+
+    private void homeWidgetChooser(final int idx) {
+        final java.util.List<WidgetCard.Provider> list = WidgetCard.providers(this);
+        if (list.isEmpty()) { toast("No widgets installed"); return; }
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (8 * s);
+        box.setPadding(pad, pad, pad, pad);
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        final android.app.AlertDialog[] shown = new android.app.AlertDialog[1];
+        for (int i = 0; i < list.size(); i++) {
+            final WidgetCard.Provider p = list.get(i);
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            int pv = (int) (10 * s);
+            r.setPadding(pv, pv, pv, pv);
+            if (SDK >= 17 && arabic()) r.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            if (p.icon != null) {
+                ImageView ic = new ImageView(this);
+                ic.setImageDrawable(p.icon);
+                r.addView(ic, new LinearLayout.LayoutParams((int) (36 * s), (int) (36 * s)));
+            }
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setPadding((int) (12 * s), 0, 0, 0);
+            TextView n = tv(p.app, 15, TEXT, true);
+            n.setSingleLine(true);
+            String size = p.minW > 0 && p.minH > 0 ? (p.minW + "×" + p.minH + " dp · ") : "";
+            TextView d = tv(size + p.pkg, 11, MUTED, false);
+            d.setSingleLine(true);
+            col.addView(n);
+            col.addView(d);
+            r.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+            r.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+                if (shown[0] != null) shown[0].dismiss();
+                bindWidgetCell(p, idx);
+            } });
+            box.addView(r, new LinearLayout.LayoutParams(-1, -2));
+            View div = new View(this);
+            div.setBackgroundColor(BTN);
+            box.addView(div, new LinearLayout.LayoutParams(-1, Math.max(1, (int) s)));
+        }
+        TB tb = new TB(this, dlg());
+        tb.setTitle(I18n.t("Choose widget"));
+        tb.setView(sc);
+        tb.setNegativeButton("Close", null);
+        shown[0] = tb.show();
+    }
+
+    private void bindWidgetCell(final WidgetCard.Provider p, final int idx) {
+        int id = WidgetCard.newId(this);
+        if (id < 0) { toast("This Android does not allow adding widgets"); return; }
+        if (WidgetCard.bind(this, id, p.cn)) {
+            putHomeCell(idx, "widget:" + id);
+            reportDone("Widget added");
+            return;
+        }
+        pendingWidget = p.cn;
+        pendingWidgetId = id;
+        pendingWidgetSlot = "cell:" + idx;
+        try { startActivityForResult(WidgetCard.bindRequest(id, p.cn), REQ_WIDGET_BIND); }
+        catch (Throwable e) { WidgetCard.delete(this, id); toast("This Android does not allow adding widgets"); }
+    }
+
     private void buildAaCard() {
         if (videoBig != null) { ((ViewGroup) videoBig.getParent()).removeView(videoBig); videoBig = null; videoHome = null; }
         if (videoCard != null) { videoCard.release(); videoCard = null; }
         releaseVideoYtPane();
         centerPager = null;
+        videoPage = -1; widgetPageStart = -1; widgetPageCount = 0;
         carbOvLive = null;
         LiveMapView.speedSrc = new LiveMapView.Speed() { public float kmh() { return currentKmh(); } };
         if (!showMap) {
             liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
             navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
-            mapTagBox = null; mapTagTv = null; navSearchBtn = null; aaBtnTv = null; aaSubTv = null;
+            mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null; aaBtnTv = null; aaSubTv = null;
             cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
             seedLastLocation();
             return;
@@ -5443,7 +6066,6 @@ public class Main extends Activity {
         splitWNow = splitW;
         if (splitW > 0) mapW = Math.max(180f, mapW - splitW - 12);
         // 1.0.16: tema YouTube: la ventana de YouTube comparte el área del mapa y del reproductor
-        ytDockHalfNow = ytSplit() ? Math.max(0f, (mapW - 12f) * 0.5f) : 0f;
         float ytW = ytSplitW(mapW);
         if (ytW > 0) mapW = Math.max(180f, mapW - ytW - 12);
         ytPaneWNow = ytW;
@@ -5456,42 +6078,35 @@ public class Main extends Activity {
             mapClipView = clip;
         } else place(board, card, mapX, mapY, mapW, mapH);
         mapCardView = card;
-        if (mapWidgetOn()) {
-            liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
-            navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
-            mapTagBox = null; mapTagTv = null; navSearchBtn = null; aaBtnTv = null; aaSubTv = null;
-            cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
-            buildMapWidget(card);
-            seedLastLocation();
-            buildSplitPane(splitW);   // 1.0.12: la ventana de oraciones también cabe junto al widget
-            buildYouTubePane(ytW);
-            return;
-        }
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
         // navegación); la del video, solo el video (sin el mapa de adorno: alrededor se ve el fondo del tema).
         // Mirage Glass: la ventana muestra el mapa o el celular (sin el carrusel de video)
         final boolean carousel = !(premium && Prem.mirage()) && "both".equals(prefs.getString("center_card", "map"));
         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
         final boolean ckPager = premium && Prem.cockpit();
-        if (carousel || ckPager) {
+        // Widgets: páginas extra del mismo carrusel, después del mapa (y del video si está)
+        final boolean widgets = mapWidgetOn();
+        if (carousel || ckPager || widgets) {
             final FrameLayout outer = card;
             centerPager = new CenterPager(this, s);
             outer.addView(centerPager, new FrameLayout.LayoutParams(-1, -1));
             card = new FrameLayout(this);
             centerPager.addPage(card);
             if (carousel) {
+            videoPage = 1;
             FrameLayout vp = new FrameLayout(this);
             if (videoYtSource()) {
-                // 1.0.18: la página del video muestra YouTube (motor nativo) o TikTok (motor web) según la fuente elegida
+                // 1.0.18: la página del video muestra YouTube (motor nativo/web/app) o TikTok Lite (app instalada) según la fuente elegida
                 videoYtPane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
                     public void onClose() { }
                     public void onToggleFloat() { }
                     public void onDragEnd(float x, float y) { }
                     public void onFullscreen(boolean full) { setVideoYtFull(full); }
                     public void onRefreshMosque() { refreshNearestMosqueNow(); }
-                    public void onDockWidth(float w) { }
                 }, videoTikTokSource());
                 videoYtPane.hidePopupButton();
+                // la página del video del inicio no lleva barra de oración: en el tema YouTube se repetiría con la de la ventana
+                videoYtPane.setPrayerBarHidden(true);
                 vp.addView(videoYtPane, new FrameLayout.LayoutParams(-1, -1));
             } else {
             videoCard = new VideoCard(this, s, prefs, new VideoCard.Speed() { public float kmh() { return currentKmh(); } },
@@ -5505,6 +6120,7 @@ public class Main extends Activity {
             centerPager.addPage(vp);
             }
         }
+        addWidgetPages();
         // fondo decorativo mientras no hay GPS; encima, el mapa en vivo (Faro: sin dibujo de relleno, el área queda limpia)
         if (!(premium && Prem.faroFam())) card.addView(new MapView(this, s, 20 * s), new FrameLayout.LayoutParams(-1, -1));
         if (!prefs.getBoolean("map_live", true)) { liveMap = null; seedLastLocation(); buildAaCardRest(card); buildSplitPane(splitW); buildYouTubePane(ytW); startCenterPager(); return; }
@@ -5528,7 +6144,7 @@ public class Main extends Activity {
             }
         });
         liveMap.setOwnButtons(premium && Prem.faroFam());   // Faro y Carbono ya tienen + − y centrar
-        liveMap.setDragExplores(!carousel && !ckPager);
+        liveMap.setDragExplores(!carousel && !ckPager && !widgets);
         liveMap.exploreListener = new LiveMapView.Listener() { public void onExplore(boolean on) { applyCenterOverlays(); } };
         seedLastLocation();
 
@@ -5553,17 +6169,23 @@ public class Main extends Activity {
 
     /** 1.0.12: además de ancho mínimo del mapa, la ventana cabe siempre en el espacio libre del tablero. */
     private float splitPaneW(float slotW) {
-        if (!splitPrayer() && !splitPlayer()) return 0;
+        if (!splitPrayer() && !splitPlayer() && !splitWidget()) return 0;
         float slim = Math.min(300f, Math.max(170f, slotW * 0.40f));
         float room = slotW - 180f - 12f;
         return room >= 120f ? Math.min(slim, room) : 0;
     }
 
+    /** Ventana extra con widgets: los asignados a esa ventana como páginas que se deslizan. */
+    private boolean splitWidget() {
+        return !premium && "widget".equals(prefs.getString("map_split", "player"));
+    }
+
     private void buildSplitPane(float splitW) {
-        if (splitW <= 0 || !splitPrayer()) return;
+        if (splitW <= 0 || (!splitPrayer() && !splitWidget())) return;
         FrameLayout pane = new FrameLayout(this);
         place(board, pane, mapX + mapW + 12, mapY, splitW, mapH);
-        maybePrayerCard(pane, splitW, mapH, true);
+        if (splitPrayer()) maybePrayerCard(pane, splitW, mapH, true, "split");
+        else if (splitWidget()) buildWidgetSlotPane(pane, splitW, mapH, "split");
     }
 
     // ───────────────────────── 1.0.16: tema «YouTube» (mapa + YouTube + barra de oraciones) ─────────────────────────
@@ -5579,41 +6201,23 @@ public class Main extends Activity {
     private float ytSplitW(float slotW) {
         if (!ytSplit()) return 0;
         float w = (slotW - 12f) * 0.5f;
-        if (w >= 180f && ytDockWantW > 0f) w = Math.max(170f, Math.min(w, ytDockWantW));
         return w >= 180f ? w : 0;
     }
 
     private void buildYouTubePane(float w) {
         if (w <= 0) return;
         if (youtubePane == null) {
-            // 1.0.18: una ventana nueva parte con el ancho normal; el ancho pedido por la ventana anterior ya no aplica
-            ytDockWantW = 0f;
             youtubePane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
             public void onClose() { prefs.edit().putBoolean("yt_float", false).apply(); rebuild(); }
             public void onToggleFloat() { prefs.edit().putBoolean("yt_float", true).apply(); rebuild(); }
             public void onDragEnd(float x, float y) { }
             public void onFullscreen(boolean full) { setYouTubeFull(full); }
             public void onRefreshMosque() { refreshNearestMosqueNow(); }
-            public void onDockWidth(float want) { onYouTubeDockWidth(want); }
         });
         }
-        youtubePane.setDockFit(true);
+        youtubePane.setPrayerBarHidden(ytPrayerTop());
         place(board, youtubePane, mapX + mapW + 12, mapY, w, mapH);
         refreshYouTubePrayer();
-    }
-
-    /** 1.0.18: la ventana de YouTube pegada al mapa pide angostarse (video vertical): el mapa gana ese ancho; se rearma conservando la ventana. */
-    private void onYouTubeDockWidth(float want) {
-        if (youtubePane == null || ytFull || ytFloat() || !ytSplit()) return;
-        float half = ytDockHalfNow;
-        if (half <= 0f) return;
-        float w = want <= 0f ? 0f : Math.max(170f, Math.min(half, want));
-        if (w > half - 6f) w = 0f;
-        if (Math.abs(w - ytDockWantW) < 10f) return;
-        ytDockWantW = w;
-        ytKeepPane = true;
-        h.removeCallbacks(ytDockRebuild);
-        h.post(ytDockRebuild);
     }
 
     private void buildYouTubeFloat() {
@@ -5646,7 +6250,6 @@ public class Main extends Activity {
             }
             public void onFullscreen(boolean full) { setYouTubeFull(full); }
             public void onRefreshMosque() { refreshNearestMosqueNow(); }
-            public void onDockWidth(float want) { }
         });
         place(board, youtubePane, x, y, w, h);
         if (SDK >= 21) youtubePane.setElevation(14 * s);
@@ -5693,13 +6296,13 @@ public class Main extends Activity {
         ytFull = on;
     }
 
-    /** Fuente del video del carrusel: archivos locales (por defecto), YouTube o TikTok. */
+    /** Fuente del video del carrusel: archivos locales (por defecto), YouTube o TikTok Lite. */
     private boolean videoYtSource() {
         String v = prefs.getString("video_source", "files");
         return "youtube".equals(v) || "tiktok".equals(v);
     }
 
-    /** 1.0.18: la fuente del video es TikTok (en lugar de YouTube). */
+    /** 1.0.18: la fuente del video es TikTok Lite (abre la app instalada). */
     private boolean videoTikTokSource() {
         return "tiktok".equals(prefs.getString("video_source", "files"));
     }
@@ -5760,11 +6363,83 @@ public class Main extends Activity {
             try { youtubePane.destroy(); } catch (Throwable ignored) { }
             youtubePane = null;
         }
+        for (YouTubePane p : homeYtCells) { try { p.destroy(); } catch (Throwable ignored) { } }
+        homeYtCells.clear();
+        cellYtFullPane = null; cellYtFullParent = null; cellYtFullLp = null; cellYtFullIndex = -1;
+        cellYtHiddenViews.clear();
+        cellYtHiddenVis.clear();
         releaseVideoYtPane();
     }
 
+    /** Ajuste «Prayer & iqama bar»: barra dentro de la ventana de YouTube o fijada arriba del inicio (tema YouTube pegado). */
+    private boolean ytPrayerTop() {
+        return !premium && !vertical && ytSplit() && prefs.getBoolean("yt_prayer_top", false);
+    }
+
+    /** Tema YouTube: la barra de oración e iqama se fija en el centro libre de la barra superior del inicio. */
+    private void buildYtTopPrayer() {
+        ytTopBar = null;
+        if (homeCustom()) return;
+        if (!ytPrayerTop() || board == null) return;
+        final PrayerBar pb = new PrayerBar(this, s, prefs, new Runnable() {
+            public void run() { refreshNearestMosqueNow(); }
+        }, null);
+        ytTopBar = pb;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (360 * s), ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = (int) ((ox + 512f) * s);
+        lp.topMargin = (int) (6 * s);
+        board.addView(pb, lp);
+        // el clima, el saludo y la fecha cambian de ancho al cargar: recentrar en cada repaso de diseno
+        board.getViewTreeObserver().addOnGlobalLayoutListener(new android.view.ViewTreeObserver.OnGlobalLayoutListener() {
+            @Override public void onGlobalLayout() {
+                if (ytTopBar != pb || board == null) return;
+                positionYtTopPrayer(pb);
+            }
+        });
+        positionYtTopPrayer(pb);
+        refreshYouTubePrayer();
+    }
+
+    /** Centra la barra fijada en el hueco libre entre el reloj/fecha (izquierda) y el clima/saludo (derecha). */
+    private void positionYtTopPrayer(PrayerBar pb) {
+        if (pb == null || board == null || topLeftCluster == null || topRightCluster == null) return;
+        if (board.getWidth() <= 0 || topLeftCluster.getWidth() <= 0 || topRightCluster.getWidth() <= 0) return;
+        int gap = (int) (8 * s);
+        int left = topLeftCluster.getVisibility() == View.VISIBLE ? topLeftCluster.getRight() + gap : (int) (ox * s) + gap;
+        int right = topRightCluster.getVisibility() == View.VISIBLE ? topRightCluster.getLeft() - gap : board.getWidth() - gap;
+        if (topRightCluster.getVisibility() == View.VISIBLE && topRightCluster instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) topRightCluster;
+            int minLeft = Integer.MAX_VALUE;
+            for (int i = 0; i < g.getChildCount(); i++) {
+                View ch = g.getChildAt(i);
+                if (ch.getVisibility() != View.VISIBLE) continue;
+                int lx = ch.getLeft();
+                if (ch instanceof ViewGroup) {
+                    ViewGroup cg = (ViewGroup) ch;
+                    for (int j = 0; j < cg.getChildCount(); j++) {
+                        if (cg.getChildAt(j).getVisibility() == View.VISIBLE) { lx = ch.getLeft() + cg.getChildAt(j).getLeft(); break; }
+                    }
+                }
+                if (lx < minLeft) minLeft = lx;
+            }
+            if (minLeft != Integer.MAX_VALUE) right = topRightCluster.getLeft() + minLeft - gap;
+        }
+        int avail = right - left;
+        if (avail < (int) (120 * s)) return;
+        int w = Math.min((int) (420 * s), avail);
+        int nl = left + (avail - w) / 2;
+        if (!(pb.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        FrameLayout.LayoutParams l = (FrameLayout.LayoutParams) pb.getLayoutParams();
+        if (l.width == w && l.leftMargin == nl) return;
+        l.width = w;
+        l.leftMargin = nl;
+        l.topMargin = (int) (6 * s);
+        pb.setLayoutParams(l);
+    }
+
     private void refreshYouTubePrayer() {
-        if (youtubePane == null && videoYtPane == null) return;
+        if (youtubePane == null && videoYtPane == null && ytTopBar == null && homeYtCells.isEmpty()) return;
         int[] np = new int[1];
         long pms = nextPrayerMs(np);
         updateYouTubePrayer(prayerPlace(), np, leftClock(pms));
@@ -5772,7 +6447,7 @@ public class Main extends Activity {
 
     /** Arriba de la ventana de YouTube: los cinco horarios y lo que falta para la próxima oración. */
     private void updateYouTubePrayer(String place, int[] np, String pc) {
-        if (youtubePane == null && videoYtPane == null) return;
+        if (youtubePane == null && videoYtPane == null && ytTopBar == null && homeYtCells.isEmpty()) return;
         double[] tNow = prayerTimes(new Date());
         StringBuilder sb = new StringBuilder();
         if (tNow != null) {
@@ -5793,25 +6468,25 @@ public class Main extends Activity {
                 : pt("No iqama data");
         boolean hasMosque = prefs.getString("mosque_id", "").length() > 0;
         String mosque = hasMosque ? mosqueLabel() : pt("Choose a mosque…");
-        // 1.0.18: tablero bajo el video horizontal (lugar · fecha hijri, 6 horarios, próxima resaltada)
-        String[] pNames = new String[6];
-        String[] pTimes = new String[6];
-        for (int i = 0; i < 6; i++) {
-            pNames[i] = pLabel(i);
-            pTimes[i] = tNow != null && !Double.isNaN(tNow[i]) ? Prayer.hm(tNow[i], hour24()) : "";
-        }
-        String pHead = place + "  ·  " + hijriDate(prayerArabic());
         if (youtubePane != null) {
             youtubePane.setPrayer(sb.toString(), remain);
             youtubePane.setPrayerExtra(iqama, mosque);
             youtubePane.setPrayerRtl(prayerArabic());
-            youtubePane.setPrayerBoard(pHead, pNames, pTimes, np[0]);
         }
         if (videoYtPane != null) {
             videoYtPane.setPrayer(sb.toString(), remain);
             videoYtPane.setPrayerExtra(iqama, mosque);
             videoYtPane.setPrayerRtl(prayerArabic());
-            videoYtPane.setPrayerBoard(pHead, pNames, pTimes, np[0]);
+        }
+        for (YouTubePane cp : homeYtCells) {
+            cp.setPrayer(sb.toString(), remain);
+            cp.setPrayerExtra(iqama, mosque);
+            cp.setPrayerRtl(prayerArabic());
+        }
+        if (ytTopBar != null) {
+            ytTopBar.setPrayer(sb.toString(), remain);
+            ytTopBar.setPrayerExtra(iqama, mosque);
+            ytTopBar.setRtl(prayerArabic());
         }
     }
 
@@ -5820,9 +6495,10 @@ public class Main extends Activity {
         if (centerPager == null) return;
         centerPager.setListener(new CenterPager.Listener() { public void onPage(int p) {
             prefs.edit().putInt("center_page", p).apply();
-            if (videoCard != null && videoBig == null) videoCard.setActive(p == 1);
-            if (videoYtPane != null) { if (p == 1) videoYtPane.onResume(); else videoYtPane.onPause(); }
-            if (p == 1 && liveMap != null) liveMap.follow();
+            boolean vid = videoPage >= 0 && p == videoPage;
+            if (videoCard != null && videoBig == null) videoCard.setActive(vid);
+            if (videoYtPane != null) { if (vid) videoYtPane.onResume(); else videoYtPane.onPause(); }
+            if (p != 0 && liveMap != null) liveMap.follow();
             applyCenterOverlays();
             ckOnPage(p);
         }});
@@ -5833,13 +6509,13 @@ public class Main extends Activity {
     /** Carbono: el reproductor y el clima flotantes se esconden en la página del video y mientras se explora el mapa. */
     private void applyCenterOverlays() {
         if (cdPlayerOuter != null) {
-            // Premium Cards: en la página del video el reproductor se aparta (vuelve como estaba en la del mapa)
-            boolean want = !(centerPager != null && centerPager.page() == 1) && prefs.getBoolean("cards_player_open", true);
+            // Premium Cards: en las páginas extra (video o widgets) el reproductor se aparta (vuelve como estaba en la del mapa)
+            boolean want = !onExtraPage() && prefs.getBoolean("cards_player_open", true);
             if (want != cdPlayerOpen) setCardsPlayer(want, true);
         }
         final FrameLayout ov = carbOvLive;
         if (ov == null) return;
-        boolean hide = (centerPager != null && centerPager.page() == 1) || (liveMap != null && liveMap.isExploring());
+        boolean hide = onExtraPage() || (liveMap != null && liveMap.isExploring());
         ov.animate().cancel();
         if (hide) {
             if (ov.getVisibility() != View.VISIBLE) return;
@@ -5893,6 +6569,22 @@ public class Main extends Activity {
         });
         if (!prefs.getBoolean("map_live", true) || !navInternal()) goBtn.setVisibility(View.GONE);
         navSearchBtn = goBtn;
+        // KuwaitStyle: micrófono para buscar el destino hablando (árabe o inglés)
+        LinearLayout micBtn = new LinearLayout(this);
+        micBtn.setGravity(Gravity.CENTER);
+        micBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        micBtn.setPadding((int) (9 * s), (int) (7 * s), (int) (9 * s), (int) (7 * s));
+        ImageView micIc = icon("mic", 16);
+        micIc.setColorFilter(RED);
+        micBtn.addView(micIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.leftMargin = (int) (8 * s);
+        topRow.addView(micBtn, mlp);
+        micBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { startVoiceSearch(); }
+        });
+        if (!prefs.getBoolean("map_live", true) || !navInternal()) micBtn.setVisibility(View.GONE);
+        navMicBtn = micBtn;
         mapTagBox = topRow;
         // Mirage Glass: la ventana es angosta; arriba solo «Ir a…» (con la navegación integrada) y sin la etiqueta del GPS
         if (premium && Prem.mirage()) { tag.setVisibility(View.GONE); ((LinearLayout.LayoutParams) goBtn.getLayoutParams()).leftMargin = 0; }
@@ -6006,7 +6698,7 @@ public class Main extends Activity {
                 mapGaugeBox = gb;
             } else mapGaugeBox = null;
             place(card, gb, gx, gy, gs, gs);
-            if (!gLeft) { if (gBottom) ctlBottomEdge = Math.min(ctlBottomEdge, gy); else ctlTopEdge = Math.max(ctlTopEdge, gy + gs); }
+            if (gBottom) ctlBottomEdge = Math.min(ctlBottomEdge, gy); else ctlTopEdge = Math.max(ctlTopEdge, gy + gs);
         } else mapGaugeBox = null;
         // 2.35: los botones de «Explorar» (a la derecha) quedan entre lo de arriba y lo de abajo de este tema
         if (liveMap != null && !faroT) {
@@ -6789,15 +7481,21 @@ public class Main extends Activity {
             // muestra los tiempos de oración y la iqama
             final FrameLayout pane = card(mapX + mapW + 12, mapY, splitWNow, mapH, CARD);
             playerCard(pane, splitWNow, mapH);
+            wrapCardWithWidgets(pane, splitWNow, mapH, "split");
             final FrameLayout rc = card(audX, rowY, audW, cardH, CARD);
-            maybePrayerCard(rc, audW, cardH);
+            maybePrayerCard(rc, audW, cardH, false, "side");
             return;
         }
         final FrameLayout card = card(audX, rowY, audW, cardH, CARD);
         playerCard(card, audW, cardH);
         // Oculta (2.18): se arma igual (la música sigue actualizándose sin fallar) pero no se muestra
         if (!showPlayer) board.removeView(card);
-        if ((!splitPrayer() && !ytTheme()) || !showMap) maybePrayerCard(card, audW, cardH);
+        if ((!splitPrayer() && !ytTheme()) || !showMap) {
+            maybePrayerCard(card, audW, cardH, false, "side");
+            if (!prefs.getBoolean("music_prayer", true)) wrapCardWithWidgets(card, audW, cardH, "side");
+        } else if (showPlayer) {
+            wrapCardWithWidgets(card, audW, cardH, "side");
+        }
     }
 
     /** Arma el reproductor de audio dentro de una tarjeta del tamaño pedido: la tarjeta derecha o la ventana extra. */
@@ -7093,6 +7791,7 @@ public class Main extends Activity {
                     ResolveInfo r = find(SLOTS[slot][2], SLOTS[slot][3]);
                     return r != null ? iconOf(r) : null;
                 }
+                if ("radio51".equals(saved)) return null;
             }
             return saved != null ? appIcon(saved) : null;
         } catch (Throwable e) { return null; }
@@ -8319,6 +9018,7 @@ public class Main extends Activity {
         faroPillTv = tv("", 14, TEXT, false);
         faroPillTv.setPadding((int) (10 * s), 0, 0, 0);
         pill.addView(faroPillTv, new LinearLayout.LayoutParams(0, -2, 1f));
+        addPillMic(pill);
         float pw = Math.min(250, Math.max(140, mapW - 12 - 12 - 40 - 12));
         place(box, pill, 12, 12, pw, 40);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -8345,6 +9045,20 @@ public class Main extends Activity {
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va en el buscador
         navSearchBtn = null;
         mapTagBox = box;
+    }
+
+    /** KuwaitStyle: micrófono dentro de la píldora de búsqueda (temas premium); se muestra con la navegación integrada. */
+    private void addPillMic(LinearLayout pill) {
+        navMicBtn = null;
+        FrameLayout m = faroIconBtn(Faro.I_MIC, 32, 18, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (32 * s), (int) (32 * s));
+        lp.leftMargin = (int) (2 * s);
+        pill.addView(m, lp);
+        m.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { startVoiceSearch(); }
+        });
+        if (!prefs.getBoolean("map_live", true) || !navInternal()) m.setVisibility(View.GONE);
+        navMicBtn = m;
     }
 
     /** Faro: botón de Android Auto / CarPlay en un recuadro neutro con borde fino; el acento solo en el ícono. */
@@ -8491,7 +9205,7 @@ public class Main extends Activity {
         if (!cdRight && speedSignTv != null) cdMapShift.add(speedSignTv);   // 2.48: la señal del límite se corre con el reproductor
         if (navLaneBox != null) cdMapShiftHalf.add(navLaneBox);
         cdPlayerOpen = cdPlW > 0 && prefs.getBoolean("cards_player_open", true)
-            && !(centerPager != null && centerPager.page() == 1);
+            && !onExtraPage();
         if (cdPlW > 0) buildCardsPlayer(cdPlX, mapY, cdPlW, mapH);
         else { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
         applyCardsInset(cdPlayerOpen ? cdInsetOpen : 0, true);
@@ -8694,6 +9408,7 @@ public class Main extends Activity {
         faroPillTv.setPadding(0, (int) (3 * s), 0, 0);
         col.addView(faroPillTv);
         blk.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        addPillMic(blk);
         float bw = Math.min(250, Math.max(150, mapW - cdInsetOpen - 12 - 12 - 40 - 12));
         place(box, blk, 12, 12, bw, 52);
         if (!cdRight) cdMapShift.add(blk);
@@ -10445,14 +11160,14 @@ public class Main extends Activity {
             centerPager.setDotsBottom((ckTabH * 0.62f + 10) * s);
             centerPager.setGate(new CenterPager.Gate() {
                 public boolean handles(int dir) {
-                    if (centerPager == null || centerPager.getChildCount() < 2) return true;
+                    if (centerPager == null || videoPage < 0) return true;
                     if (dir > 0) return !ckWide;        // Cabina → Mapa
                     if (ckWide) return true;             // Mapa → Cabina
                     ckSetWide(true, false);              // Cabina → (hacia atrás) Video: entra con el mapa grande detrás
                     return false;
                 }
                 public void go(int dir) {
-                    if (centerPager == null || centerPager.getChildCount() < 2) ckSetWide(!ckWide, true);
+                    if (centerPager == null || videoPage < 0) ckSetWide(!ckWide, true);
                     else ckSetWide(dir > 0, true);
                 }
             });
@@ -10460,8 +11175,16 @@ public class Main extends Activity {
         }
     }
 
-    private int ckDots() { return centerPager != null && centerPager.getChildCount() > 1 ? 3 : 2; }
-    private int ckDotIndex() { return centerPager != null && centerPager.page() == 1 ? 2 : ckWide ? 1 : 0; }
+    private int ckDots() {
+        int base = videoPage >= 0 ? 3 : 2;
+        return base + (centerPager != null ? widgetPageCount : 0);
+    }
+    private int ckDotIndex() {
+        int p = centerPager != null ? centerPager.page() : 0;
+        if (p == 0) return ckWide ? 1 : 0;
+        if (videoPage >= 0 && p == videoPage) return 2;
+        return p + 1;   // páginas de widgets: después de Mapa (y del Video si está)
+    }
 
     /** El carrusel cambió de página: al volver del video hacia adelante (deslizar a la izquierda) se llega a Cabina. */
     private void ckOnPage(int p) {
@@ -10578,6 +11301,7 @@ public class Main extends Activity {
         faroPillTv.setPadding(0, (int) (2 * s), 0, 0);
         col.addView(faroPillTv);
         blk.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        addPillMic(blk);
         float bw = Math.max(170, Math.min(300, mapW - 2 * mapH * 0.62f));
         place(box, blk, (mapW - bw) / 2, 12, bw, 48);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
@@ -10975,7 +11699,7 @@ public class Main extends Activity {
         if (cbOvH > 0) buildCarbOvHandle();
         carbOvLive = carbOv;
         carbOv = null;
-        if (carbOvLive != null && ((centerPager != null && centerPager.page() == 1) || (liveMap != null && liveMap.isExploring()))) {
+        if (carbOvLive != null && (onExtraPage() || (liveMap != null && liveMap.isExploring()))) {
             carbOvLive.setAlpha(0f);
             carbOvLive.setVisibility(View.INVISIBLE);
         }
@@ -12577,6 +13301,75 @@ public class Main extends Activity {
         pickFor("nav_app", "Navigation", null);
     }
 
+    private static final int REQ_VOICE = 93;
+
+    /** KuwaitStyle: micrófono del mapa. Pide el permiso la primera vez y abre el diálogo de voz. */
+    private void startVoiceSearch() {
+        if (!prefs.getBoolean("map_live", true)) { toast("Turn on Live map in Settings → Map & weather"); return; }
+        if (!navInternal()) { openNavApp(); return; }
+        if (SDK >= 23 && checkCallingOrSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_VOICE);
+            return;
+        }
+        if (!VoiceSearch.available(this)) { toast("Speech recognition isn't available on this device"); return; }
+        if (voiceSearch == null) voiceSearch = new VoiceSearch(this, voiceListener);
+        voiceSearch.warm();
+        voiceSearch.start("ar".equals(I18n.lang) ? "ar" : "en");
+    }
+
+    /** Crea el reconocedor al abrir la app para que la conexión esté lista cuando se toque el micrófono. */
+    private void warmVoice() {
+        if (voiceSearch != null || !VoiceSearch.available(this)) return;
+        if (SDK >= 23 && checkCallingOrSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        if (voiceSearch == null) voiceSearch = new VoiceSearch(this, voiceListener);
+        voiceSearch.warm();
+    }
+
+    /** Texto reconocido: se limpia (mandatos, números hablados, normalización árabe) y se busca como «Ir a…». */
+    private void voiceSearchQuery(String raw) {
+        final String q = VoiceText.clean(raw);
+        if (q.length() == 0) { voiceRetryOrFail("Didn't catch that. Tap the microphone and try again"); return; }
+        toast("Searching…");
+        final boolean kf = LiveMapView.kuwaitFinderActive(this);
+        Nav.search(this, q, wLat, wLon, useMph(), kf, new Nav.SearchCb() {
+            public void onResult(List<Nav.Place> places, String error) {
+                if (isFinishing()) return;
+                if (places == null) { toast(error != null ? error : "Couldn't search"); return; }
+                if (!places.isEmpty()) {
+                    showSearchResults(I18n.t("Results") + ": " + q, places, false, false);
+                    return;
+                }
+                if (kf) { voiceSearchOutsideKuwait(q); return; }
+                voiceRetryOrFail("No results found");
+            }
+        });
+    }
+
+    /** Sin resultados en un idioma: escucha una vez en el otro (árabe ↔ inglés); si ya se intentó, avisa. */
+    private void voiceRetryOrFail(String failKey) {
+        if (voiceSearch != null && voiceSearch.retryOtherLanguage()) return;
+        toast(failKey);
+    }
+
+    /** Con Kuwait Finder, una búsqueda hablada sin resultados en Kuwait puede ser un destino fuera del país. */
+    private void voiceSearchOutsideKuwait(final String q) {
+        Nav.search(this, q, wLat, wLon, useMph(), false, new Nav.SearchCb() {
+            public void onResult(List<Nav.Place> places, String error) {
+                if (isFinishing()) return;
+                if (places == null) { toast(error != null ? error : "Couldn't search"); return; }
+                final List<Nav.Place> outside = new ArrayList<Nav.Place>();
+                for (Nav.Place p : places) {
+                    if (p != null && !Double.isNaN(p.lat) && !Double.isNaN(p.lon) && !LiveMapView.inKuwait(p.lat, p.lon)) outside.add(p);
+                }
+                if (outside.isEmpty()) { voiceRetryOrFail("No results found"); return; }
+                askWorldMapForOutside("Kuwait Finder covers Kuwait only, and this destination is outside Kuwait. Switch the map provider to a worldwide map to continue?",
+                    new Runnable() { public void run() {
+                        showSearchResults(I18n.t("Results") + ": " + q, outside, false, false);
+                    }});
+            }
+        });
+    }
+
     private void openNavSearch() {
         openNavSearch(false);
     }
@@ -13018,7 +13811,6 @@ public class Main extends Activity {
         SharedPreferences.Editor e = prefs.edit();
         if (!prefs.getBoolean("map_live", true)) { e.putBoolean("map_live", true); rebuildHome = true; }
         if (!navInternal()) { e.putString("nav_app", "internal"); rebuildHome = true; }
-        if (prefs.getBoolean("map_widget", false)) { e.putBoolean("map_widget", false); rebuildHome = true; }
         if ("both".equals(prefs.getString("center_card", "map")) && prefs.getInt("center_page", 0) != 0)
             e.putInt("center_page", 0);
         e.apply();
@@ -14949,7 +15741,10 @@ public class Main extends Activity {
     /** Qué app abre cada botón en esta pantalla: la elegida o la que StradaOS detectó. */
     private String shortcutLabel(String key) {
         String c = prefs.getString(key, null);
-        if (c != null) return labelOf(c);
+        if (c != null) {
+            if ("radio51".equals(c)) return I18n.t("Radio 51 (built-in)");
+            return labelOf(c);
+        }
         if ("btaudio".equals(key)) { ComponentName cn = btMusicApp(); return cn != null ? "Automático · " + labelOf(cn.flattenToString()) : "Not found"; }
         if ("aa".equals(key)) {
             String p = prefs.getString("conn_app", null);
@@ -15094,16 +15889,27 @@ public class Main extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == REQ_WIDGET_BIND) {
+            boolean cellSlot = pendingWidgetSlot != null && pendingWidgetSlot.startsWith("cell:");
             if (res == RESULT_OK && pendingWidgetId >= 0) {
-                WidgetCard.saveId(this, pendingWidgetId);
-                prefs.edit().putBoolean("map_widget", true).apply();
-                reportDone("Widget added");
+                if (cellSlot) {
+                    int ci = -1;
+                    try { ci = Integer.parseInt(pendingWidgetSlot.substring(5)); } catch (Throwable ignored) { }
+                    if (ci >= 0) putHomeCell(ci, "widget:" + pendingWidgetId);
+                    else { WidgetCard.saveId(this, pendingWidgetId); WidgetCard.setPlace(this, pendingWidgetId, "center"); }
+                    reportDone("Widget added");
+                } else {
+                    WidgetCard.saveId(this, pendingWidgetId);
+                    WidgetCard.setPlace(this, pendingWidgetId, pendingWidgetSlot);
+                    if ("center".equals(pendingWidgetSlot)) prefs.edit().putBoolean("map_widget", true).apply();
+                    reportDone("Widget added");
+                }
             } else {
                 if (pendingWidgetId >= 0) WidgetCard.delete(this, pendingWidgetId);
                 toast("Without permission the widget cannot be shown");
             }
             pendingWidget = null;
             pendingWidgetId = -1;
+            pendingWidgetSlot = "center";
             return;
         }
         if (req == REQ_DUA) {
@@ -16238,12 +17044,13 @@ public class Main extends Activity {
             }});
         final String splitPref = prefs.getString("map_split", "player");
         final int splitSel = premiumActive() ? ("youtube".equals(splitPref) ? 3 : 0)
-            : "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : "youtube".equals(splitPref) ? 3 : 2;
+            : "prayer".equals(splitPref) ? 1 : "off".equals(splitPref) ? 0 : "youtube".equals(splitPref) ? 3
+            : "widget".equals(splitPref) ? 4 : 2;
         choice(look, "Extra window next to the map", premiumActive()
-                ? "Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme"
-                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list",
-            new String[]{"Off", "Prayer times", "Audio player", "YouTube"}, splitSel, new IntCb() { public void on(int i) {
-                if (i > 0 && i < 3 && premiumActive()) {
+                ? "Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme"
+                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)",
+            new String[]{"Off", "Prayer times", "Audio player", "YouTube", "Widget"}, splitSel, new IntCb() { public void on(int i) {
+                if (((i > 0 && i < 3) || i == 4) && premiumActive()) {
                     toast("The extra window needs a free theme. Switch to a free theme first");
                     showSettings(C_STYLE);
                     return;
@@ -16261,18 +17068,33 @@ public class Main extends Activity {
                     }
                     return;
                 }
+                if (i == 4) {
+                    prefs.edit().putString("map_split", "widget").apply();
+                    rebuild();
+                    showSettings(C_STYLE);
+                    if (WidgetCard.countInPlace(Main.this, "split") == 0) mapWidgetList("split");
+                    return;
+                }
                 prefs.edit().putString("map_split", i == 0 ? "off" : i == 1 ? "prayer" : "player").apply();
                 rebuild();
                 showSettings(C_STYLE);
             }});
-        final String[] ytEngines = {"native", "web"};
+        final String[] ytEngines = {"native", "web", "app"};
         final String ytCur = prefs.getString("yt_engine", "native");
         int ytSel = 0;
         for (int i = 0; i < ytEngines.length; i++) if (ytEngines[i].equals(ytCur)) ytSel = i;
         choice(look, "YouTube window player",
-            "Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window",
-            new String[]{"In the window", "Web page"}, ytSel, new IntCb() { public void on(int i) {
+            "In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app",
+            new String[]{"In the window", "Web page", "YouTube app"}, ytSel, new IntCb() { public void on(int i) {
                 prefs.edit().putString("yt_engine", ytEngines[i]).apply();
+                rebuild();
+                showSettings(C_STYLE);
+            }});
+        final boolean ytTopCur = prefs.getBoolean("yt_prayer_top", false);
+        choice(look, "Prayer & iqama bar",
+            "In the YouTube theme. In the window keeps the prayer times, countdown and iqama bar at the top of the YouTube window. Pinned at the top moves it to the top of the home screen above the map and the window; swipe or tap it to switch between the prayer times and the iqama",
+            new String[]{"In the window", "Pinned at the top"}, ytTopCur ? 1 : 0, new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("yt_prayer_top", i == 1).apply();
                 rebuild();
                 showSettings(C_STYLE);
             }});
@@ -16900,6 +17722,31 @@ public class Main extends Activity {
      *  completa, a Sistema; los ajustes propios del tema, a Personalización. */
     private void catHome(LinearLayout body) {
         themeBanner(body);
+        final LinearLayout fs = section(body, "Home from scratch");
+        toggle(fs, "Home from scratch", "Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app",
+            homeCustom(), new IntCb() { public void on(int i) {
+                if (i == 1) {
+                    prefs.edit().putBoolean("home_custom", true).apply();
+                    homeEdit = true;
+                    closeSettings();
+                    rebuild();
+                } else {
+                    prefs.edit().putBoolean("home_custom", false).apply();
+                    homeEdit = false;
+                    rebuild();
+                }
+            }});
+        if (homeCustom()) {
+            row(fs, "Arrange cells", "Choose the number of cells and what goes in each. Changes show on the home screen right away", null, new Runnable() { public void run() {
+                closeSettings();
+                homeEdit = true;
+                rebuild();
+            }});
+            row(fs, "Reset cells", "Empties every cell", null, new Runnable() { public void run() {
+                resetHomeCells();
+                rebuild();
+            }});
+        }
         if (boxW > 0 && canVertical(boxW, boxH)) {
             // Solo en pantallas casi cuadradas o verticales (en las horizontales no tiene sentido).
             final String[] lk = {"auto", "horizontal", "vertical"};
@@ -17259,29 +18106,19 @@ public class Main extends Activity {
                 rebuild(); showSettings(settingsCat);
             }});
         dimLast(mo, themeOff("center_card"));
-        toggle(mo, "Use a widget in the center", "Replaces the live map with an Android widget. Android only allows it if KuwaitStyle is the home screen",
+        toggle(mo, "Use a widget in the center", "Adds Android widgets as extra pages next to the map and video. Android only allows them if KuwaitStyle is the home screen",
             mapWidgetOn(), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("map_widget", i == 1).apply();
-                if (i == 1 && WidgetCard.describe(Main.this) == null) mapWidgetList();
+                if (i == 1 && WidgetCard.countInPlace(Main.this, "center") == 0) mapWidgetList("center");
                 rebuild(); showSettings(settingsCat);
             }});
-        if (mapWidgetOn()) {
-            int wc = WidgetCard.count(this);
-            String wn = WidgetCard.describe(this);
-            row(mo, "Center widgets", wc > 1
-                    ? wc + " widgets · " + I18n.t("Swipe the center card to switch between them")
-                    : I18n.t("Swipe the center card to switch between them"),
-                wn == null ? I18n.t("None") : wn, new Runnable() { public void run() { mapWidgetList(); } });
-            if (wc > 0) row(mo, "Add another widget", "Shown on the same card: swipe to switch", null,
-                new Runnable() { public void run() { mapWidgetList(); } });
-            if (wc > 0) row(mo, "Remove the widgets", "Shows the live map again", null,
-                new Runnable() { public void run() { WidgetCard.remove(Main.this); prefs.edit().putBoolean("map_widget", false).apply(); reportDone("Widget removed"); } });
-        }
-        if (mapWidgetOn()) dimLast(mo, null);
+        int wc = WidgetCard.count(this);
+        row(mo, "Widgets on home cards", "Add Android widgets to any home card as extra pages you swipe to: Center card, Extra window, Right card or Vehicle card. Android only allows them if KuwaitStyle is the home screen",
+            wc == 0 ? I18n.t("None") : wc == 1 ? WidgetCard.describe(this) : wc + " " + I18n.t("widgets"), new Runnable() { public void run() { mapWidgetList(widgetListSlot); } });
         if (vid) {
             String vd = prefs.getString("video_dir", "");
             row(mo, "Video folder", Canal.PLAY && Store.saf() ? "Tap to choose your videos folder (in the memory or on a USB drive)" : "Tap to choose. If you don't choose one, it searches the whole memory and the USB drives",
-                videoYtSource() ? (videoTikTokSource() ? "TikTok" : "YouTube") : vd.length() == 0 ? I18n.t("All") : Canal.PLAY && DocFile.isDoc(vd) ? Store.pretty(vd) : new File(vd).getName(),
+                videoYtSource() ? (videoTikTokSource() ? "TikTok Lite" : "YouTube") : vd.length() == 0 ? I18n.t("All") : Canal.PLAY && DocFile.isDoc(vd) ? Store.pretty(vd) : new File(vd).getName(),
                 new Runnable() { public void run() { pickVideoDir(); } });
             segmented(mo, "Video while moving", "Above 5 km/h. The law forbids watching video while driving",
                 new String[]{"Ask", "Always cover"}, "cover".equals(prefs.getString("video_moving", "ask")) ? 1 : 0, new IntCb() { public void on(int i) {
@@ -17773,7 +18610,7 @@ public class Main extends Activity {
                 final boolean canRemove = saf && !trees.isEmpty();
                 String[] items = new String[keys.size() + (saf ? 2 : 1) + (canRemove ? 1 : 0) + 2];
                 items[0] = "YouTube";
-                items[1] = "TikTok";
+                items[1] = "TikTok Lite";
                 items[2] = I18n.t("All") + "  ·  " + found.size() + " " + I18n.t("videos");
                 for (int i = 0; i < keys.size(); i++) items[i + 3] = saf ? Store.pretty(keys.get(i)) + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos")
                     : new File(keys.get(i)).getName() + "  ·  " + dirs.get(keys.get(i)) + " " + I18n.t("videos") + "\n" + keys.get(i);
@@ -18899,10 +19736,14 @@ public class Main extends Activity {
             new Runnable() { public void run() { linkDialog("NewPipeExtractor", "NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.", "https://github.com/TeamNewPipe/NewPipeExtractor"); } });
         row(l, "ExoPlayer", "Media player by Google · Apache 2.0", null,
             new Runnable() { public void run() { linkDialog("ExoPlayer", "ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.", "https://github.com/google/ExoPlayer"); } });
+        row(l, "ReVanced", "Optional: opens your installed ReVanced YouTube app · revanced.app", null,
+            new Runnable() { public void run() { linkDialog("ReVanced", "ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.", "https://revanced.app/"); } });
         row(l, "Kuwait TV channels", "Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)", null,
             new Runnable() { public void run() { linkDialog("Kuwait TV channels", "The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.", "https://51.com.kw"); } });
-        row(l, "TikTok", "Optional in-window video source · tiktok.com", null,
-            new Runnable() { public void run() { linkDialog("TikTok", "When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.", "https://www.tiktok.com/"); } });
+        row(l, "Kuwait radio stations", "Live radio stations via the official 51 service (51.com.kw/radio-live)", null,
+            new Runnable() { public void run() { linkDialog("Kuwait radio stations", "The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.", "https://51.com.kw/radio-live"); } });
+        row(l, "TikTok Lite", "Optional video source · opens your installed TikTok Lite app", null,
+            new Runnable() { public void run() { linkDialog("TikTok Lite", "When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.", "https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically.go"); } });
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);
         row(l, "Icons", "Material Symbols (Apache 2.0)", null, null);
         row(l, "Riding dua", "Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil", null, null);
@@ -19206,10 +20047,9 @@ public class Main extends Activity {
     }
 
     private void refreshStates() {
-        if (navSearchBtn != null) {
-            boolean showGo = prefs.getBoolean("map_live", true) && navInternal();
-            navSearchBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
-        }
+        boolean showGo = prefs.getBoolean("map_live", true) && navInternal();
+        if (navSearchBtn != null) navSearchBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
+        if (navMicBtn != null) navMicBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
         if (aaBtnTv == null && cpSubTv == null) return;
         if (aaBtnTv != null) {   // 2.18: con «Solo CarPlay» no hay botón de Android Auto
             String nat = nativeProjectionApp();
@@ -19561,6 +20401,7 @@ public class Main extends Activity {
 
     private void openSlot(int idx) {
         String key = SLOTS[idx][0];
+        if ("radio".equals(key) && "radio51".equals(prefs.getString("radio", null))) { openRadio51(); return; }
         if (launchSaved(key)) return;
         if ("settings".equals(key)) {
             openSystemSettings();
@@ -19575,12 +20416,18 @@ public class Main extends Activity {
         }
     }
 
+    private void openRadio51() {
+        if (radio51 == null) radio51 = new Radio51(this);
+        radio51.open();
+    }
+
     private void pickFor(final String key, String name) { pickFor(key, name, null); }
 
     private void pickFor(final String key, String name, final Runnable after) {
         List<String[]> extra = new ArrayList<String[]>();
         extra.add(new String[]{"auto", "↺  Automatic (default)", "restart_alt"});
         if ("nav_app".equals(key)) extra.add(new String[]{"internal", "★ Built-in map (KuwaitStyle)", "navigation"});
+        if ("radio".equals(key)) extra.add(new String[]{"radio51", "★ Radio 51 (built-in)", "radio"});
         String[] pin = "nav_app".equals(key) ? NAV_PKGS : "music_app".equals(key) ? MUSIC_PKGS : null;
         pickApp(I18n.t("¿Qué app abre «" + name + "»?"), extra, pin, true, new TargetCb() { public void on(String target) {
             if ("auto".equals(target)) {
@@ -19589,11 +20436,16 @@ public class Main extends Activity {
             } else if ("internal".equals(target)) {
                 prefs.edit().putString(key, "internal").apply();
                 toast("Saved: Map navigation");
+            } else if ("radio51".equals(target)) {
+                prefs.edit().putString(key, "radio51").apply();
+                toast("Saved: Radio 51");
             } else {
                 String c = target.substring(4);
                 prefs.edit().putString(key, c).apply();
                 toast("Guardado: " + labelOf(c));
             }
+            // si deja de ser el botón de Radio 51 y la radio integrada estaba sonando, se detiene
+            if ("radio".equals(key) && !"radio51".equals(prefs.getString("radio", null)) && radio51 != null) radio51.stopPlayback();
             // si deja la navegación integrada, la ruta en curso se detiene (si no, el recuadro de guía quedaba en el mapa)
             if ("nav_app".equals(key) && !"internal".equals(prefs.getString("nav_app", null)) && Nav.active != null) {
                 Nav.stop(Main.this);

@@ -216,6 +216,7 @@ public class LiveMapView extends View {
     private int navSide;
     private int pressedBtn = -1;
     private final RectF[] btn = {new RectF(), new RectF(), new RectF()};   // +, −, centrar
+    private final RectF[] arrowBtn = {new RectF(), new RectF(), new RectF(), new RectF()};   // arriba, abajo, izquierda, derecha
     private final Paint btnBg = new Paint(Paint.ANTI_ALIAS_FLAG), btnFg = new Paint(Paint.ANTI_ALIAS_FLAG);
     private GestureDetector gd;
     private ScaleGestureDetector sgd;
@@ -1206,12 +1207,38 @@ public class LiveMapView extends View {
         });
     }
 
+    /** Botones + − centrar y flechas: con el arrastre libre solo en «Explorar»; sin él (carrusel con video), siempre. */
+    private boolean zoomVisible() { return !ownButtons && (exploring || !dragExplores); }
+
+    /** Un toque en una flecha: entra a «Explorar» si hace falta y corre el mapa un cuarto de la vista. */
+    private void panStep(int dir) {
+        if (!exploring) {
+            explore();
+            if (!exploring) return;
+        }
+        float sx = Math.max(80 * s, getWidth() * 0.25f), sy = Math.max(60 * s, getHeight() * 0.25f);
+        if (dir == 0) pan(0, -sy);
+        else if (dir == 1) pan(0, sy);
+        else if (dir == 2) pan(-sx, 0);
+        else pan(sx, 0);
+        lastTouch = SystemClock.uptimeMillis();
+        ui.removeCallbacks(returnCheck);
+        ui.postDelayed(returnCheck, 1000);
+        invalidate();
+    }
+
     private int hitButton(float x, float y) {
-        if (!exploring || ownButtons) return -1;
+        if (!zoomVisible()) return -1;
         float pad = 6 * s;
         for (int i = 0; i < btn.length; i++) {
             RectF r = btn[i];
+            if (r.isEmpty()) continue;
             if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return i;
+        }
+        for (int i = 0; i < arrowBtn.length; i++) {
+            RectF r = arrowBtn[i];
+            if (r.isEmpty()) continue;
+            if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return 3 + i;
         }
         return -1;
     }
@@ -1222,10 +1249,21 @@ public class LiveMapView extends View {
         lastTouch = SystemClock.uptimeMillis();
         // explorando, el carrusel no se lleva el arrastre (el mapa se mueve con el dedo)
         if (a == MotionEvent.ACTION_DOWN && exploring && getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-        if (a == MotionEvent.ACTION_DOWN) { pressedBtn = hitButton(e.getX(), e.getY()); if (pressedBtn >= 0) { invalidate(); return true; } }
+        if (a == MotionEvent.ACTION_DOWN) {
+            pressedBtn = hitButton(e.getX(), e.getY());
+            if (pressedBtn >= 0) {
+                // que el carrusel no se lleve el toque de un botón como si fuera un deslizamiento de página
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                invalidate();
+                return true;
+            }
+        }
         if (pressedBtn >= 0) {
             if (a == MotionEvent.ACTION_UP && hitButton(e.getX(), e.getY()) == pressedBtn) {
-                if (pressedBtn == 0) zoomBy(1); else if (pressedBtn == 1) zoomBy(-1); else follow();
+                if (pressedBtn == 0) zoomBy(1);
+                else if (pressedBtn == 1) zoomBy(-1);
+                else if (pressedBtn == 2) { if (exploring) follow(); else autoZoom(); }
+                else panStep(pressedBtn - 3);
             }
             if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) { pressedBtn = -1; invalidate(); }
             return true;
@@ -1236,11 +1274,15 @@ public class LiveMapView extends View {
         return true;
     }
 
-    /** Botones de «Explorar» (+, −, centrar), a la derecha y antes del difuminado de Cobalto. */
+    /** Botones de «Explorar» (+, −, centrar) y flechas para mover el mapa, antes del difuminado de Cobalto. */
     private void drawButtons(Canvas c, float w, float h) {
-        if (!exploring || ownButtons) return;
+        if (!zoomVisible()) {
+            for (int i = 0; i < btn.length; i++) btn[i].setEmpty();
+            for (int i = 0; i < arrowBtn.length; i++) arrowBtn[i].setEmpty();
+            return;
+        }
         float b = 40 * s, gap = 8 * s, total = 3 * b + 2 * gap;
-        // Cobalto (el mapa se difumina a la derecha): a la izquierda, para no tapar la flecha del carro
+        // Cobalto (el mapa se difumina a la derecha): + − centrar a la izquierda, para no tapar la flecha del carro
         boolean left = fadeEdge == 1 && fadeLen > 0;
         int side = left ? -1 : 1;
         float edge = left ? 12 * s : w - 12 * s;          // borde exterior de la columna
@@ -1262,10 +1304,37 @@ public class LiveMapView extends View {
             float bx = row ? x0 - side * i * (b + gap) : x0, by = row ? y0 : y0 + i * (b + gap);
             if (side > 0) btn[i].set(bx - b, by, bx, by + b); else btn[i].set(bx, by, bx + b, by + b);
         }
+        // Cruceta de flechas al lado contrario: mover el mapa sin arrastrar (el carrusel con video se lleva el arrastre)
+        int pside = -side;
+        float pb = 40 * s, pg = 6 * s, ps = 3 * pb + 2 * pg;
+        float pEdge = pside < 0 ? 12 * s : w - 12 * s;
+        boolean pNavHere = navSide == pside && navTopY >= 0;
+        float pAbove = pNavHere ? Math.min(bottom, navTopY - 8 * s) : bottom;
+        if (pAbove - top < ps) {
+            float k = pAbove - top > 0 ? Math.max(0.55f, Math.min(1f, (pAbove - top) / ps)) : 0.55f;
+            pb *= k; pg *= k; ps = 3 * pb + 2 * pg;
+        }
+        float px0, py0;
+        if (pAbove - top >= ps) {
+            px0 = pside < 0 ? pEdge : pEdge - ps;
+            py0 = top + (pAbove - top - ps) / 2f;
+        } else if (pNavHere && bottom - top >= ps) {
+            px0 = pside < 0 ? pEdge + navReserve : pEdge - navReserve - ps;
+            py0 = top + (bottom - top - ps) / 2f;
+        } else {
+            px0 = pside < 0 ? pEdge : pEdge - ps;
+            py0 = top;
+        }
+        float c1 = pb + pg, c2 = 2 * (pb + pg);
+        arrowBtn[0].set(px0 + c1, py0, px0 + c1 + pb, py0 + pb);
+        arrowBtn[1].set(px0 + c1, py0 + c2, px0 + c1 + pb, py0 + c2 + pb);
+        arrowBtn[2].set(px0, py0 + c1, px0 + pb, py0 + c1 + pb);
+        arrowBtn[3].set(px0 + c2, py0 + c1, px0 + c2 + pb, py0 + c1 + pb);
         btnBg.setColor(Main.MAP_LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
         int fg = Main.MAP_LIGHT ? 0xFF1A1D24 : 0xFFFFFFFF;
         btnFg.setStrokeWidth(2.4f * s);
         btnFg.setStrokeCap(Paint.Cap.ROUND);
+        btnFg.setStrokeJoin(Paint.Join.ROUND);
         for (int i = 0; i < 3; i++) {
             RectF r = btn[i];
             btnBg.setAlpha(pressedBtn == i ? 150 : 255);
@@ -1284,6 +1353,28 @@ public class LiveMapView extends View {
                 c.drawLine(mx + 8 * s, my, mx + 11 * s, my, btnFg);
                 btnFg.setStyle(Paint.Style.FILL);
                 c.drawCircle(mx, my, 3 * s, btnFg);
+            }
+        }
+        btnBg.setColor(Main.MAP_LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
+        btnFg.setColor(fg);
+        btnFg.setStyle(Paint.Style.STROKE);
+        for (int i = 0; i < 4; i++) {
+            RectF r = arrowBtn[i];
+            btnBg.setAlpha(pressedBtn == 3 + i ? 150 : 255);
+            c.drawRoundRect(r, pb / 2, pb / 2, btnBg);
+            float mx = r.centerX(), my = r.centerY(), l = pb * 0.2f;
+            if (i == 0) {
+                c.drawLine(mx - l, my + l * 0.55f, mx, my - l * 0.75f, btnFg);
+                c.drawLine(mx, my - l * 0.75f, mx + l, my + l * 0.55f, btnFg);
+            } else if (i == 1) {
+                c.drawLine(mx - l, my - l * 0.55f, mx, my + l * 0.75f, btnFg);
+                c.drawLine(mx, my + l * 0.75f, mx + l, my - l * 0.55f, btnFg);
+            } else if (i == 2) {
+                c.drawLine(mx + l * 0.55f, my - l, mx - l * 0.75f, my, btnFg);
+                c.drawLine(mx - l * 0.75f, my, mx + l * 0.55f, my + l, btnFg);
+            } else {
+                c.drawLine(mx - l * 0.55f, my - l, mx + l * 0.75f, my, btnFg);
+                c.drawLine(mx + l * 0.75f, my, mx - l * 0.55f, my + l, btnFg);
             }
         }
     }

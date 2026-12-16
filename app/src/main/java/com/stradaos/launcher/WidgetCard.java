@@ -34,6 +34,7 @@ public class WidgetCard {
     private static final int HOST_ID = 0x5A17;      // fijo: los widgets elegidos siguen valiendo al reiniciar
     static final String PREF_ID = "widget_id";      // versión anterior: un solo widget
     static final String PREF_IDS = "widget_ids";    // lista separada por comas
+    static final String PREF_PLACE = "widget_place_"; // + id: tarjeta donde se muestra (center, split, side, car)
 
     private static AppWidgetHost host;
     /** Las vistas ya creadas se reutilizan por id: crear otra en cada dibujado del inicio las iría acumulando. */
@@ -101,6 +102,27 @@ public class WidgetCard {
         }
         c.getSharedPreferences("launcher", 0).edit().putString(PREF_IDS, sb.toString()).apply();
     }
+
+    /** Tarjeta donde se muestra el widget: center (tarjeta del centro), split (ventana extra), side (derecha), car. */
+    static String place(Context c, int id) {
+        String p = c.getSharedPreferences("launcher", 0).getString(PREF_PLACE + id, "center");
+        return p == null || p.length() == 0 ? "center" : p;
+    }
+
+    static void setPlace(Context c, int id, String place) {
+        c.getSharedPreferences("launcher", 0).edit().putString(PREF_PLACE + id, place == null ? "center" : place).apply();
+    }
+
+    static int[] idsInPlace(Context c, String place) {
+        String want = place == null ? "center" : place;
+        List<Integer> out = new ArrayList<Integer>();
+        for (int id : ids(c)) if (want.equals(place(c, id))) out.add(id);
+        int[] a = new int[out.size()];
+        for (int i = 0; i < a.length; i++) a[i] = out.get(i);
+        return a;
+    }
+
+    static int countInPlace(Context c, String place) { return idsInPlace(c, place).length; }
 
     static AppWidgetProviderInfo info(Context c, int id) {
         try { return AppWidgetManager.getInstance(c).getAppWidgetInfo(id); } catch (Throwable e) { return null; }
@@ -170,11 +192,23 @@ public class WidgetCard {
         try { host(c).deleteAppWidgetId(id); } catch (Throwable ignored) { }
     }
 
+    /** Libera un widget que no está en la lista (celdas del inicio desde cero). */
+    static void drop(Context c, int id) {
+        if (id < 0) return;
+        AppWidgetHostView v = cache.remove(id);
+        if (v != null) {
+            ViewGroup p = v.getParent() instanceof ViewGroup ? (ViewGroup) v.getParent() : null;
+            if (p != null) p.removeView(v);
+        }
+        delete(c, id);
+        c.getSharedPreferences("launcher", 0).edit().remove(PREF_PLACE + id).apply();
+    }
+
     /** Quita un widget de la lista y lo libera. */
-    static void removeId(Context c, int id) {
-        List<Integer> list = new ArrayList<Integer>();
+    static void removeId(Context c, int id) {        List<Integer> list = new ArrayList<Integer>();
         for (int v : ids(c)) if (v != id) list.add(v);
         writeIds(c, list);
+        c.getSharedPreferences("launcher", 0).edit().remove(PREF_PLACE + id).apply();
         AppWidgetHostView v = cache.remove(id);
         if (v != null) {
             ViewGroup p = v.getParent() instanceof ViewGroup ? (ViewGroup) v.getParent() : null;
@@ -185,11 +219,16 @@ public class WidgetCard {
 
     /** Quita todos los widgets del centro. */
     static void remove(Context c) {
+        SharedPreferences.Editor e = c.getSharedPreferences("launcher", 0).edit();
         for (int id : ids(c)) {
             delete(c, id);
             cache.remove(id);
+            e.remove(PREF_PLACE + id);
         }
-        c.getSharedPreferences("launcher", 0).edit().remove(PREF_ID).remove(PREF_IDS).apply();
+        for (String k : new ArrayList<String>(c.getSharedPreferences("launcher", 0).getAll().keySet())) {
+            if (k.startsWith(PREF_PLACE)) e.remove(k);
+        }
+        e.remove(PREF_ID).remove(PREF_IDS).apply();
         cache.clear();
     }
 

@@ -2293,11 +2293,22 @@ This Android does not allow adding widgets	هذا الأندرويد لا يسم
 Widget added	أُضيفت الودجة
 Without permission the widget cannot be shown	بدون إذن لا يمكن عرض الودجة
 Use a widget in the center	استخدام ودجة في الوسط
-Replaces the live map with an Android widget. Android only allows it if KuwaitStyle is the home screen	يستبدل الخريطة المباشرة بودجة أندرويد. لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية
+Adds Android widgets as extra pages next to the map and video. Android only allows them if KuwaitStyle is the home screen	يضيف ودجات أندرويد كصفحات إضافية بجانب الخريطة والفيديو. لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية
+Extra window	النافذة الإضافية
+Right card	البطاقة اليمنى
+Shown in	تظهر في
+Add widget to	إضافة الودجة إلى
+Widgets are extra pages inside that card: swipe the card to reach them	الودجات صفحات إضافية داخل تلك البطاقة: اسحب البطاقة للوصول إليها
+Removes the widgets from every card	يزيل الودجات من كل البطاقات
+Remove widget	إزالة الودجة
+Widget moved	نُقلت الودجة
+Widgets on home cards	ودجات في بطاقات الشاشة الرئيسية
+Add Android widgets to any home card as extra pages you swipe to: Center card, Extra window, Right card or Vehicle card. Android only allows them if KuwaitStyle is the home screen	أضف ودجات أندرويد إلى أي بطاقة في الشاشة الرئيسية كصفحات إضافية تسحب إليها: بطاقة المركز أو النافذة الإضافية أو البطاقة اليمنى أو بطاقة السيارة. لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية
+widgets	ودجات
 Center widget	ودجة الوسط
 Details and size of the chosen widget	تفاصيل وحجم الودجة المختارة
 Remove the widget	إزالة الودجة
-Shows the live map again	يُعيد إظهار الخريطة المباشرة
+Removes them from the center card	يزيلها من بطاقة المركز
 Free and open source. Based on StradaOS, with prayers, widgets and Arabic.	مجاني ومفتوح المصدر. مبني على StradaOS، مع الصلوات والودجات والعربية.
 Unexpected crashes or freezes of KuwaitStyle on this screen	إغلاقات أو تجمّدات غير متوقعة لـ KuwaitStyle في هذه الشاشة
 Versions published in the KuwaitStyle repository	الإصدارات المنشورة في مستودع KuwaitStyle
@@ -2392,7 +2403,7 @@ Full and short adhan: free recordings (CC0) from Wikimedia Commons. The phrase i
 Tap again to stop it	المس مرة أخرى لإيقافه
 Fajr adhan chosen	تم اختيار أذان الفجر
 Swipe the center card to switch between them	اسحب بطاقة المركز للتنقل بينها
-Shown on the same card: swipe to switch	تظهر في البطاقة نفسها: اسحب للتبديل
+Shown as another page: swipe the center card	تظهر كصفحة إضافية: اسحب بطاقة المركز
 Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	فعّل «إظهار الإقامة» من الإعدادات ← مواقيت الصلاة لتظهر أوقات المسجد هنا
 Open in maps	افتح في الخرائط
 Opens the chosen mosque in the maps app	يفتح المسجد المختار في تطبيق الخرائط
@@ -2771,11 +2782,14 @@ YouTube opens as a floating window in this theme	يفتح يوتيوب كناف�
 YouTube opens as a floating window in this theme. Drag it by the prayer bar	يفتح يوتيوب كنافذة عائمة في هذه السمة. اسحبها من شريط الصلاة
 The Quran bar is not shown in this theme	شريط القرآن لا يظهر في هذه السمة
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	الشاشة الرئيسية لهذه السمة بلا شريط علوي، لذلك لا يظهر شريط القرآن فيها. افتح المشغّل من هنا أو انتقل إلى سمة أخرى.
-Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times and Audio player extra windows need a free theme	أنماط السمات المخصصة تبني شاشتها الرئيسية بنفسها. يفتح يوتيوب كنافذة عائمة فوق أي سمة مخصصة (اسحبها من شريط الصلاة)؛ ونافذتا المواقيت والصوت الإضافيتان تحتاجان سمة مجانية
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوت (الافتراضي مع تخطيط «كلاسيك»): يبقى المشغّل ظاهرًا بينما تعرض البطاقة على اليمين مواقيت الصلاة والإقامة. المواقيت: تنتقل مواقيت اليوم والإقامة إلى تلك النافذة الثانية بينما يبقى المشغّل في مكانه داخل السمة (تستخدمها «الموسيقى على اليسار» و«خريطة واسعة» و«مبسّط» افتراضيًا). يوتيوب: نافذة ثانية بجانب الخريطة في أي سمة مجانية، أو نافذة عائمة فوق أنماط السمات المخصصة؛ كما توجد سمة يوتيوب الكاملة في قائمة السمات
+Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme	أنماط السمات المخصصة تبني شاشتها الرئيسية بنفسها. يفتح يوتيوب كنافذة عائمة فوق أي سمة مخصصة (اسحبها من شريط الصلاة)؛ ونافذات المواقيت والصوت والودجات الإضافية تحتاج سمة مجانية
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوت (الافتراضي مع تخطيط «كلاسيك»): يبقى المشغّل ظاهرًا بينما تعرض البطاقة على اليمين مواقيت الصلاة والإقامة. المواقيت: تنتقل مواقيت اليوم والإقامة إلى تلك النافذة الثانية بينما يبقى المشغّل في مكانه داخل السمة (تستخدمها «الموسيقى على اليسار» و«خريطة واسعة» و«مبسّط» افتراضيًا). يوتيوب: نافذة ثانية بجانب الخريطة في أي سمة مجانية، أو نافذة عائمة فوق أنماط السمات المخصصة؛ كما توجد سمة يوتيوب الكاملة في قائمة السمات. الودجة: ودجات أندرويد في تلك النافذة الثانية كصفحات إضافية تسحب إليها (لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية)
 YouTube window player	مشغّل نافذة يوتيوب
 In the window	داخل النافذة
 Web page	صفحة الويب
+Prayer & iqama bar	شريط الصلاة والإقامة
+Pinned at the top	مثبّت في الأعلى
+In the YouTube theme. In the window keeps the prayer times, countdown and iqama bar at the top of the YouTube window. Pinned at the top moves it to the top of the home screen above the map and the window; swipe or tap it to switch between the prayer times and the iqama	في ثيم YouTube. «داخل النافذة» يبقي شريط المواقيت والعدّاد والإقامة أعلى نافذة YouTube، و«مثبّت في الأعلى» ينقله إلى أعلى الواجهة فوق الخريطة والنافذة، ويمكن تمريره أو لمسه للتبديل بين المواقيت والإقامة
 Up next	التالي
 Could not play this video	تعذّر تشغيل هذا الفيديو
 Could not load search results	تعذّر تحميل نتائج البحث
@@ -2786,7 +2800,7 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	مشغّل الوسائط من Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google المستخدمة لتشغيل الفيديو داخل النافذة. رخصة Apache 2.0.
-Both play inside this window; nothing to install. In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. The prayer times bar stays in this window	كلاهما يعمل داخل هذه النافذة دون تثبيت أي شيء. داخل النافذة يبحث ويشغّل يوتيوب دون حساب. صفحة الويب تفتح موقع يوتيوب للجوال. ويبقى شريط مواقيت الصلاة في هذه النافذة
+In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	داخل النافذة يبحث ويشغّل يوتيوب دون حساب. صفحة الويب تفتح موقع يوتيوب للجوال. تطبيق يوتيوب يستخدم تطبيق يوتيوب المثبّت على الجهاز (ReVanced إن وُجد): يفتح مربع البحث والروابط في ذلك التطبيق
 Kuwait TV channels	قنوات تلفزيون الكويت
 Kuwait TV	قناة الكويت
 Kuwait News	قناة الأخبار
@@ -2799,9 +2813,9 @@ KTV2	KTV2
 Could not play this channel	تعذّر تشغيل هذه القناة
 Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	القنوات المباشرة لوزارة الإعلام الكويتية عبر خدمة 51 الرسمية (51.com.kw)
 The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	القنوات التلفزيونية الرسمية الثماني لوزارة الإعلام الكويتية، تُشغّل من البث المباشر العام لخدمة 51 الرسمية (51.com.kw). KuwaitStyle غير تابع للوزارة.
-Search TikTok or paste a link	ابحث في تيك توك أو الصق رابطًا
-TikTok is not installed	تيك توك غير مثبت
-Could not open TikTok here	تعذر فتح تيك توك هنا
+Search TikTok Lite or paste a link	ابحث في تيك توك لايت أو الصق رابطًا
+TikTok Lite is not installed	تيك توك لايت غير مثبت
+Could not open TikTok Lite	تعذّر فتح تيك توك لايت
 Car buttons	أزرار السيارة
 Next, previous and pause	التالي والسابق والإيقاف المؤقت
 Choose what the car's own media buttons control	اختر ما تتحكم فيه أزرار الوسائط المدمجة في السيارة
@@ -2818,6 +2832,54 @@ Weather outside Kuwait	الطقس خارج الكويت
 Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
 Open-Meteo	Open-Meteo
 Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	خارج الكويت، تُؤخذ الأحوال الحالية والتوقعات من Open-Meteo.com، خدمة طقس مجانية مفتوحة المصدر (البيانات برخصة CC BY 4.0): https://open-meteo.com/
-TikTok	TikTok
-Optional in-window video source · tiktok.com	مصدر فيديو اختياري داخل النافذة · tiktok.com
-When Video source is set to TikTok, the in-window player opens the public TikTok website (https://www.tiktok.com/). KuwaitStyle is not affiliated with TikTok.	عند اختيار TikTok كمصدر للفيديو، يفتح مشغّل النافذة موقع TikTok العام (https://www.tiktok.com/). KuwaitStyle غير تابع لـ TikTok.
+TikTok Lite	TikTok Lite
+Optional video source · opens your installed TikTok Lite app	مصدر فيديو اختياري · يفتح تطبيق TikTok Lite المثبّت لديك
+When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.	عند اختيار TikTok Lite كمصدر للفيديو، يفتح مربع البحث والروابط تطبيق TikTok Lite المثبّت على هذا الجهاز. KuwaitStyle لا يتضمن TikTok Lite ولا يعيد توزيعه، وغير تابع لـ TikTok. أندرويد لا يسمح لتطبيق بأن يرسم تطبيقًا آخر داخل نافذته، لذلك يُفتح التطبيق في نافذته الخاصة.
+Install TikTok Lite on this device, then choose it here	ثبّت TikTok Lite على هذا الجهاز ثم اختره هنا
+YouTube app	تطبيق يوتيوب
+YouTube app is not installed	تطبيق يوتيوب غير مثبت
+Could not open YouTube app	تعذّر فتح تطبيق يوتيوب
+Search or paste a video link above; it opens in the app	ابحث أو الصق رابط فيديو في الأعلى، وسيُفتح في التطبيق
+Install ReVanced or YouTube on this device, then choose it here	ثبّت ReVanced أو يوتيوب على هذا الجهاز ثم اختره هنا
+Open {}	فتح {}
+ReVanced	ReVanced
+Optional: opens your installed ReVanced YouTube app · revanced.app	اختياري: يفتح تطبيق ReVanced المثبّت لديك · revanced.app
+ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.	ReVanced مشروع مفتوح المصدر يعدّل تطبيق يوتيوب الرسمي، مثلًا لحجب الإعلانات. KuwaitStyle لا يتضمن يوتيوب أو ReVanced ولا يعيد توزيعهما: عند اختيار «تطبيق يوتيوب» في مشغّل نافذة يوتيوب، يفتح KuwaitStyle تطبيق ReVanced إن كان مثبتًا (وإلا تطبيق يوتيوب الرسمي)، ويفتح مربع البحث والروابط في ذلك التطبيق. أندرويد لا يسمح لتطبيق بأن يعرض تطبيقًا آخر داخل نافذته، لذلك يُفتح التطبيق في نافذته الخاصة.
+Home from scratch	تهيئة الرئيسية من الصفر
+Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app	يستبدل ترتيب الشاشة الرئيسية: اختر عدد الخانات واضغط كل خانة لإضافة نافذة أو ودجة أو تطبيق
+Arrange cells	ترتيب الخانات
+Choose the number of cells and what goes in each. Changes show on the home screen right away	اختر عدد الخانات وما تعرضه كل واحدة، والتغييرات تظهر على الشاشة الرئيسية فوراً
+Reset cells	إعادة تعيين الخانات
+Empties every cell	يفرّغ كل الخانات
+Cell	الخانة
+Window	نافذة
+App	تطبيق
+Remove from cell	إزالة من الخانة
+Choose an app	اختر تطبيقاً
+Tap to add	اضغط للإضافة
+Tap a cell to add a window, widget or app	اضغط على خانة لإضافة نافذة أو ودجة أو تطبيق
+Voice search	البحث الصوتي
+Listening…	جارٍ الاستماع…
+Say an address or place in Arabic or English	قُل عنواناً أو مكاناً بالعربية أو الإنجليزية
+Speech recognition isn't available on this device	التعرّف على الكلام غير متاح على هذا الجهاز
+Without microphone permission voice search can't listen	بدون إذن الميكروفون لا يمكن للبحث الصوتي الاستماع
+Didn't catch that. Tap the microphone and try again	لم ألتقط الكلام. اضغط الميكروفون وحاول مرة أخرى
+Couldn't start voice search	تعذّر بدء البحث الصوتي
+Speech recognition failed. Check the connection and try again	فشل التعرّف على الكلام. تحقّق من الاتصال وحاول مرة أخرى
+★ Radio 51 (built-in)	★ راديو 51 (مدمج)
+Radio 51 (built-in)	راديو 51 (مدمج)
+Saved: Radio 51	تم الحفظ: راديو 51
+Radio 51	راديو 51
+Live radio · 51.com.kw	راديو مباشر · 51.com.kw
+Could not play this station. Check the connection and try again	تعذّر تشغيل هذه المحطة. تحقّق من الاتصال وحاول مرة أخرى
+Main Program	البرنامج العام
+Kuwait FM	كويت إف إم
+Al Dana	الدانة
+Old Arabic Songs	الغناء العربي القديم
+Holy Quran	القرآن الكريم
+Al Dhikr Al Hakim	الذكر الحكيم
+Second Program	البرنامج الثاني
+Dar Al Itha'a	دار الإذاعة
+Kuwait radio stations	محطات الراديو الكويتية
+Live radio stations via the official 51 service (51.com.kw/radio-live)	محطات إذاعية مباشرة عبر خدمة 51 الرسمية (51.com.kw/radio-live)
+The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	محطات الراديو العشر في خدمة 51 الرسمية (51.com.kw/radio-live)، تُشغَّل من بثوثها المباشرة العامة. KuwaitStyle غير تابع لخدمة 51.
