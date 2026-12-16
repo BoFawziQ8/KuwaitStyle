@@ -16256,7 +16256,7 @@ public class Main extends Activity {
      * «auto» = por horario (el mismo de Apariencia → Tema); «system» = el modo oscuro de la pantalla (o las luces en FYT).
      */
     private boolean mapLight() {
-        String m = prefs.getString("map_theme", "same");
+        String m = prefs.getString("map_theme", "auto");
         if ("dark".equals(m)) return false;
         if ("light".equals(m)) return true;
         if ("auto".equals(m)) return !darkHours();
@@ -16269,7 +16269,7 @@ public class Main extends Activity {
 
     /** ¿La interfaz o el mapa usan este modo («system», «auto»…)? */
     private boolean themeUses(String mode) {
-        return mode.equals(prefs.getString("theme", "dark")) || mode.equals(prefs.getString("map_theme", "same"));
+        return mode.equals(prefs.getString("theme", "dark")) || mode.equals(prefs.getString("map_theme", "auto"));
     }
 
     /** Lo que pide el modo elegido, sin espera: true = oscuro. */
@@ -18223,7 +18223,7 @@ public class Main extends Activity {
         LinearLayout m = mo;
         // #86 (RGalindo2004): modo del mapa aparte del de la interfaz (p. ej. menús siempre oscuros y el mapa claro de día)
         final String[] mapModes = {"same", "dark", "light", "auto", "system"};
-        final String mapMode = prefs.getString("map_theme", "same");
+        final String mapMode = prefs.getString("map_theme", "auto");
         choice(m, "Map mode", "Separate from the interface theme. Auto: by schedule. System: follows the screen's dark mode",
             new String[]{"Same as the interface", "Dark", "Light", "Auto", "System"},
             Math.max(0, java.util.Arrays.asList(mapModes).indexOf(mapMode)), new IntCb() { public void on(int i) {

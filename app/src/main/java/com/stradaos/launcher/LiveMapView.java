@@ -64,7 +64,7 @@ public class LiveMapView extends View {
         PACI_TILES, // 10: Kuwait Finder
     };
     static final String[] LABELS = {null, null, null, null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null, ESRI + "World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}", null, null};
-    static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true, true};
+    static final boolean[] DARKEN = {true, true, true, true, true, false, true, true, false, true, false};
     static final String[] NAMES = {"Custom", "OSM Germany", "OSM France", "OSM Humanitarian", "OpenTopoMap", "Esri dark gray", "OpenStreetMap",
         "Esri streets", "Esri dark gray", "Esri streets", "Kuwait Finder (PACI)"};
     static final int[] MAXZ = {18, 18, 18, 18, 17, 16, 18, 18, 18, 18, 19};
@@ -415,7 +415,7 @@ public class LiveMapView extends View {
             // por la que funcionó la última vez (sus teselas ya están en caché).
             int style = preferred(sp);
             int saved = sp.getInt("map_provider", 0);
-            if (Nav.hasNetwork(c)) provider = style;
+            if (Nav.hasNetwork(c) || style == PACI_IDX) provider = style;
             else if (saved > 0 && saved < URLS.length) provider = saved;
             else provider = style;
         }
@@ -642,12 +642,15 @@ public class LiveMapView extends View {
     }
 
     private File tileFile(int pv, int layer, int z, int x, int y) {
-        return new File(dir, pv + "_" + layer + "_" + z + "_" + x + "_" + y + (Main.MAP_LIGHT && pv == 5 ? "L" : "") + ".png");
+        String suf = pv == PACI_IDX
+                ? "_v" + (Main.MAP_LIGHT ? "l" : "d") + (KfVectorMap.arabic() ? "a" : "e")
+                : (Main.MAP_LIGHT && pv == 5 ? "L" : "");
+        return new File(dir, pv + "_" + layer + "_" + z + "_" + x + "_" + y + suf + ".png");
     }
 
     /** Clave de una tesela: capa, estilo (claro/oscuro y brillo), fuente, zoom, x, y. */
     private long key(int layer, int pv, int z, int x, int y) {
-        int style = (Main.MAP_LIGHT ? 4 : 0) | (bright & 3);
+        int style = (Main.MAP_LIGHT ? 4 : 0) | (pv == PACI_IDX ? (KfVectorMap.arabic() ? 1 : 0) : (bright & 3));
         // 1.0.15: 5 bits para la fuente (antes 3: las fuentes 8, 9 y 10 se confundían con el estilo)
         return ((long) layer << 61) | ((long) style << 58) | ((long) pv << 53) | ((long) z << 48) | ((long) x << 24) | (long) y;
     }
@@ -2057,6 +2060,35 @@ public class LiveMapView extends View {
                         if (fm != null) b = fm.render(z, x, y, fileTile, Main.MAP_LIGHT, bright);
                     } else if (layer == L_TRAFFIC) {
                         b = fetchTrafficTile(z, x, y);
+                    } else if (pv == PACI_IDX && layer == 0 && paciCovers(z, x, y) && KfVectorMap.available(getContext())) {
+                        // 1.0.20: Kuwait Finder oficial: tesela vectorial PACI dibujada con el estilo KF3 (día/noche, árabe/inglés)
+                        File vf = tileFile(pv, layer, z, x, y);
+                        if (vf.exists()) b = BitmapFactory.decodeFile(vf.getAbsolutePath());
+                        if (b == null && offline()) {
+                            Object[] any = cachedAny(z, x, y);
+                            if (any != null) b = (Bitmap) any[0];
+                        }
+                        if (b == null) {
+                            String url = KfVectorMap.tileUrl(z, x, y);
+                            byte[] raw;
+                            try {
+                                raw = Net.get(url, 8000);
+                            } catch (Throwable ex) {
+                                lastError = "[" + NAMES[pv] + "] " + ex;
+                                ERR[pv] = shortErr(ex);
+                                throw ex;
+                            }
+                            okCount++;
+                            ERR[pv] = "OK";
+                            b = KfVectorMap.render(getContext(), z, x, y, raw, Main.MAP_LIGHT, KfVectorMap.arabic());
+                            if (b != null) {
+                                FileOutputStream os = new FileOutputStream(vf);
+                                b.compress(Bitmap.CompressFormat.PNG, 100, os);
+                                os.close();
+                                netErrors = 0;
+                                netOffline = false;
+                            }
+                        }
                     } else {
                         // 1.0.15: Kuwait Finder solo cubre Kuwait; fuera de su área sigue el mapa estándar de Esri
                         int fpv = pv == PACI_IDX && !paciCovers(z, x, y) ? PACI_FALLBACK : pv;
@@ -2094,7 +2126,7 @@ public class LiveMapView extends View {
                                         continue;
                                     }
                                 }
-                                if (!noNet && provider == pv && okCount == 0 && layer == 0) {
+                                if (!noNet && provider == pv && okCount == 0 && layer == 0 && pv != PACI_IDX) {
                                     int nx = pv;
                                     do { nx = (nx + 1) % URLS.length; if (nx == 1) rounds++; } while (URLS[nx].length() == 0);
                                     provider = nx;
