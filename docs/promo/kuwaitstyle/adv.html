@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:D;font-weight:400;src:url('file:///C:/Windows/Fonts/DUBAI-REGULAR.TTF')}
+@font-face{font-family:D;font-weight:500;src:url('file:///C:/Windows/Fonts/DUBAI-MEDIUM.TTF')}
+@font-face{font-family:D;font-weight:700;src:url('file:///C:/Windows/Fonts/DUBAI-BOLD.TTF')}
+@font-face{font-family:D;font-weight:900;src:url('file:///C:/Windows/Fonts/DUBAI-BOLD.TTF')}
+:root{--bg:#0A0B0E;--t:#F2F3F5;--m:#A2A8B2;--a:#FE3211;--a2:#FF6A3D;--line:rgba(255,255,255,.09);--g:#00A651;--kr:#D9272E}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#000}
+body{font-family:D,sans-serif;color:var(--t);-webkit-font-smoothing:antialiased}
+#s{position:relative;overflow:hidden;background:var(--bg)}
+.port #s{width:1080px;height:1350px}
+.sq #s{width:1080px;height:1080px}
+.glow{position:absolute;inset:0;pointer-events:none}
+.glow:before{content:"";position:absolute;width:1100px;height:1100px;border-radius:50%;right:-460px;bottom:-640px;
+  background:radial-gradient(circle,rgba(254,50,17,.34),rgba(254,50,17,.10) 45%,transparent 70%)}
+.glow:after{content:"";position:absolute;width:1000px;height:1000px;border-radius:50%;left:-400px;top:-560px;
+  background:radial-gradient(circle,rgba(0,166,81,.20),rgba(0,166,81,.05) 45%,transparent 70%)}
+.beams{position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(254,50,17,.06) 118px 119px,transparent 119px 240px);
+  -webkit-mask:linear-gradient(180deg,transparent,#000 60%,transparent)}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.08;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.card{position:absolute;inset:22px;border-radius:34px;border:1px solid var(--line);
+  background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.01) 40%,rgba(0,0,0,.15));pointer-events:none}
+.c{position:absolute;inset:22px;padding:24px 26px 18px;display:flex;flex-direction:column}
+
+.top{display:flex;justify-content:space-between;align-items:center;flex:none}
+.brand{display:flex;align-items:center;gap:14px}
+.brand img{width:56px;height:56px;border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.brand b{display:block;font-weight:700;font-size:31px;line-height:1.05;letter-spacing:-.2px}
+.brand span{display:block;font-size:16px;color:var(--m);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:8px;background:rgba(0,166,81,.16);color:#6BE3A3;border:1px solid rgba(0,166,81,.5);
+  font-weight:700;font-size:17px;padding:8px 16px;border-radius:999px}
+.pill i{width:8px;height:8px;border-radius:50%;background:#3EDB8B;display:block}
+
+.kick{font-weight:700;font-size:19px;color:var(--a2);margin-top:12px;display:flex;align-items:center;gap:10px}
+.kick:before{content:"";width:26px;height:3px;border-radius:2px;background:var(--a)}
+h1{font-weight:900;line-height:1.12;letter-spacing:-.6px;margin-top:2px}
+h1 em{font-style:normal;color:var(--a)}
+.port h1{font-size:72px}
+.sq h1{font-size:70px}
+p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
+.sq p.sub{font-size:22px}
+.sq .kick,.sq p.sub{display:none}
+.sq .chips{margin-top:10px}
+.sq .scr{width:610px}
+.sq .feats{gap:6px 20px;margin-top:10px}
+.sq .plate{height:62px}
+.sq .brand img{width:50px;height:50px}
+.sq .brand b{font-size:28px}
+.sq .c{padding:20px 26px 14px}
+.sq h1{font-size:64px}
+.sq .chip{font-size:15.5px;padding:4px 13px}
+.sq .scr{width:522px;border-radius:20px}
+.sq .lab{top:-14px;font-size:14.5px;padding:4px 12px}
+.sq .feats{gap:5px 20px;margin-top:8px}
+.sq .f b{font-size:17.5px}
+.sq .f span{font-size:13.5px}
+.sq .ico{width:31px;height:31px}
+.sq .ico svg{width:17px;height:17px}
+.sq .src .hd b{font-size:18px}
+.sq .src .hd span{font-size:12.5px}
+.sq .src .hd{margin-bottom:4px}
+.sq .plate{height:56px}
+.sq .plate.s51 img{height:30px}
+.sq .t b{font-size:13.5px;margin-top:3px}
+.sq .t span{font-size:11.5px}
+.sq .foot{margin-top:6px;padding-top:6px}
+.sq .foot .gh{font-size:16px}
+.sq .disc{font-size:11px;margin-top:3px}
+
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.chip{font-size:16.5px;font-weight:500;color:#E3E6EA;background:rgba(255,255,255,.055);border:1px solid var(--line);
+  padding:5px 14px;border-radius:999px;display:flex;align-items:center;gap:8px}
+.chip:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--a)}
+.chip.g:before{background:#3EDB8B}
+
+/* pantalla principal */
+.hero{margin-top:12px;position:relative;flex:none}
+.scr{position:relative;margin:0 auto;background:#050608;border-radius:22px;padding:9px;border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
+.scr img{display:block;width:100%;border-radius:15px}
+.port .scr{width:700px}
+.sq .scr{width:690px}
+.lab{position:absolute;top:-15px;right:22px;background:var(--a);border:1px solid var(--a);color:#fff;font-weight:700;
+  font-size:15.5px;padding:5px 14px;border-radius:999px;white-space:nowrap;z-index:3;box-shadow:0 6px 18px rgba(254,50,17,.35)}
+.lab.d{background:#1B1E25;border-color:var(--line);color:#E8EAED;box-shadow:none}
+
+/* características */
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:7px 22px;margin-top:12px;flex:none}
+.f{display:flex;align-items:flex-start;gap:11px}
+.ico{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(254,50,17,.14);border:1px solid rgba(254,50,17,.36);
+  display:flex;align-items:center;justify-content:center}
+.ico svg{width:19px;height:19px;stroke:#FF8A66;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.f b{display:block;font-size:18.5px;font-weight:700;line-height:1.2}
+.f span{display:block;font-size:14.5px;color:#ADB3BD;line-height:1.3;margin-top:1px}
+
+/* fuentes */
+.src{margin-top:auto;flex:none}
+.src .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.src .hd b{font-size:20px;font-weight:700}
+.src .hd span{font-size:13.5px;color:#8E95A0}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.t{display:flex;flex-direction:column;align-items:center;text-align:center}
+.plate{width:100%;height:66px;border-radius:13px;display:flex;align-items:center;justify-content:center;padding:8px 11px;overflow:hidden}
+.plate.w{background:#fff}
+.plate.d{background:#15171B;border:1px solid var(--line)}
+.plate img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.plate.s51 img{height:36px;width:auto}
+.plate.s51 img{filter:brightness(0) invert(1)}
+.t b{display:block;font-size:14.5px;font-weight:700;margin-top:5px;line-height:1.2}
+.t span{display:block;font-size:12px;color:#8E95A0;margin-top:1px}
+
+.foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none}
+.foot .gh{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:500;color:#E3E6EA;white-space:nowrap}
+.foot .gh small{font-size:13.5px;color:#8E95A0;font-weight:400}
+.foot .gh svg{flex:none}
+.foot .dev{display:flex;align-items:center;gap:9px;font-size:14.5px;color:#9AA1AB}
+.foot .dev img{height:30px;border-radius:7px;background:#fff;padding:2px}
+.foot .dev b{color:#E3E6EA;font-weight:500}
+.disc{font-size:12px;color:#7E8590;margin-top:5px;flex:none;line-height:1.45}
+</style>
+</head>
+<body class="port">
+<div id="s">
+  <div class="glow"></div><div class="beams"></div><div class="grain"></div><div class="card"></div>
+  <div class="c">
+    <div class="top">
+      <div class="brand">
+        <img src="a/icon.png" alt="">
+        <div><b>كويت ستايل</b><span>KuwaitStyle · واجهة أندرويد لشاشات السيارات</span></div>
+      </div>
+      <div class="pill"><i></i>مجاني · مفتوح المصدر · بلا إعلانات</div>
+    </div>
+
+    <div class="kick">كل ما تحتاجه في شاشة سيارتك</div>
+    <h1>شاشتك في السيارة،<br><em>كويتية</em> بالكامل.</h1>
+    <p class="sub">مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، طقس الأرصاد، راديو 51 وقنوات تلفزيون الكويت، القرآن وYouTube — بواجهة عربية كاملة.</p>
+
+    <div class="chips">
+      <div class="chip g">أندرويد 4.1 فأحدث</div>
+      <div class="chip g">مفتوح المصدر GPL-3.0</div>
+      <div class="chip">واجهة عربية كاملة</div>
+      <div class="chip">بدون حساب أو اشتراك</div>
+    </div>
+
+    <div class="hero">
+      <div class="scr">
+        <span class="lab">الشاشة الرئيسية</span>
+        <img src="a/home.png" alt="">
+      </div>
+    </div>
+
+    <div class="feats">
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15 7.5 7.5 0 0 1-6-15Z"/></svg></div>
+        <div><b>مواقيت الصلاة الرسمية</b><span>أوقات وزارة الأوقاف، أقرب مسجد وإقامته، والأذان</span></div></div>
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+        <div><b>خريطة كويت فايندر الرسمية</b><span>نفس خريطة التطبيق الرسمي، بملاحة مدمجة وملء الشاشة</span></div></div>
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3"/><path d="M17.5 10a4.5 4.5 0 0 1 0 9H9a5 5 0 0 1-1-9.9"/></svg></div>
+        <div><b>الطقس والتحذيرات الرسمية</b><span>من إدارة الأرصاد الجوية مباشرة، مع تنبيهات الطقس</span></div></div>
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="8.5" width="17" height="11.5" rx="2.5"/><circle cx="8" cy="14.2" r="1.6"/><path d="M14 14.2h3.5M13.5 5.5 16 8.5"/></svg></div>
+        <div><b>راديو 51 وقنوات تلفزيون الكويت</b><span>١٠ محطات راديو و٨ قنوات تلفزيونية مباشرة داخل السيارة</span></div></div>
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v16H7.5A2.5 2.5 0 0 0 5 20.5V4.5Z"/><path d="M5 18.5V20a2 2 0 0 0 2 2h12v-4"/><path d="M9.5 8.5h5.5M9.5 12h5.5"/></svg></div>
+        <div><b>القرآن وYouTube</b><span>تلاوات القرآن الكريم، وYouTube داخل النافذة بلا حساب</span></div></div>
+      <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+        <div><b>شاشة السكون والثيمات</b><span>ساعة وسرعة ومواقيت وما يعمل من صوتيات، وثيمات متعددة</span></div></div>
+    </div>
+
+    <div class="src">
+      <div class="hd"><b>بيانات رسمية من مصادرها</b><span>تطبيق فردي غير رسمي، غير تابع للجهات الحكومية</span></div>
+      <div class="tiles">
+        <div class="t"><div class="plate w"><img src="a/awqaf.png" alt="وزارة الأوقاف"></div><b>وزارة الأوقاف</b><span>مواقيت الصلاة</span></div>
+        <div class="t"><div class="plate w"><img src="a/kf.png" alt="كويت فايندر"></div><b>كويت فايندر</b><span>الخريطة الرسمية · PACI</span></div>
+        <div class="t"><div class="plate w"><img src="a/met.png" alt="إدارة الأرصاد الجوية"></div><b>الأرصاد الجوية</b><span>الطقس والتحذيرات</span></div>
+        <div class="t"><div class="plate d"><img src="a/media.png" alt="وزارة الإعلام"></div><b>وزارة الإعلام</b><span>قنوات تلفزيون الكويت</span></div>
+        <div class="t"><div class="plate d s51"><img src="a/51.svg" alt="51"></div><b>51</b><span>راديو 51 والبث المباشر</span></div>
+        <div class="t"><div class="plate d"><img src="a/strada.png" alt="StradaOS"></div><b>StradaOS</b><span>المشروع الأصل · GPL-3.0</span></div>
+      </div>
+    </div>
+
+    <div class="foot">
+      <div class="gh">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#E3E6EA"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.82c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.5-3.78-1.5-.5-1.3-1.24-1.64-1.24-1.64-1.02-.7.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15 1 1.7 2.6 1.2 3.24.92.1-.72.4-1.2.7-1.48-2.5-.28-5.12-1.25-5.12-5.55 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.1-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.6 1.54.22 2.68.1 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.63 5.27-5.13 5.55.4.35.76 1.03.76 2.07v3.07c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
+        github.com/BoFawziQ8/KuwaitStyle <small>· GPL-3.0</small>
+      </div>
+      <div class="dev"><b>تطوير</b><img src="a/bofawzi.png" alt="BoFawzi"> BoFawzi</div>
+    </div>
+    <div class="disc">الشعارات ملك لأصحابها وتُعرض للتعريف بمصادر البيانات. تطبيق كويت ستايل فردي غير رسمي وغير تابع للجهات الحكومية. خريطة كويت فايندر © الهيئة العامة للمعلومات المدنية · الطقس © إدارة الأرصاد الجوية · المحطات والقنوات عبر 51.</div>
+  </div>
+</div>
+<script>
+var m=location.search.match(/fmt=(\w+)/); if(m) document.body.className=m[1];
+</script>
+</body>
+</html>
