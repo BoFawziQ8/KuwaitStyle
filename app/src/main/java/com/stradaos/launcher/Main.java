@@ -645,6 +645,7 @@ public class Main extends Activity {
     private FrameLayout idleView;
     private TextView idleClock, idleDate, idleSpeedTv;
     private TextView idlePlaceTv, idleCountTv, idleMosqueTv, idleIqamaTv, idleHijriTv;
+    private TextView idleAudioTv, idleAudioSubTv;
     private Gauge idleGauge;
     private boolean idleSwallow;
 
@@ -2556,6 +2557,28 @@ public class Main extends Activity {
             tc.addView(idlePlaceTv, new LinearLayout.LayoutParams(-2, -2));
             tc.addView(idleCountTv, new LinearLayout.LayoutParams(-2, -2));
         }
+        if (prefs.getBoolean("idle_audio", true)) {
+            LinearLayout aw = new LinearLayout(this);
+            aw.setOrientation(LinearLayout.VERTICAL);
+            aw.setGravity(Gravity.CENTER_HORIZONTAL);
+            if (SDK >= 17 && arabic()) aw.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+            int awMax = (int) (330 * s * f);
+            TextView hd = tv("Now playing", 15 * f, col, true);
+            hd.setAlpha(0.65f);
+            hd.setGravity(Gravity.CENTER);
+            hd.setPadding(0, (int) (10 * s * f), 0, (int) (3 * s * f));
+            idleAudioTv = tv("", 23 * f, col, true);
+            idleAudioTv.setGravity(Gravity.CENTER);
+            idleAudioTv.setMaxWidth(awMax);
+            idleAudioSubTv = tv("", 16 * f, col, false);
+            idleAudioSubTv.setGravity(Gravity.CENTER);
+            idleAudioSubTv.setAlpha(0.75f);
+            idleAudioSubTv.setMaxWidth(awMax);
+            aw.addView(hd, new LinearLayout.LayoutParams(-2, -2));
+            aw.addView(idleAudioTv, new LinearLayout.LayoutParams(-2, -2));
+            aw.addView(idleAudioSubTv, new LinearLayout.LayoutParams(-2, -2));
+            tc.addView(aw, new LinearLayout.LayoutParams(-2, -2));
+        }
         box.addView(tc, new LinearLayout.LayoutParams(-2, -2));
         if (speedOn) {
             View speed;
@@ -2613,7 +2636,50 @@ public class Main extends Activity {
         root.addView(ov, new FrameLayout.LayoutParams(-1, -1));
         updateIdleClock();
         updatePrayerLive();
+        updateIdleAudio();
         setGps(lastOk, lastKmh);
+    }
+
+    /** 1.0.22: lo que suena ahora mismo, bajo la hora de la pantalla en reposo (opción «Audio on the idle screen»). */
+    private void updateIdleAudio() {
+        if (idleAudioTv == null) return;
+        String title = null, sub = "";
+        if (radio51 != null && radio51.isOn()) {
+            title = I18n.t(radio51.stationName());
+            String st = radio51.isError() ? I18n.t("Could not play this station. Check the connection and try again")
+                    : radio51.isPaused() ? I18n.t("Paused") : radio51.isLive() ? I18n.t("Live") : I18n.t("Connecting…");
+            sub = I18n.t("Radio 51") + " · " + st;
+        } else if (Quran.isPlaying() || Quran.isLoading()) {
+            title = Quran.surahName(arabic(), Quran.currentSurah());
+            sub = Quran.reciterLabel(arabic(), Quran.currentReciter()) + " · " + I18n.t(Quran.isLoading() ? "Loading…" : "Playing");
+        } else if (musicIsPlaying()) {
+            title = curTitle != null ? curTitle : curArtist;
+            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Music"));
+        } else if (Quran.isPaused()) {
+            title = Quran.surahName(arabic(), Quran.currentSurah());
+            sub = Quran.reciterLabel(arabic(), Quran.currentReciter()) + " · " + I18n.t("Paused");
+        } else if (curTitle != null || curArtist != null) {
+            title = curTitle != null ? curTitle : curArtist;
+            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Music"))
+                    + " · " + I18n.t("Paused");
+        }
+        if (title == null) {
+            idleAudioTv.setText(I18n.t("Nothing playing"));
+            idleAudioTv.setAlpha(0.55f);
+            idleAudioSubTv.setVisibility(View.GONE);
+            return;
+        }
+        idleAudioTv.setAlpha(0.95f);
+        idleAudioTv.setText(title);
+        idleAudioSubTv.setText(sub);
+        idleAudioSubTv.setVisibility(View.VISIBLE);
+    }
+
+    private boolean musicIsPlaying() {
+        if (curTitle == null && curArtist == null) return false;
+        if (playingState != null) return playingState;
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        return am != null && am.isMusicActive();
     }
 
     private void hideIdle() {
@@ -2621,6 +2687,7 @@ public class Main extends Activity {
         try { root.removeView(idleView); } catch (Throwable ignored) { }
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
         idlePlaceTv = idleCountTv = idleMosqueTv = idleIqamaTv = idleHijriTv = null;
+        idleAudioTv = idleAudioSubTv = null;
     }
 
     private void updateIdleClock() {
@@ -2846,6 +2913,12 @@ public class Main extends Activity {
                         else if (v.startsWith("radio51:")) radio51.play(Integer.parseInt(v.substring(8)));
                     }
                 }
+                else if (v.startsWith("quran-play:")) {
+                    int n = Integer.parseInt(v.substring(11));
+                    prefs.edit().putInt(Quran.PREF_SURAH, n).apply();
+                    Quran.play(Main.this, quranReciterIndex(), n);
+                }
+                else if ("quran-stop".equals(v)) Quran.stop();
                 else if (v.startsWith("pantalla-completa")) {
                     if ("pantalla-completa:1".equals(v)) { if (mapFsOverlay == null) toggleMapFullscreen(); }
                     else if ("pantalla-completa:0".equals(v)) { if (mapFsOverlay != null) exitMapFullscreen(); }
@@ -3525,6 +3598,7 @@ public class Main extends Activity {
                 if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
             }
             updateQuranLive();
+            updateIdleAudio();
             maybeResumeQuran();
             if (++themeTick % 30 == 0) {
                 int was = themeKey();
@@ -3592,6 +3666,7 @@ public class Main extends Activity {
         prayerTables.clear();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
         idlePlaceTv = idleCountTv = idleMosqueTv = idleIqamaTv = idleHijriTv = null;
+        idleAudioTv = idleAudioSubTv = null;
         // versión de prueba: simular otra pantalla (p. ej. una ancha de 1920x720 en una tablet)
         int sim = getPackageName().endsWith(".debug") ? prefs.getInt("sim_screen", 0) : 0;
         if (sim > 0) {
@@ -15515,9 +15590,10 @@ public class Main extends Activity {
         return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
     }
 
-    /** 1.0.21: Radio 51 avisa cuando cambia su estado; la tarjeta de audio y el visualizador se actualizan. */
+    /** 1.0.21: Radio 51 avisa cuando cambia su estado; la tarjeta de audio, el visualizador y el reposo se actualizan. */
     void onRadio51Changed() {
         renderTrack();
+        updateIdleAudio();
     }
 
     private void renderTrack() {
@@ -17983,6 +18059,12 @@ public class Main extends Activity {
             choice(idl, "Speed", "With the speedometer style you prefer", new String[]{"Digital", "Analog", "Mixed", "No speed"},
                 prefs.getInt("idle_speed", prefs.getInt("speedo", 0)), new IntCb() { public void on(int i) {
                     prefs.edit().putInt("idle_speed", i).apply(); showSettings(settingsCat);
+                }});
+            toggle(idl, "Audio on the idle screen", "Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation",
+                prefs.getBoolean("idle_audio", true), new IntCb() { public void on(int i) {
+                    prefs.edit().putBoolean("idle_audio", i == 1).apply();
+                    if (idleView != null) { hideIdle(); showIdle(); }
+                    showSettings(settingsCat);
                 }});
             segmented(idl, "Size", null, new String[]{"Normal", "Large", "Extra large"}, prefs.getInt("idle_size", 0), new IntCb() { public void on(int i) {
                 prefs.edit().putInt("idle_size", i).apply(); showSettings(settingsCat);

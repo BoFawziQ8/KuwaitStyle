@@ -2875,3 +2875,5 @@ Dar Al Itha'a	Dar Al Itha'a
 Kuwait radio stations	Kuwait radio stations
 Live radio stations via the official 51 service (51.com.kw/radio-live)	Live radio stations via the official 51 service (51.com.kw/radio-live)
 The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.
+Audio on the idle screen	Audio on the idle screen
+Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation	Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation
