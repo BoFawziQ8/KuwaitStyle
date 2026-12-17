@@ -56,7 +56,7 @@ final class Radio51 {
     private Bitmap playBmp, pauseBmp;
     private float sc = 1f;
     private int current = -1, playState = Player.STATE_IDLE;
-    private boolean error, dead;
+    private boolean error, dead, paused;
 
     Radio51(Main activity) {
         a = activity;
@@ -68,6 +68,15 @@ final class Radio51 {
         show();
     }
 
+    boolean isOn() { return player != null && current >= 0 && current < STATIONS.length; }
+    String stationName() { return isOn() ? STATIONS[current][0] : null; }
+    int stationIndex() { return current; }
+    int stationCount() { return STATIONS.length; }
+    boolean isError() { return isOn() && error; }
+    boolean isPaused() { return isOn() && paused; }
+    boolean isLive() { return isOn() && !error && !paused && playState == Player.STATE_READY; }
+    boolean isConnecting() { return isOn() && !error && !paused && playState != Player.STATE_READY; }
+
     void stopPlayback() {
         SimpleExoPlayer p = player;
         player = null;
@@ -77,8 +86,23 @@ final class Radio51 {
         }
         current = -1;
         error = false;
+        paused = false;
         playState = Player.STATE_IDLE;
         refresh();
+    }
+
+    void togglePause() {
+        SimpleExoPlayer p = player;
+        if (p == null || current < 0 || error) return;
+        paused = !paused;
+        p.setPlayWhenReady(!paused);
+        refresh();
+    }
+
+    void step(int dir) {
+        if (!isOn()) return;
+        int n = STATIONS.length;
+        play(((current + dir) % n + n) % n);
     }
 
     void destroy() {
@@ -96,14 +120,17 @@ final class Radio51 {
     }
 
     private void toggle(int i) {
-        if (i == current && player != null && !error) stopPlayback();
-        else play(i);
+        if (i == current && player != null && !error) {
+            if (paused) togglePause();
+            else stopPlayback();
+        } else play(i);
     }
 
-    private void play(final int i) {
+    void play(final int i) {
         stopPlayback();
         current = i;
         error = false;
+        paused = false;
         playState = Player.STATE_BUFFERING;
         try {
             SimpleExoPlayer.Builder b = new SimpleExoPlayer.Builder(a);
@@ -232,20 +259,21 @@ final class Radio51 {
     }
 
     private void refresh() {
+        a.onRadio51Changed();
         if (dlg == null || !dlg.isShowing() || rows == null || current >= STATIONS.length) return;
         for (int i = 0; i < rows.length; i++) {
             boolean active = i == current && !error && player != null;
             rowNames[i].setTextColor(active ? Main.RED : Main.TEXT);
             ImageView ic = rowIcons[i];
             if (active) {
-                ic.setImageBitmap(pauseBmp);
+                ic.setImageBitmap(paused ? playBmp : pauseBmp);
                 ic.setColorFilter(Main.RED);
             } else {
                 ic.setImageBitmap(playBmp);
                 ic.setColorFilter(Main.MUTED);
             }
             if (active) {
-                rowStates[i].setText(I18n.t(playState == Player.STATE_READY ? "Playing" : "Connecting…"));
+                rowStates[i].setText(I18n.t(paused ? "Paused" : playState == Player.STATE_READY ? "Playing" : "Connecting…"));
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(Main.INNER);
                 g.setCornerRadius(p(12));

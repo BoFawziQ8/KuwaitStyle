@@ -218,6 +218,14 @@ public class LiveMapView extends View {
     private final RectF[] btn = {new RectF(), new RectF(), new RectF()};   // +, −, centrar
     private final RectF[] arrowBtn = {new RectF(), new RectF(), new RectF(), new RectF()};   // arriba, abajo, izquierda, derecha
     private final Paint btnBg = new Paint(Paint.ANTI_ALIAS_FLAG), btnFg = new Paint(Paint.ANTI_ALIAS_FLAG);
+    // 1.0.21: botón de pantalla completa dibujado sobre el mapa (funciona en todos los temas)
+    private final RectF fsBtn = new RectF();
+    private Runnable fsToggle;
+    private float fsTop = -1, fsRight;
+    private boolean fullscreen, fsShow = true;
+    private float savedCtlTop, savedCtlBottom, savedNavTopY, savedNavReserve, savedCoverB, savedLeftInset, savedRightInset,
+            savedFadeLen, savedFsTop, savedFsRight;
+    private int savedNavSide, savedFadeEdge;
     private GestureDetector gd;
     private ScaleGestureDetector sgd;
 
@@ -1071,6 +1079,43 @@ public class LiveMapView extends View {
         invalidate();
     }
 
+    /** 1.0.21: botón de pantalla completa. topPx < 0 = debajo de la fila de arriba (ctlTop); rightPx = margen derecho. */
+    void setFsButton(Runnable r, float topPx, float rightPx) {
+        fsToggle = r; fsTop = topPx; fsRight = rightPx;
+        invalidate();
+    }
+
+    /** Sport Cockpit: el botón solo se ve en la vista Mapa (en Cabina el círculo del mapa lo lleva a esa vista). */
+    void setFsButtonVisible(boolean on) {
+        if (fsShow == on) return;
+        fsShow = on;
+        invalidate();
+    }
+
+    /** Main: el mapa pasa a ocupar toda la ventana (topPx = dónde va el botón de salir, debajo de la guía si la hay). */
+    void setFullscreen(boolean on, float topPx) {
+        if (fullscreen == on) return;
+        if (on) {
+            savedCtlTop = ctlTop; savedCtlBottom = ctlBottom; savedNavSide = navSide; savedNavTopY = navTopY;
+            savedNavReserve = navReserve; savedCoverB = coverB; savedLeftInset = leftInset; savedRightInset = rightInset;
+            savedFadeEdge = fadeEdge; savedFadeLen = fadeLen; savedFsTop = fsTop; savedFsRight = fsRight;
+            fullscreen = true;
+            ctlTop = 0; ctlBottom = 0; navSide = 0; navTopY = -1; navReserve = 0; coverB = 0; leftInset = 0; rightInset = 0;
+            fadeEdge = 0; fadeLen = 0;
+            fsTop = topPx; fsRight = 12 * s;
+        } else {
+            fullscreen = false;
+            ctlTop = savedCtlTop; ctlBottom = savedCtlBottom; navSide = savedNavSide; navTopY = savedNavTopY;
+            navReserve = savedNavReserve; coverB = savedCoverB; leftInset = savedLeftInset; rightInset = savedRightInset;
+            fadeEdge = savedFadeEdge; fadeLen = savedFadeLen; fsTop = savedFsTop; fsRight = savedFsRight;
+        }
+        lowY = -1;
+        buildCorners(getWidth(), getHeight());
+        invalidate();
+    }
+
+    boolean isFullscreen() { return fullscreen; }
+
     /** Entra a «Explorar» desde donde está el carro (sin ubicación todavía no hay nada que explorar). */
     void explore() {
         if (exploring) return;
@@ -1210,8 +1255,9 @@ public class LiveMapView extends View {
         });
     }
 
-    /** Botones + − centrar y flechas: con el arrastre libre solo en «Explorar»; sin él (carrusel con video), siempre. */
-    private boolean zoomVisible() { return !ownButtons && (exploring || !dragExplores); }
+    /** Botones + − centrar y flechas: con el arrastre libre solo en «Explorar»; sin él (carrusel con video), siempre.
+     *  En pantalla completa los dibuja el propio mapa (los botones propios de cada tema se quedan en la tarjeta). */
+    private boolean zoomVisible() { return fullscreen || (!ownButtons && (exploring || !dragExplores)); }
 
     /** Un toque en una flecha: entra a «Explorar» si hace falta y corre el mapa un cuarto de la vista. */
     private void panStep(int dir) {
@@ -1231,8 +1277,10 @@ public class LiveMapView extends View {
     }
 
     private int hitButton(float x, float y) {
-        if (!zoomVisible()) return -1;
         float pad = 6 * s;
+        if (fsToggle != null && (fsShow || fullscreen) && !fsBtn.isEmpty()
+                && x >= fsBtn.left - pad && x <= fsBtn.right + pad && y >= fsBtn.top - pad && y <= fsBtn.bottom + pad) return 10;
+        if (!zoomVisible()) return -1;
         for (int i = 0; i < btn.length; i++) {
             RectF r = btn[i];
             if (r.isEmpty()) continue;
@@ -1263,7 +1311,8 @@ public class LiveMapView extends View {
         }
         if (pressedBtn >= 0) {
             if (a == MotionEvent.ACTION_UP && hitButton(e.getX(), e.getY()) == pressedBtn) {
-                if (pressedBtn == 0) zoomBy(1);
+                if (pressedBtn == 10) { if (fsToggle != null) post(fsToggle); }
+                else if (pressedBtn == 0) zoomBy(1);
                 else if (pressedBtn == 1) zoomBy(-1);
                 else if (pressedBtn == 2) { if (exploring) follow(); else autoZoom(); }
                 else panStep(pressedBtn - 3);
@@ -1291,6 +1340,7 @@ public class LiveMapView extends View {
         float edge = left ? 12 * s : w - 12 * s;          // borde exterior de la columna
         float top = ctlTop + 8 * s, bottom = h - ctlBottom - 8 * s;
         if (fadeEdge == 2 && fadeLen > 0) bottom = Math.min(bottom, h - fadeLen * 0.6f);
+        if (fsToggle != null && side == 1) top = Math.max(top, (fsTop >= 0 ? fsTop : ctlTop + 8 * s) + b + gap);
         boolean navHere = navSide == side && navTopY >= 0;
         float above = navHere ? Math.min(bottom, navTopY - 8 * s) : bottom;
         float x0, y0;
@@ -1378,6 +1428,36 @@ public class LiveMapView extends View {
             } else {
                 c.drawLine(mx - l * 0.55f, my - l, mx + l * 0.75f, my, btnFg);
                 c.drawLine(mx + l * 0.75f, my, mx - l * 0.55f, my + l, btnFg);
+            }
+        }
+    }
+
+    /** 1.0.21: botón de pantalla completa (esquinas hacia afuera) / salir (esquinas hacia adentro) en la esquina superior. */
+    private void drawFsButton(Canvas c, float w, float h) {
+        if (fsToggle == null || (!fsShow && !fullscreen)) { fsBtn.setEmpty(); return; }
+        float b = 40 * s;
+        float right = (fullscreen ? 12 * s : (fsRight > 0 ? fsRight : 12 * s) + rightInset);
+        float top = fsTop >= 0 ? fsTop : ctlTop + 8 * s;
+        fsBtn.set(w - right - b, top, w - right, top + b);
+        btnBg.setColor(Main.MAP_LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
+        btnBg.setAlpha(pressedBtn == 10 ? 150 : 255);
+        c.drawRoundRect(fsBtn, b / 2, b / 2, btnBg);
+        int fg = Main.MAP_LIGHT ? 0xFF1A1D24 : 0xFFFFFFFF;
+        btnFg.setColor(fg);
+        btnFg.setStyle(Paint.Style.STROKE);
+        btnFg.setStrokeWidth(2.4f * s);
+        btnFg.setStrokeCap(Paint.Cap.ROUND);
+        btnFg.setStrokeJoin(Paint.Join.ROUND);
+        float mx = fsBtn.centerX(), my = fsBtn.centerY(), e = 8.5f * s, l = 6.5f * s;
+        for (int sx = -1; sx <= 1; sx += 2) for (int sy = -1; sy <= 1; sy += 2) {
+            if (!fullscreen) {
+                float x = mx + sx * e, y = my + sy * e;
+                c.drawLine(x, y - sy * l, x, y, btnFg);
+                c.drawLine(x, y, x - sx * l, y, btnFg);
+            } else {
+                float x = mx + sx * (e - l), y = my + sy * (e - l);
+                c.drawLine(x, y + sy * l, x, y, btnFg);
+                c.drawLine(x, y, x + sx * l, y, btnFg);
             }
         }
     }
@@ -1583,6 +1663,7 @@ public class LiveMapView extends View {
                     : provider == 7 || provider == 8 || provider == 9 || provider == 5 ? "© Esri, HERE, Garmin, © OpenStreetMap"
                     : provider == 4 ? "© OpenStreetMap, SRTM · © OpenTopoMap" : I18n.t("© OpenStreetMap contributors");
             float ax = w - text.measureText(attr) - 10 * s, ay = (Nav.active != null ? 96 : 14) * s;
+            if (fullscreen) ax -= 48 * s;   // deja libre el botón de salir de pantalla completa
             if (Nav.active == null && w < text.measureText(attr) + 200 * s) {   // mapa angosto: debajo de los botones de arriba
                 ax = 10 * s;
                 ay = 62 * s;
@@ -1603,6 +1684,7 @@ public class LiveMapView extends View {
             c.drawPath(corners, corner);
         }
         drawButtons(c, w, h);
+        drawFsButton(c, w, h);
         if (moving || zooming || fading || backing || (carLow && !ex && lowMoving) || tiltMoving) postInvalidateDelayed(FRAME_MS);
     }
 

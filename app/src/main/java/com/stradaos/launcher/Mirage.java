@@ -461,6 +461,7 @@ final class Mirage {
             float e = pEdge.getStrokeWidth() / 2;
             r.set(e, e, w - e, h - e);
             c.drawRoundRect(r, radius - e, radius - e, pEdge);
+            if (viz) drawViz(c, w, h);
         }
 
         private void build(int w, int h, Object key) {

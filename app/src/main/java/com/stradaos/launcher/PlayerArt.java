@@ -64,7 +64,7 @@ public class PlayerArt extends View {
             c.drawRoundRect(box, k, k, art);
         } else {
             c.drawRoundRect(box, k, k, bg);
-            if (placeholder != null) {
+            if (placeholder != null && !viz) {
                 float sz = box.width() * 0.46f;
                 RectF d = new RectF(box.centerX() - sz / 2, box.centerY() - sz / 2, box.centerX() + sz / 2, box.centerY() + sz / 2);
                 Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -113,7 +113,7 @@ public class PlayerArt extends View {
             c.drawCircle(cx, cy, ra, art);
         } else {
             c.drawCircle(cx, cy, ra, bg);
-            if (placeholder != null) {
+            if (placeholder != null && !viz) {
                 float sz = ra * 0.8f;
                 RectF d = new RectF(cx - sz / 2, cy - sz / 2, cx + sz / 2, cy + sz / 2);
                 Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -139,6 +139,41 @@ public class PlayerArt extends View {
     public void setProgress(float p) {
         progress = p;
         invalidate();
+    }
+
+    /** Visualizador (Radio 51): barras animadas en el centro; level 0 = quietas, 1 = emisión en directo. */
+    protected boolean viz;
+    protected float vizLevel;
+    private final Paint vizP = new Paint(Paint.ANTI_ALIAS_FLAG);
+    void setViz(boolean on, float level) {
+        if (viz == on && vizLevel == level) return;
+        viz = on;
+        vizLevel = level;
+        invalidate();
+    }
+
+    protected void drawViz(Canvas c, float w, float h) {
+        float side = Math.min(w, h) * 0.44f;
+        if (side <= 0) return;
+        float cx = w / 2f, cy = h / 2f;
+        int n = 5;
+        float gap = side * 0.12f;
+        float bw = (side - gap * (n - 1)) / n;
+        float lvl = Math.max(0f, Math.min(1f, vizLevel));
+        long t = System.nanoTime() / 1000000L;
+        vizP.setStyle(Paint.Style.FILL);
+        vizP.setColor(Main.RED);
+        RectF b = new RectF();
+        for (int i = 0; i < n; i++) {
+            float ph = i * 1.7f;
+            float wave = 0.55f + 0.45f * (float) Math.sin(t * 0.006f + ph) * (float) Math.sin(t * 0.0023f + ph * 2.1f);
+            float v = lvl <= 0f ? 0.12f : Math.max(0.14f, wave) * (0.45f + 0.55f * lvl);
+            float bh = side * Math.max(0.08f, Math.min(1f, v));
+            float x = cx - side / 2f + i * (bw + gap);
+            b.set(x, cy - bh / 2f, x + bw, cy + bh / 2f);
+            c.drawRoundRect(b, bw * 0.35f, bw * 0.35f, vizP);
+        }
+        if (lvl > 0f) postInvalidateOnAnimation();
     }
 
     /** Contorno redondeado que empieza arriba al centro y va en el sentido del reloj (para medir el avance). */
@@ -189,7 +224,7 @@ public class PlayerArt extends View {
             c.drawRoundRect(box, ik, ik, art);
         } else {
             c.drawRoundRect(box, ik, ik, bg);
-            if (placeholder != null) {
+            if (placeholder != null && !viz) {
                 float sz = box.width() * 0.4f;
                 RectF d = new RectF(box.centerX() - sz / 2, box.centerY() - sz / 2, box.centerX() + sz / 2, box.centerY() + sz / 2);
                 Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -203,9 +238,14 @@ public class PlayerArt extends View {
     @Override
     protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight();
-        if (disc) { drawDisc(c, w, h); return; }
-        if (tile) { drawTile(c, w, h); return; }
-        if (square) { drawSquare(c, w, h); return; }
+        if (disc) drawDisc(c, w, h);
+        else if (tile) drawTile(c, w, h);
+        else if (square) drawSquare(c, w, h);
+        else drawRound(c, w, h);
+        if (viz) drawViz(c, w, h);
+    }
+
+    private void drawRound(Canvas c, float w, float h) {
         float cx = w / 2f, cy = h / 2f;
         float rr = Math.min(w, h) / 2f - 8 * s;      // radio del anillo
         float ra = rr - 12 * s;                       // radio de la carátula
@@ -230,7 +270,7 @@ public class PlayerArt extends View {
             c.drawCircle(cx, cy, ra, art);
         } else {
             c.drawCircle(cx, cy, ra, bg);
-            if (placeholder != null) {
+            if (placeholder != null && !viz) {
                 float sz = ra * 0.8f;
                 RectF d = new RectF(cx - sz / 2, cy - sz / 2, cx + sz / 2, cy + sz / 2);
                 Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);

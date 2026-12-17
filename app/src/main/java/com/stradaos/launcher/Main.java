@@ -212,6 +212,10 @@ public class Main extends Activity {
     private int linkGen;
     private final Runnable linkRun = new Runnable() { public void run() { processPendingMapsLink(); } };
     private LiveMapView liveMap;
+    // 1.0.21: mapa a pantalla completa (el mismo LiveMapView pasa a una capa sobre todo lo demás y vuelve a su tarjeta)
+    private FrameLayout mapFsOverlay, mapFsHome, mapFsHudHome;
+    private ViewGroup.LayoutParams mapFsHomeLp, mapFsHudLp;
+    private int mapFsHomeIndex, mapFsHudIndex;
     private MediaWatcher mediaWatcher;
     /** 1.0.18: sesión propia para los botones multimedia del coche cuando manejan YouTube o el Corán. */
     private CarMediaSession carMediaSession;
@@ -644,7 +648,16 @@ public class Main extends Activity {
     private Gauge idleGauge;
     private boolean idleSwallow;
 
-    private final Runnable idleRun = new Runnable() { public void run() { showIdle(); } };
+    /** Navegación activa (ruta en curso o rutas propuestas): no se entra en reposo. */
+    private static boolean navActive() { return Nav.active != null || Nav.altRoutes != null; }
+
+    private final Runnable idleRun = new Runnable() { public void run() {
+        if (navActive()) {
+            if (prefs != null && prefs.getBoolean("idle_on", false)) h.postDelayed(idleRun, 15000);
+            return;
+        }
+        showIdle();
+    } };
 
     private void idleReset() {
         h.removeCallbacks(idleRun);
@@ -2826,6 +2839,18 @@ public class Main extends Activity {
                 else if ("video-diag".equals(v)) { showVideoDiag(); }
                 else if (v.startsWith("explorar:")) { if (liveMap != null) { if (v.endsWith("1")) liveMap.explore(); else liveMap.follow(); } }
                 else if (v.startsWith("explorar-zoom:")) { if (liveMap != null) { int d = Integer.parseInt(v.substring(14)); for (int k = 0; k < Math.abs(d); k++) liveMap.zoomBy(d > 0 ? 1 : -1); } }
+                else if (v.startsWith("radio51")) {
+                    openRadio51();
+                    if (radio51 != null) {
+                        if ("radio51:stop".equals(v)) radio51.stopPlayback();
+                        else if (v.startsWith("radio51:")) radio51.play(Integer.parseInt(v.substring(8)));
+                    }
+                }
+                else if (v.startsWith("pantalla-completa")) {
+                    if ("pantalla-completa:1".equals(v)) { if (mapFsOverlay == null) toggleMapFullscreen(); }
+                    else if ("pantalla-completa:0".equals(v)) { if (mapFsOverlay != null) exitMapFullscreen(); }
+                    else toggleMapFullscreen();
+                }
                 else if ("obd-panel".equals(v)) openVehiclePanel();
                 // 2.44: pantalla del celular (StradaOS Link)
                 else if ("celular-panel".equals(v)) openPhonePanel();
@@ -3344,6 +3369,7 @@ public class Main extends Activity {
     @Override
     public void onBackPressed() {
         if (welcome != null) { welcome.skip(); return; }   // 2.38: Atrás salta la bienvenida
+        if (mapFsOverlay != null) { exitMapFullscreen(); return; }
         if (vYtFull) {
             if (videoYtPane != null) videoYtPane.exitFullscreen();
             else setVideoYtFull(false);
@@ -3561,6 +3587,7 @@ public class Main extends Activity {
         ytHiddenViews.clear();
         ytHiddenVis.clear();
         clearPlayerViews();
+        exitMapFullscreen();
         root.removeAllViews();
         prayerTables.clear();
         idleView = null; idleClock = idleDate = idleSpeedTv = null; idleGauge = null;
@@ -6144,6 +6171,11 @@ public class Main extends Activity {
             }
         });
         liveMap.setOwnButtons(premium && Prem.faroFam());   // Faro y Carbono ya tienen + − y centrar
+        // 1.0.21: botón de pantalla completa del mapa (en Faro, Carbono y Premium Cards va debajo de centrar y zoom;
+        // en Sport Cockpit, a la izquierda de centrar: en Cabina solo hay mapa redondo y el botón aparece en la vista Mapa)
+        final boolean faroT0 = premium && Prem.faroFam();
+        float fsTopPx = faroT0 ? ((Prem.cockpit() ? (mapH / 2 - (mapH >= 220 ? 66 : 20)) : (mapH < 200 ? 60 : 152)) * s) : -1;
+        liveMap.setFsButton(new Runnable() { public void run() { toggleMapFullscreen(); } }, fsTopPx, (Prem.cockpit() ? 78 : 12) * s);
         liveMap.setDragExplores(!carousel && !ckPager && !widgets);
         liveMap.exploreListener = new LiveMapView.Listener() { public void onExplore(boolean on) { applyCenterOverlays(); } };
         seedLastLocation();
@@ -6525,6 +6557,62 @@ public class Main extends Activity {
             ov.setVisibility(View.VISIBLE);
             ov.animate().alpha(1f).setDuration(200);
         }
+    }
+
+    /** 1.0.21: el mapa ocupa toda la ventana. Se mueve el mismo LiveMapView (conserva cámara, exploración, ruta y guía). */
+    private void toggleMapFullscreen() {
+        if (liveMap == null || root == null) return;
+        if (mapFsOverlay != null) { exitMapFullscreen(); return; }
+        if (!(liveMap.getParent() instanceof FrameLayout)) return;
+        mapFsHome = (FrameLayout) liveMap.getParent();
+        mapFsHomeLp = liveMap.getLayoutParams();
+        mapFsHomeIndex = mapFsHome.indexOfChild(liveMap);
+        mapFsHome.removeView(liveMap);
+        FrameLayout ov = new FrameLayout(this);
+        ov.setBackgroundColor(BG);
+        ov.setClickable(true);
+        root.addView(ov, new FrameLayout.LayoutParams(-1, -1));
+        ov.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
+        boolean hudMoved = false;
+        if (navHud != null && navHud.getVisibility() == View.VISIBLE && navHud.getParent() instanceof ViewGroup) {
+            ViewGroup hp = (ViewGroup) navHud.getParent();
+            mapFsHudHome = hp instanceof FrameLayout ? (FrameLayout) hp : null;
+            mapFsHudLp = navHud.getLayoutParams();
+            mapFsHudIndex = hp.indexOfChild(navHud);
+            hp.removeView(navHud);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, (int) (72 * s));
+            lp.leftMargin = (int) (12 * s);
+            lp.rightMargin = (int) (12 * s);
+            lp.topMargin = (int) (12 * s);
+            ov.addView(navHud, lp);
+            hudMoved = true;
+        }
+        mapFsOverlay = ov;
+        liveMap.setFullscreen(true, (hudMoved ? 12 + 72 + 8 : 12) * s);
+    }
+
+    private void exitMapFullscreen() {
+        FrameLayout ov = mapFsOverlay;
+        if (ov == null) return;
+        mapFsOverlay = null;
+        // la guía vuelve a su tarjeta antes que el mapa: mapFsHudIndex se midió sin el mapa en la tarjeta
+        if (navHud != null && navHud.getParent() == ov) {
+            ov.removeView(navHud);
+            if (mapFsHudHome != null) {
+                int idx = Math.max(0, Math.min(mapFsHudIndex, mapFsHudHome.getChildCount()));
+                mapFsHudHome.addView(navHud, idx, mapFsHudLp);
+            }
+        }
+        if (liveMap != null) {
+            if (liveMap.getParent() == ov) ov.removeView(liveMap);
+            liveMap.setFullscreen(false, 0);
+            if (mapFsHome != null) {
+                int idx = Math.max(0, Math.min(mapFsHomeIndex, mapFsHome.getChildCount()));
+                mapFsHome.addView(liveMap, idx, mapFsHomeLp);
+            }
+        }
+        if (ov.getParent() == root) root.removeView(ov);
+        mapFsHome = null; mapFsHomeLp = null; mapFsHudHome = null; mapFsHudLp = null;
     }
 
     /** Mientras se arma la tarjeta: lo que el velocímetro chico ocupa a la derecha (para los botones de «Explorar»). */
@@ -11217,11 +11305,12 @@ public class Main extends Activity {
             ckLogo.setScaleY(1 - 0.3f * t);
             ckLogo.setVisibility(a <= 0.01f ? View.INVISIBLE : View.VISIBLE);
         }
+        float uiA = Math.max(0f, (t - 0.6f) / 0.4f);
         if (ckMapUi != null) {
-            float a = Math.max(0f, (t - 0.6f) / 0.4f);
-            ckMapUi.setAlpha(a);
-            ckMapUi.setVisibility(a <= 0.01f ? View.GONE : View.VISIBLE);
+            ckMapUi.setAlpha(uiA);
+            ckMapUi.setVisibility(uiA <= 0.01f ? View.GONE : View.VISIBLE);
         }
+        if (liveMap != null) liveMap.setFsButtonVisible(uiA > 0.01f);
         if (ckTap != null) ckTap.setVisibility(t < 0.01f ? View.VISIBLE : View.GONE);
         // en Cabina, tocar fuera del círculo no debe entrar a «Explorar» en el mapa escondido
         if (ckHoleMask != null) {
@@ -14737,6 +14826,12 @@ public class Main extends Activity {
     /** 1.0.18: control de la música; lo usan los botones del reproductor y las teclas del coche con destino «Audio player». */
     private void mediaCommand(final int code) {
         int which = code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0;
+        if (radio51 != null && radio51.isOn()) {
+            // Radio 51 manda mientras suena: play/pausa y anterior/siguiente cambian de emisora
+            if (which == 0) radio51.togglePause();
+            else radio51.step(which);
+            return;
+        }
         boolean done = false;
 
         if (mediaWatcher != null && "ms".equals(curOrigin)) {
@@ -14909,8 +15004,12 @@ public class Main extends Activity {
 
     private void updatePlayIcon() {
         if (playIc == null) return;
-        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        boolean on = playingState != null ? playingState : am.isMusicActive();
+        boolean on;
+        if (radio51 != null && radio51.isOn()) on = radio51.isLive();
+        else {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            on = playingState != null ? playingState : am.isMusicActive();
+        }
         playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
         if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
     }
@@ -15416,8 +15515,18 @@ public class Main extends Activity {
         return (sec / 60) + ":" + (sec % 60 < 10 ? "0" : "") + (sec % 60);
     }
 
+    /** 1.0.21: Radio 51 avisa cuando cambia su estado; la tarjeta de audio y el visualizador se actualizan. */
+    void onRadio51Changed() {
+        renderTrack();
+    }
+
     private void renderTrack() {
         if (trackTv == null) return;
+        if (radio51 != null && radio51.isOn() && playerArt != null) {
+            renderRadio51();
+            return;
+        }
+        playerArt.setViz(false, 0);
         if (curTitle == null && curArtist == null) {
             notifHint = wantsNotifAccess();
             trackTv.setText(I18n.t(notifHint ? "Music playing" : "Nothing playing"));
@@ -15443,6 +15552,36 @@ public class Main extends Activity {
             playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
             if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
         }
+    }
+
+    /** Radio 51 en la tarjeta de audio: emisora, estado de la conexión en vivo y visualizador animado. */
+    private void renderRadio51() {
+        Radio51 r = radio51;
+        if (r == null || !r.isOn() || trackTv == null) return;
+        notifHint = wantsNotifAccess();
+        trackTv.setText(I18n.t(r.stationName()));
+        if (r.isError()) artistTv.setText(I18n.t("Could not play this station. Check the connection and try again"));
+        else if (r.isPaused()) artistTv.setText(I18n.t("Paused"));
+        else if (r.isLive()) artistTv.setText(I18n.t("Live"));
+        else artistTv.setText(I18n.t("Connecting…"));
+        sourceTv.setText(I18n.t("Radio 51").toUpperCase(I18n.loc));
+        timePosTv.setText((r.stationIndex() + 1) + " / " + r.stationCount());
+        if (playerArt != null) {
+            playerArt.setArt(null);
+            playerArt.setProgress(-1);
+            playerArt.setViz(true, radioVizLevel(r));
+        }
+        if (faroBar != null) faroBar.set(-1);
+        if (cdPosTv != null) { cdPosTv.setText(""); cdDurTv.setText(""); }
+        if (playIc != null) {
+            boolean on = r.isLive();
+            playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+            if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    private static float radioVizLevel(Radio51 r) {
+        return r == null ? 0f : r.isLive() ? 1f : r.isConnecting() ? 0.25f : 0f;
     }
 
     /**
@@ -15502,6 +15641,17 @@ public class Main extends Activity {
 
     private void updateProgress() {
         updateCardsVol();
+        if (radio51 != null && radio51.isOn()) {
+            if (playerArt != null && trackTv != null) {
+                playerArt.setViz(true, radioVizLevel(radio51));
+                if (playIc != null) {
+                    boolean on = radio51.isLive();
+                    playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+                    if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+                }
+            }
+            return;
+        }
         if (cdPosTv != null) {
             boolean has = playerArt != null && (curTitle != null || curArtist != null) && durMs > 0;
             cdPosTv.setText(has && posKnown ? fmt(currentPos()) : "");
