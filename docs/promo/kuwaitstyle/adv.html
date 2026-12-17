@@ -87,6 +87,9 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
   padding:5px 14px;border-radius:999px;display:flex;align-items:center;gap:8px}
 .chip:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--a)}
 .chip.g:before{background:#3EDB8B}
+.chip.na:before{display:none}
+.chip img.and{display:block;height:20px;width:auto}
+.sq .chip img.and{height:18px}
 
 /* pantalla principal */
 .hero{margin-top:8px;position:relative;flex:none}
@@ -113,7 +116,7 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 .src .hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .src .hd b{font-size:20px;font-weight:700}
 .src .hd span{font-size:13.5px;color:#8E95A0}
-.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.tiles{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
 .t{display:flex;flex-direction:column;align-items:center;text-align:center}
 .plate{width:100%;height:66px;border-radius:13px;display:flex;align-items:center;justify-content:center;padding:8px 11px;overflow:hidden}
 .plate.w{background:#fff}
@@ -154,7 +157,7 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
     <p class="sub">مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، طقس الأرصاد، راديو 51 وقنوات تلفزيون الكويت، القرآن وYouTube — بواجهة عربية كاملة.</p>
 
     <div class="chips">
-      <div class="chip g">أندرويد 4.1 فأحدث</div>
+      <div class="chip na"><img class="and" src="a/android.svg" alt="Android">أندرويد 4.1 فأحدث</div>
       <div class="chip g">مفتوح المصدر GPL-3.0</div>
       <div class="chip">واجهة عربية كاملة</div>
       <div class="chip">بدون حساب أو اشتراك</div>
@@ -169,7 +172,7 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 
     <div class="feats">
       <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><path d="M15 3a9 9 0 1 0 6 15 7.5 7.5 0 0 1-6-15Z"/></svg></div>
-        <div><b>مواقيت الصلاة الرسمية</b><span>أوقات وزارة الأوقاف، أقرب مسجد وإقامته، والأذان</span></div></div>
+        <div><b>مواقيت الصلاة الرسمية</b><span>أوقات وزارة الشؤون الإسلامية، أقرب مسجد وإقامته، والأذان</span></div></div>
       <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
         <div><b>خريطة كويت فايندر الرسمية</b><span>نفس خريطة التطبيق الرسمي، بملاحة مدمجة وملء الشاشة</span></div></div>
       <div class="f"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3"/><path d="M17.5 10a4.5 4.5 0 0 1 0 9H9a5 5 0 0 1-1-9.9"/></svg></div>
@@ -185,7 +188,7 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
     <div class="src">
       <div class="hd"><b>بيانات رسمية من مصادرها</b><span>تطبيق فردي غير رسمي، غير تابع للجهات الحكومية</span></div>
       <div class="tiles">
-        <div class="t"><div class="plate w"><img src="a/awqaf.png" alt="وزارة الأوقاف"></div><b>وزارة الأوقاف</b><span>مواقيت الصلاة</span></div>
+        <div class="t"><div class="plate w"><img src="a/awqaf.png" alt="وزارة الشؤون الإسلامية"></div><b>وزارة الشؤون الإسلامية</b><span>مواقيت الصلاة</span></div>
         <div class="t"><div class="plate w"><img src="a/masajed.png" alt="مساجد الكويت"></div><b>مساجد الكويت</b><span>بيانات المسجد والإقامة</span></div>
         <div class="t"><div class="plate w"><img src="a/kf.png" alt="كويت فايندر"></div><b>كويت فايندر</b><span>الخريطة الرسمية · PACI</span></div>
         <div class="t"><div class="plate w"><img src="a/osm.svg" alt="OpenStreetMap"></div><b>OpenStreetMap</b><span>الخرائط المفتوحة</span></div>
