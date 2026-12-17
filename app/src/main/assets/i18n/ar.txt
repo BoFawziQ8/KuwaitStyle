@@ -2885,3 +2885,7 @@ Live radio stations via the official 51 service (51.com.kw/radio-live)	محطا�
 The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	محطات الراديو العشر في خدمة 51 الرسمية (51.com.kw/radio-live)، تُشغَّل من بثوثها المباشرة العامة. KuwaitStyle غير تابع لخدمة 51.
 Audio on the idle screen	الصوتيات في شاشة السكون
 Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation	يعرض تحت الساعة ما يعمل من صوتيات: راديو 51 مع حالة الاتصال، أو مشغّل الموسيقى، أو تلاوة القرآن
+Change window	تغيير النافذة
+Hide this window	إخفاء هذه النافذة
+Photo…	الصورة…
+Vehicle card hidden. Show it again from Settings → Appearance	أُخفيت بطاقة المركبة. أظهرها مجدداً من الإعدادات ← المظهر

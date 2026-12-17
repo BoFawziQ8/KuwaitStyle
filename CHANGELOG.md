@@ -2,6 +2,14 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.23
+- **Home from scratch: rearrange the windows by dragging**: press and hold a cell for a moment and it lifts under your finger; drag it over another cell and that cell slides smoothly into the freed place, so the windows line up again while you drag. Release and the new order is saved. It works on every kind of cell — prayer times, map, audio player, vehicle card, YouTube and apps — and releasing without moving still opens the «Change window» list.
+- **Change any window with a long press**: a long press on any window of the home-from-scratch grid now opens «Change window» with every window type — Navigation, Vehicle card, Prayer times, Audio player and YouTube — and choosing one replaces the cell. It also works when the cell is an app, the YouTube window, the map or the audio player, which ignored the long press before.
+- **Classic and free themes: change windows with a long press**: a long press on the extra window beside the map offers Off, Prayer times, Audio player, YouTube or a Widget; the right card swaps between Prayer times and Audio player; the vehicle card can be hidden (and shown again from Settings → Appearance) or have its photo changed.
+- **The prayer-times window fits its cell**: in wide and tall cells of the home-from-scratch grid the prayer-times card now uses the whole space — a two-column layout, a readable table, the iqama countdown (ring or bar), the full mosque name and the iqama timeline — at every font size, including Extra Large.
+- **No duplicate prayer bar in the YouTube window**: when the home-from-scratch grid already has a Prayer-times cell, the YouTube window no longer repeats the prayer and iqama strip above the video.
+- **Idle screen fits large fonts**: with Large or Extra Large text, every element of the screensaver — clock and date, prayer times, iqama, speed and the audio line — now scales to fit the screen with its margin, with nothing cut off, overlapped or moved out of place. Everything in 1.0.22 is included.
+
 ## KuwaitStyle 1.0.22
 - **Audio on the idle screen**: the screensaver clock now shows what audio is playing, right under the time and date — the Radio 51 station with its live connection state (Live, Connecting…, Paused or a connection error), the music track title, artist and source (Bluetooth, USB, Android Auto…), or the Quran surah with its reciter and state (Playing, Loading…, Paused). When nothing is playing it says «Nothing playing», and it updates live while the screen is on.
 - **Option in Settings**: **Settings → System → Idle screen → Audio on the idle screen** turns the audio line on or off (on by default), right under the idle speed option; the same section still has «Preview now» to see the idle screen immediately. Everything in 1.0.21 is included.

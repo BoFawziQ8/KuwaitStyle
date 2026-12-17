@@ -2488,6 +2488,60 @@ final class YouTubePane extends FrameLayout {
         if (prayerBar != null) prayerBar.setRtl(rtl);
     }
 
+    // ------------------------- long press (cambiar ventana) -------------------------
+
+    private View.OnLongClickListener windowLongPress;
+    private boolean lpDown, lpFired;
+    private float lpX, lpY;
+    private final Runnable lpTask = new Runnable() {
+        public void run() {
+            if (!lpDown || windowLongPress == null) return;
+            lpDown = false;
+            lpFired = true;
+            MotionEvent c = MotionEvent.obtain(android.os.SystemClock.uptimeMillis(), android.os.SystemClock.uptimeMillis(),
+                    MotionEvent.ACTION_CANCEL, lpX, lpY, 0);
+            try { YouTubePane.super.dispatchTouchEvent(c); } catch (Throwable ignored) { }
+            c.recycle();
+            windowLongPress.onLongClick(YouTubePane.this);
+        }
+    };
+
+    /** Pulsación larga sobre el contenido del video; la cabecera (buscador y controles) sigue siendo suya. */
+    void setWindowLongPress(View.OnLongClickListener l) {
+        windowLongPress = l;
+        if (l == null) { removeCallbacks(lpTask); lpDown = false; lpFired = false; }
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (windowLongPress == null || userFull) return super.dispatchTouchEvent(ev);
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            int hb = header != null && header.getVisibility() == View.VISIBLE ? column.getTop() + header.getBottom() : -1;
+            lpDown = hb < 0 || ev.getY() > hb;
+            lpFired = false;
+            lpX = ev.getX(); lpY = ev.getY();
+            removeCallbacks(lpTask);
+            if (lpDown) postDelayed(lpTask, 650);
+        } else if (action == MotionEvent.ACTION_MOVE) {
+            if (lpDown) {
+                int slop = android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop();
+                if (Math.abs(ev.getX() - lpX) > slop || Math.abs(ev.getY() - lpY) > slop) {
+                    lpDown = false;
+                    removeCallbacks(lpTask);
+                }
+            }
+            if (lpFired) return true;
+        } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            boolean swallow = lpFired && action == MotionEvent.ACTION_UP;
+            lpDown = false;
+            lpFired = false;
+            removeCallbacks(lpTask);
+            if (swallow) return true;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+
     // ------------------------- lifecycle -------------------------
 
     void onPause() {
