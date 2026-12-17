@@ -1,0 +1,70 @@
+# KuwaitStyle — social posts (for use with kuwaitstyle-ad-1080x1350 / -1080x1080)
+
+## X / Twitter — Arabic
+
+شاشتك في السيارة، كويتية بالكامل.
+
+كويت ستايل: واجهة أندرويد مجانية مفتوحة المصدر — مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، الطقس، راديو 51 وتلفزيون الكويت، القرآن وYouTube. بلا إعلانات ولا حساب.
+
+github.com/BoFawziQ8/KuwaitStyle
+
+#كويت_ستايل #أندرويد
+
+## X / Twitter — English
+
+Your car screen, fully Kuwaiti.
+
+KuwaitStyle: free open-source Android launcher — official Awqaf prayer times, Kuwait Finder map + built-in nav, Met weather, Radio 51, Kuwait TV, Quran & YouTube. No ads, no account.
+
+github.com/BoFawziQ8/KuwaitStyle
+
+#KuwaitStyle #Kuwait
+
+## Facebook / Instagram — Arabic
+
+شاشتك في السيارة، كويتية بالكامل.
+
+«كويت ستايل» (KuwaitStyle) واجهة أندرويد مجانية ومفتوحة المصدر لشاشات السيارات، تجمع لك في مكان واحد:
+
+- مواقيت الصلاة الرسمية من وزارة الأوقاف، مع أقرب مسجد وإقامته والأذان.
+- خريطة كويت فايندر الرسمية بملاحة مدمجة وملء الشاشة.
+- الطقس والتحذيرات الرسمية من إدارة الأرصاد الجوية.
+- راديو 51 (١٠ محطات) وقنوات تلفزيون الكويت (٨ قنوات) مباشرة داخل السيارة.
+- القرآن الكريم وYouTube داخل النافذة بلا حساب.
+- شاشة سكون تعرض الساعة والسرعة والمواقيت وما يعمل من صوتيات، مع ثيمات متعددة.
+
+يعمل من أندرويد 4.1 فأحدث، بلا حساب ولا اشتراك ولا إعلانات، ورخصته GPL-3.0 ومصدره البرمجي متاح للجميع.
+
+رابط البرنامج:
+https://github.com/BoFawziQ8/KuwaitStyle
+
+تطوير فردي شخصي غير رسمي، وغير تابع للجهات الحكومية. الشعارات المعروضة ملك لأصحابها وتُعرض للتعريف بمصادر البيانات فقط.
+
+#كويت_ستايل #KuwaitStyle #الكويت #أندرويد #شاشة_سيارة #مفتوح_المصدر
+
+## Facebook / Instagram — English
+
+Your car screen, fully Kuwaiti.
+
+KuwaitStyle is a free, open-source Android launcher for car screens that brings together:
+
+- Official prayer times from the Ministry of Awqaf, with the nearest mosque, its iqama and the adhan.
+- The official Kuwait Finder map with built-in navigation and full-screen mode.
+- Official weather and warnings from the Meteorological Department.
+- Radio 51 (10 stations) and Kuwait TV (8 channels) live in the car.
+- The Holy Quran and YouTube in a window, with no account.
+- An idle screen with clock, speed, prayer times and what audio is playing, plus multiple themes.
+
+Runs on Android 4.1 and newer. No account, no subscription, no ads. GPL-3.0, source code open to everyone.
+
+https://github.com/BoFawziQ8/KuwaitStyle
+
+A personal, unofficial project, not affiliated with any government entity. Logos belong to their owners and are shown only to credit the data sources.
+
+#KuwaitStyle #Kuwait #Android #CarLauncher #OpenSource
+
+## WhatsApp / Telegram — short
+
+معك شاشة سيارة أندرويد؟ جرّب «كويت ستايل» (KuwaitStyle) — واجهة مجانية مفتوحة المصدر تجمع مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، الطقس، راديو 51 وتلفزيون الكويت، والقرآن وYouTube، بلا إعلانات ولا حساب.
+
+https://github.com/BoFawziQ8/KuwaitStyle
