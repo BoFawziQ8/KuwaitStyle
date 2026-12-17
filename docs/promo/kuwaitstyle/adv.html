@@ -26,7 +26,7 @@ body{font-family:D,sans-serif;color:var(--t);-webkit-font-smoothing:antialiased}
   background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
 .card{position:absolute;inset:22px;border-radius:34px;border:1px solid var(--line);
   background:linear-gradient(160deg,rgba(255,255,255,.035),rgba(255,255,255,.01) 40%,rgba(0,0,0,.15));pointer-events:none}
-.c{position:absolute;inset:22px;padding:24px 26px 18px;display:flex;flex-direction:column}
+.c{position:absolute;inset:22px;padding:20px 26px 16px;display:flex;flex-direction:column}
 
 .top{display:flex;justify-content:space-between;align-items:center;flex:none}
 .brand{display:flex;align-items:center;gap:14px}
@@ -37,7 +37,7 @@ body{font-family:D,sans-serif;color:var(--t);-webkit-font-smoothing:antialiased}
   font-weight:700;font-size:17px;padding:8px 16px;border-radius:999px}
 .pill i{width:8px;height:8px;border-radius:50%;background:#3EDB8B;display:block}
 
-.kick{font-weight:700;font-size:19px;color:var(--a2);margin-top:12px;display:flex;align-items:center;gap:10px}
+.kick{font-weight:700;font-size:19px;color:var(--a2);margin-top:8px;display:flex;align-items:center;gap:10px}
 .kick:before{content:"";width:26px;height:3px;border-radius:2px;background:var(--a)}
 h1{font-weight:900;line-height:1.12;letter-spacing:-.6px;margin-top:2px}
 h1 em{font-style:normal;color:var(--a)}
@@ -47,15 +47,15 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 .sq p.sub{font-size:22px}
 .sq .kick,.sq p.sub{display:none}
 .sq .chips{margin-top:10px}
-.sq .scr{width:610px}
+.sq .scr{width:560px}
 .sq .feats{gap:6px 20px;margin-top:10px}
 .sq .plate{height:62px}
 .sq .brand img{width:50px;height:50px}
 .sq .brand b{font-size:28px}
 .sq .c{padding:20px 26px 14px}
-.sq h1{font-size:64px}
+.sq h1{font-size:60px}
 .sq .chip{font-size:15.5px;padding:4px 13px}
-.sq .scr{width:522px;border-radius:20px}
+.sq .scr{width:455px;border-radius:20px}
 .sq .lab{top:-14px;font-size:14.5px;padding:4px 12px}
 .sq .feats{gap:5px 20px;margin-top:8px}
 .sq .f b{font-size:17.5px}
@@ -72,6 +72,13 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 .sq .foot{margin-top:6px;padding-top:6px}
 .sq .foot .gh{font-size:16px}
 .sq .disc{font-size:11px;margin-top:3px}
+.sq .foot{margin-top:5px;padding-top:5px}
+.sq .qr{width:116px;height:116px;padding:8px;border-radius:15px}
+.sq .qr img{width:100px;height:100px}
+.sq .dl{gap:10px}
+.sq .dlt b{font-size:24px}
+.sq .dlt span{font-size:13px}
+.sq .dlt small{font-size:11.5px}
 
 .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 .chip{font-size:16.5px;font-weight:500;color:#E3E6EA;background:rgba(255,255,255,.055);border:1px solid var(--line);
@@ -80,18 +87,18 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 .chip.g:before{background:#3EDB8B}
 
 /* pantalla principal */
-.hero{margin-top:12px;position:relative;flex:none}
+.hero{margin-top:8px;position:relative;flex:none}
 .scr{position:relative;margin:0 auto;background:#050608;border-radius:22px;padding:9px;border:1px solid rgba(255,255,255,.14);
   box-shadow:0 30px 80px rgba(0,0,0,.65),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
 .scr img{display:block;width:100%;border-radius:15px}
-.port .scr{width:700px}
-.sq .scr{width:690px}
+.port .scr{width:600px}
+.sq .scr{width:560px}
 .lab{position:absolute;top:-15px;right:22px;background:var(--a);border:1px solid var(--a);color:#fff;font-weight:700;
   font-size:15.5px;padding:5px 14px;border-radius:999px;white-space:nowrap;z-index:3;box-shadow:0 6px 18px rgba(254,50,17,.35)}
 .lab.d{background:#1B1E25;border-color:var(--line);color:#E8EAED;box-shadow:none}
 
 /* características */
-.feats{display:grid;grid-template-columns:1fr 1fr;gap:7px 22px;margin-top:12px;flex:none}
+.feats{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin-top:10px;flex:none}
 .f{display:flex;align-items:flex-start;gap:11px}
 .ico{flex:none;width:34px;height:34px;border-radius:10px;background:rgba(254,50,17,.14);border:1px solid rgba(254,50,17,.36);
   display:flex;align-items:center;justify-content:center}
@@ -115,14 +122,17 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
 .t b{display:block;font-size:14.5px;font-weight:700;margin-top:5px;line-height:1.2}
 .t span{display:block;font-size:12px;color:#8E95A0;margin-top:1px}
 
-.foot{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none}
-.foot .gh{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:500;color:#E3E6EA;white-space:nowrap}
-.foot .gh small{font-size:13.5px;color:#8E95A0;font-weight:400}
-.foot .gh svg{flex:none}
+.foot{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:14px;flex:none}
+.dl{display:flex;align-items:center;gap:14px}
+.qr{flex:none;width:149px;height:149px;background:#fff;border-radius:18px;padding:12px}
+.qr img{display:block;width:125px;height:125px}
+.dlt span{display:block;font-size:15px;color:#9AA1AB}
+.dlt b{display:block;font-size:30px;font-weight:700;line-height:1.15;color:#fff;letter-spacing:-.2px;direction:ltr;unicode-bidi:isolate;text-align:right}
+.dlt small{display:block;font-size:13px;color:#8E95A0;margin-top:2px;direction:ltr;unicode-bidi:isolate;text-align:right}
 .foot .dev{display:flex;align-items:center;gap:9px;font-size:14.5px;color:#9AA1AB}
 .foot .dev img{height:30px;border-radius:7px;background:#fff;padding:2px}
 .foot .dev b{color:#E3E6EA;font-weight:500}
-.disc{font-size:12px;color:#7E8590;margin-top:5px;flex:none;line-height:1.45}
+.disc{font-size:12px;color:#7E8590;margin-top:4px;flex:none;line-height:1.45}
 </style>
 </head>
 <body class="port">
@@ -183,9 +193,13 @@ p.sub{color:#C9CDD4;font-size:22.5px;line-height:1.45;margin-top:8px}
     </div>
 
     <div class="foot">
-      <div class="gh">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="#E3E6EA"><path d="M12 .8a11.2 11.2 0 0 0-3.54 21.82c.56.1.77-.24.77-.54v-1.9c-3.12.68-3.78-1.5-3.78-1.5-.5-1.3-1.24-1.64-1.24-1.64-1.02-.7.08-.68.08-.68 1.12.08 1.7 1.15 1.7 1.15 1 1.7 2.6 1.2 3.24.92.1-.72.4-1.2.7-1.48-2.5-.28-5.12-1.25-5.12-5.55 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.1-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.6 1.54.22 2.68.1 2.96.72.78 1.15 1.78 1.15 3 0 4.3-2.63 5.27-5.13 5.55.4.35.76 1.03.76 2.07v3.07c0 .3.2.65.78.54A11.2 11.2 0 0 0 12 .8Z"/></svg>
-        github.com/BoFawziQ8/KuwaitStyle <small>· GPL-3.0</small>
+      <div class="dl">
+        <div class="qr"><img src="a/qr.png" alt="https://is.gd/KuwaitStyle"></div>
+        <div class="dlt">
+          <span>حمّل التطبيق مجانًا</span>
+          <b>is.gd/KuwaitStyle</b>
+          <small>github.com/BoFawziQ8/KuwaitStyle · GPL-3.0</small>
+        </div>
       </div>
       <div class="dev"><b>تطوير</b><img src="a/bofawzi.png" alt="BoFawzi"> BoFawzi</div>
     </div>
