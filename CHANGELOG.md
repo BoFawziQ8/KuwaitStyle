@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.22
+- **Audio on the idle screen**: the screensaver clock now shows what audio is playing, right under the time and date — the Radio 51 station with its live connection state (Live, Connecting…, Paused or a connection error), the music track title, artist and source (Bluetooth, USB, Android Auto…), or the Quran surah with its reciter and state (Playing, Loading…, Paused). When nothing is playing it says «Nothing playing», and it updates live while the screen is on.
+- **Option in Settings**: **Settings → System → Idle screen → Audio on the idle screen** turns the audio line on or off (on by default), right under the idle speed option; the same section still has «Preview now» to see the idle screen immediately. Everything in 1.0.21 is included.
+
 ## KuwaitStyle 1.0.21
 - **Navigation keeps the screen awake**: while a route is active — on the home screen or anywhere else in the app — the screensaver no longer starts. When navigation ends, the screensaver goes back to its normal countdown.
 - **Radio 51 in the audio player**: while Radio 51 is playing, the audio player shows the station name, its live connection state (Live, Connecting…, Paused or a connection error) and an animated visualiser where the cover art sits, in every theme. The player's play/pause button pauses and resumes the stream, previous/next switch stations, and the car's media buttons follow the same controls when they are set to Audio player.
