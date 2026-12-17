@@ -1,12 +1,14 @@
 # KuwaitStyle — social posts (for use with kuwaitstyle-ad-1080x1350 / -1080x1080)
 
+Download link: **is.gd/KuwaitStyle** (always the latest APK, backup tinyurl.com/KuwaitStyle; source is.gd/KuwaitStyle)
+
 ## X / Twitter — Arabic
 
 شاشتك في السيارة، كويتية بالكامل.
 
 كويت ستايل: واجهة أندرويد مجانية مفتوحة المصدر — مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، الطقس، راديو 51 وتلفزيون الكويت، القرآن وYouTube. بلا إعلانات ولا حساب.
 
-github.com/BoFawziQ8/KuwaitStyle
+is.gd/KuwaitStyle
 
 #كويت_ستايل #أندرويد
 
@@ -16,7 +18,7 @@ Your car screen, fully Kuwaiti.
 
 KuwaitStyle: free open-source Android launcher — official Awqaf prayer times, Kuwait Finder map + built-in nav, Met weather, Radio 51, Kuwait TV, Quran & YouTube. No ads, no account.
 
-github.com/BoFawziQ8/KuwaitStyle
+is.gd/KuwaitStyle
 
 #KuwaitStyle #Kuwait
 
@@ -35,8 +37,9 @@ github.com/BoFawziQ8/KuwaitStyle
 
 يعمل من أندرويد 4.1 فأحدث، بلا حساب ولا اشتراك ولا إعلانات، ورخصته GPL-3.0 ومصدره البرمجي متاح للجميع.
 
-رابط البرنامج:
-https://github.com/BoFawziQ8/KuwaitStyle
+رابط التحميل:
+https://is.gd/KuwaitStyle
+المصدر المفتوح: https://github.com/BoFawziQ8/KuwaitStyle
 
 تطوير فردي شخصي غير رسمي، وغير تابع للجهات الحكومية. الشعارات المعروضة ملك لأصحابها وتُعرض للتعريف بمصادر البيانات فقط.
 
@@ -57,7 +60,8 @@ KuwaitStyle is a free, open-source Android launcher for car screens that brings 
 
 Runs on Android 4.1 and newer. No account, no subscription, no ads. GPL-3.0, source code open to everyone.
 
-https://github.com/BoFawziQ8/KuwaitStyle
+https://is.gd/KuwaitStyle
+Source: https://github.com/BoFawziQ8/KuwaitStyle
 
 A personal, unofficial project, not affiliated with any government entity. Logos belong to their owners and are shown only to credit the data sources.
 
@@ -67,4 +71,4 @@ A personal, unofficial project, not affiliated with any government entity. Logos
 
 معك شاشة سيارة أندرويد؟ جرّب «كويت ستايل» (KuwaitStyle) — واجهة مجانية مفتوحة المصدر تجمع مواقيت الصلاة الرسمية، خريطة كويت فايندر بملاحة مدمجة، الطقس، راديو 51 وتلفزيون الكويت، والقرآن وYouTube، بلا إعلانات ولا حساب.
 
-https://github.com/BoFawziQ8/KuwaitStyle
+https://is.gd/KuwaitStyle

@@ -50,10 +50,11 @@ jobs:
           VER="${GITHUB_REF_NAME#v}"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           cp "$APK" "KuwaitStyle-$VER.apk"
+          cp "$APK" "KuwaitStyle.apk"
           NOTES=$(printf 'KuwaitStyle %s\n\n- Free and open source, based on StradaOS (GPL-3.0). No purchases or paid features.\n- Prayer times (Kuwait 18°/17.5°) on the home card and the screensaver.\n- The live map can be replaced with any Android widget.\n- Full Arabic and English, plus 10 more languages; Islamic greeting at startup.\n\n[](#lang-ar)\n\nكويت ستايل %s\n\n- مجاني ومفتوح المصدر، مبني على StradaOS (رخصة GPL-3.0). لا مشتريات ولا ميزات مدفوعة.\n- مواقيت الصلاة (الكويت 18°/17.5°) في بطاقة الموسيقى وشاشة السكون.\n- يمكن استبدال الخريطة المباشرة بأي ودجت من أندرويد.\n- دعم كامل للعربية والإنجليزية و10 لغات أخرى، مع تحية إسلامية عند التشغيل.' "$VER" "$VER")
           if gh release view "v$VER" >/dev/null 2>&1; then
-            gh release upload "v$VER" "KuwaitStyle-$VER.apk" --clobber
+            gh release upload "v$VER" "KuwaitStyle-$VER.apk" "KuwaitStyle.apk" --clobber
             gh release edit "v$VER" --title "KuwaitStyle $VER" --notes "$NOTES"
           else
-            gh release create "v$VER" "KuwaitStyle-$VER.apk" --title "KuwaitStyle $VER" --notes "$NOTES"
+            gh release create "v$VER" "KuwaitStyle-$VER.apk" "KuwaitStyle.apk" --title "KuwaitStyle $VER" --notes "$NOTES"
           fi
