@@ -4250,6 +4250,66 @@ public class Main extends Activity {
         parent.addView(quranPill, qlp);
     }
 
+    // KuwaitStyle: «One-button split» — divide la pantalla entre dos apps elegidas en Ajustes (división nativa, Android 12L+)
+    static final String SPLIT_APP1 = "split_app_1", SPLIT_APP2 = "split_app_2";
+
+    private void addSplitPill(LinearLayout parent, float marginLeft, float maxW, boolean compact) {
+        LinearLayout p = new LinearLayout(this);
+        p.setGravity(Gravity.CENTER_VERTICAL);
+        if (premiumActive()) p.setBackground(glass(14));
+        else p.setBackground(round(CIRCLE, 14));
+        int hpad = (int) ((compact ? 8f : 9f) * s);
+        p.setPadding(hpad, (int) (4 * s), hpad, (int) (4 * s));
+        float isz = compact ? 15f : 17f;
+        ImageView ic = icon("splitscreen", isz);
+        p.addView(ic, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
+        TextView lt = tv("Split screen", compact ? 12.5f : 13f, TEXT, true);
+        lt.setSingleLine(true);
+        lt.setEllipsize(TextUtils.TruncateAt.END);
+        lt.setMaxWidth((int) (maxW * s));
+        lt.setPadding((int) (6 * s), 0, 0, 0);
+        p.addView(lt);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = (int) (marginLeft * s);
+        lp.gravity = Gravity.CENTER_VERTICAL;
+        p.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSplitScreen(); } });
+        parent.addView(p, lp);
+    }
+
+    private String splitAppLabel(String key) {
+        String spec = prefs.getString(key, null);
+        if (spec == null || spec.length() == 0) return I18n.t("None");
+        String comp = spec.startsWith("app:") ? spec.substring(4) : spec;
+        ComponentName cn = ComponentName.unflattenFromString(comp);
+        if (cn != null && !installed(cn.getPackageName())) return I18n.t("Not installed");
+        return labelOf(comp);
+    }
+
+    private void pickSplitApp(final String key, String title) {
+        pickApp(title, null, null, true, new TargetCb() { public void on(String target) {
+            prefs.edit().putString(key, target).apply();
+            if (settingsView != null) showSettings(C_HOME);
+            else rebuild();
+        }});
+    }
+
+    /** Botón «One-button split»: abre las dos apps elegidas, cada una en una mitad (división nativa, Android 12L+). */
+    private void openSplitScreen() {
+        if (SDK < 32) {
+            new TB(this, dlg()).setTitle("Split screen")
+                .setMessage("One-button split needs Android 12L or newer on this screen")
+                .setPositiveButton("OK", null).show();
+            return;
+        }
+        String a = prefs.getString(SPLIT_APP1, null), b = prefs.getString(SPLIT_APP2, null);
+        if (SplitPairActivity.appIntent(this, a) == null || SplitPairActivity.appIntent(this, b) == null) {
+            toast("Choose the two apps for the split in Settings → Home screen");
+            if (settingsView == null) showSettings(C_HOME);
+            return;
+        }
+        SplitPairActivity.launch(this, a, b, prefs.getBoolean("split_swap", false));
+    }
+
     private void buildTop() {
         quranPill = null; quranPillTv = null; quranPillIc = null;
         topLeftCluster = null; topRightCluster = null;
@@ -4284,6 +4344,7 @@ public class Main extends Activity {
         }
         // KuwaitStyle: barra de la recitación (toca para abrir el reproductor del Corán)
         addQuranPill(row, 12, 145, false);
+        addSplitPill(row, 8, 90, true);
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setBackground(round(CIRCLE, 14));
@@ -8677,6 +8738,7 @@ public class Main extends Activity {
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Web browser", "public"}, {"files", "Files", "folder"},
         {"nav_home", "Navigate Home", "location_on"}, {"nav_work", "Navigate Work", "directions_car"},
         {"obd", "Vehicle (OBD-II)", "car_repair"}, {"phone", "Phone", "phone_android"},
+        {"split", "One-button split", "splitscreen"},
         {"settings", "Settings", "settings"}, {"apps", "Apps", "apps"},
     };
 
@@ -9563,6 +9625,7 @@ public class Main extends Activity {
         row.addView(timeTv);
         row.addView(dateTv);
         addQuranPill(row, 12, 110, true);
+        addSplitPill(row, 8, 90, true);
         place(board, row, x + 4, 8, w * 0.6f, 34);
         premTopRow = row;
         topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
@@ -10242,6 +10305,7 @@ public class Main extends Activity {
             cp.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("carplay", "CarPlay"); return true; } });
         }
         addQuranPill(proj, 10, 90, true);
+        addSplitPill(proj, 8, 90, true);
         place(board, proj, x, y, vertical ? w * 0.5f : w / 2 - 88, cdTopH);
 
         LinearLayout right = new LinearLayout(this);
@@ -12028,6 +12092,7 @@ public class Main extends Activity {
             cp.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("carplay", "CarPlay"); return true; } });
         }
         addQuranPill(proj, 10, 90, true);
+        addSplitPill(proj, 8, 90, true);
         place(board, proj, x, y, w * 0.6f, ckTopH);
 
         LinearLayout right = new LinearLayout(this);
@@ -12772,6 +12837,7 @@ public class Main extends Activity {
         LinearLayout right = new LinearLayout(this);
         right.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         addQuranPill(right, 0, 95, true);
+        addSplitPill(right, 8, 90, true);
         addCarData(right);
         timeTv = tv("", 20, TEXT, true);
         right.addView(timeTv);
@@ -13231,6 +13297,7 @@ public class Main extends Activity {
         topNavPill = pill;
         row.addView(pill, plp);
         addQuranPill(row, 12, 110, true);
+        addSplitPill(row, 8, 90, true);
         placeWrap(board, row, 24, mapOnly ? 10 : 20);
         premTopRow = row;
 
@@ -14041,6 +14108,7 @@ public class Main extends Activity {
         else if ("nav_work".equals(id)) navigateSavedSlot("nav_work", "Work");
         else if ("obd".equals(id)) openVehiclePanel();
         else if ("phone".equals(id)) openPhonePanel();
+        else if ("split".equals(id)) openSplitScreen();
         else openDrawer();
     }
 
@@ -17785,8 +17853,21 @@ public class Main extends Activity {
         // colaba un borde de las tarjetas a través del fondo, y además ahorra trabajo mientras los Ajustes están abiertos
         if (board != null) board.setVisibility(View.INVISIBLE);
 
+        // En pantallas horizontales más anchas que el lienzo (p. ej. 1920×720) los Ajustes ocupan toda la pantalla y
+        // crecen con ella (letra, filas y barra lateral más grandes) en vez de dejar franjas vacías a los lados.
+        float panelW = 1024, panelH = 600;
+        if (!vertical) {
+            float bs = uiS > 0 ? uiS : s;
+            float lw = boxW > 0 && boxH > 0 ? boxW / bs : 1024, lh = boxW > 0 && boxH > 0 ? boxH / bs : 600;
+            float g = Math.max(1f, Math.min(1.3f, (float) Math.sqrt(Math.max(1f, lw / 1024f))));
+            s = bs * g;
+            panelW = lw / g;
+            panelH = lh / g;
+        }
+        // el ancho extra de pantallas anchas se reparte: 30 % a la barra lateral y el resto a las tarjetas
+        float sideW = 240 + Math.max(0f, panelW - 1024) * 0.30f;
         FrameLayout panel = new FrameLayout(this);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) ((vertical ? 720 : 1024) * s), (int) ((vertical ? boardH : 600) * s));
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) ((vertical ? 720 : panelW) * s), (int) ((vertical ? boardH : panelH) * s));
         plp.gravity = Gravity.CENTER;
         settingsView.addView(panel, plp);
 
@@ -17800,7 +17881,8 @@ public class Main extends Activity {
         sideSc.setVerticalScrollBarEnabled(false);
         sideSc.setBackground(round(CARD, 20));
         sideSc.addView(side, new FrameLayout.LayoutParams(-1, -2));
-        place(panel, sideSc, 16, 16, 240, 568);
+        // el ancho extra de pantallas anchas se reparte: 30 % a la barra lateral y el resto a las tarjetas
+        place(panel, sideSc, 16, 16, sideW, panelH - 32);
         LinearLayout brand = new LinearLayout(this);
         brand.setGravity(Gravity.CENTER_VERTICAL);
         brand.setPadding((int) (8 * s), 0, 0, (int) (8 * s));
@@ -17864,7 +17946,7 @@ public class Main extends Activity {
         };
         sc.setVerticalScrollBarEnabled(false);
         if (vertical) place(panel, sc, 16, 84, 688, boardH - 96);
-        else place(panel, sc, 272, 16, 736, 568);
+        else place(panel, sc, 16 + sideW + 16, 16, panelW - sideW - 48, panelH - 32);
         settingsScroll = sc; settingsScrollCat = cat; settingsScrollSub = subKey;
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -18802,6 +18884,26 @@ public class Main extends Activity {
                 resetHomeCells();
                 rebuild();
             }});
+        }
+        // KuwaitStyle: «One-button split» (división nativa de la pantalla entre dos apps, Android 12L+)
+        LinearLayout sp = section(body, "One-button split");
+        row(sp, "Left app", "First app of the split", splitAppLabel(SPLIT_APP1), new Runnable() { public void run() { pickSplitApp(SPLIT_APP1, "Left app"); } });
+        row(sp, "Right app", "Second app of the split", splitAppLabel(SPLIT_APP2), new Runnable() { public void run() { pickSplitApp(SPLIT_APP2, "Right app"); } });
+        toggle(sp, "Swap sides", "Turn it on if the apps open on the opposite side on this screen", prefs.getBoolean("split_swap", false), new IntCb() { public void on(int i) {
+            prefs.edit().putBoolean("split_swap", i == 1).apply();
+        }});
+        row(sp, "Open the split now", "Splits the whole screen between the two apps chosen above", null, new Runnable() { public void run() { openSplitScreen(); } });
+        if (SDK < 32) {
+            TextView sn = tv("Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.", 12, MUTED, false);
+            multiLine(sn);
+            sn.setPadding((int) (6 * s), (int) (4 * s), (int) (6 * s), (int) (8 * s));
+            sp.addView(sn);
+        }
+        if (premiumActive() && Prem.mirage()) {
+            TextView sn = tv("This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.", 12, MUTED, false);
+            multiLine(sn);
+            sn.setPadding((int) (6 * s), (int) (4 * s), (int) (6 * s), (int) (8 * s));
+            sp.addView(sn);
         }
         if (boxW > 0 && canVertical(boxW, boxH)) {
             // Solo en pantallas casi cuadradas o verticales (en las horizontales no tiene sentido).

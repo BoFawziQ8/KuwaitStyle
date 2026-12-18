@@ -60,6 +60,10 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
         </activity>
+        <!-- KuwaitStyle: pantalla auxiliar del «One-button split» (abre las dos apps en dos mitades, Android 12L+) -->
+        <activity android:name="com.stradaos.launcher.SplitPairActivity" android:label="${appLabel}"
+            android:exported="false" android:excludeFromRecents="true" android:taskAffinity="${applicationId}.split"
+            android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize"/>
         <!-- 1.0.15: navigation links shared from WhatsApp or any app: «Kuwait Finder» in the Open with list -->
         <activity-alias android:name="com.stradaos.launcher.OpenMapsLink"
             android:targetActivity="com.stradaos.launcher.Main" android:label="Kuwait Finder"

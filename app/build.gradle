@@ -16,8 +16,8 @@ android {
         minSdk 16
         // 28 a propósito: mantiene el comportamiento probado en pantallas viejas y nuevas.
         targetSdk 28
-        versionCode 24
-        versionName '1.0.23'
+        versionCode 25
+        versionName '1.0.24'
         multiDexEnabled true
         manifestPlaceholders = [appLabel: 'KuwaitStyle']
     }

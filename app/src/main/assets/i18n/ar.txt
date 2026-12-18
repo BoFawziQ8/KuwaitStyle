@@ -2889,3 +2889,18 @@ Change window	تغيير النافذة
 Hide this window	إخفاء هذه النافذة
 Photo…	الصورة…
 Vehicle card hidden. Show it again from Settings → Appearance	أُخفيت بطاقة المركبة. أظهرها مجدداً من الإعدادات ← المظهر
+One-button split	تقسيم بضغطة
+Left app	التطبيق الأيسر
+Right app	التطبيق الأيمن
+First app of the split	التطبيق الأول في التقسيم
+Second app of the split	التطبيق الثاني في التقسيم
+Swap sides	تبديل الجهتين
+Turn it on if the apps open on the opposite side on this screen	شغّله إذا ظهر التطبيقان على الجهة المعاكسة في هذه الشاشة
+Open the split now	افتح التقسيم الآن
+Splits the whole screen between the two apps chosen above	يقسم الشاشة كاملة بين التطبيقين المختارين أعلاه
+Not installed	غير مثبّت
+Split screen	تقسيم الشاشة
+One-button split needs Android 12L or newer on this screen	تقسيم الشاشة بضغطة يحتاج أندرويد 12L أو أحدث في هذه الشاشة
+Choose the two apps for the split in Settings → Home screen	اختر تطبيقي التقسيم من الإعدادات ← الشاشة الرئيسية
+Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.	يحتاج أندرويد 12L أو أحدث: إصدار أندرويد في هذه الشاشة لا يدعم تقسيم تطبيقين بضغطة واحدة.
+This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.	الشاشة الرئيسية لهذه السمة بلا شريط علوي، لذلك لا يظهر زر التقسيم فيها. اختر «تقسيم بضغطة» لأحد أزرار الشريط أو افتح التقسيم من هنا.

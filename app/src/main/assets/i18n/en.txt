@@ -2877,3 +2877,18 @@ Live radio stations via the official 51 service (51.com.kw/radio-live)	Live radi
 The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.
 Audio on the idle screen	Audio on the idle screen
 Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation	Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation
+One-button split	One-button split
+Left app	Left app
+Right app	Right app
+First app of the split	First app of the split
+Second app of the split	Second app of the split
+Swap sides	Swap sides
+Turn it on if the apps open on the opposite side on this screen	Turn it on if the apps open on the opposite side on this screen
+Open the split now	Open the split now
+Splits the whole screen between the two apps chosen above	Splits the whole screen between the two apps chosen above
+Not installed	Not installed
+Split screen	Split screen
+One-button split needs Android 12L or newer on this screen	One-button split needs Android 12L or newer on this screen
+Choose the two apps for the split in Settings → Home screen	Choose the two apps for the split in Settings → Home screen
+Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.	Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.
+This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.	This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.
