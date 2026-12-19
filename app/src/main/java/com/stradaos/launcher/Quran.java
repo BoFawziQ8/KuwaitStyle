@@ -23,6 +23,7 @@ class Quran {
     static final String PREF_RESUME_POS = "quran_resume_pos";
     static final String PREF_RESUME_RECITER = "quran_resume_reciter";
     static final String PREF_RESUME_PLAYING = "quran_resume_playing";
+    static final String PREF_RESUME_DUR = "quran_resume_dur";
 
     static final int IDLE = 0, LOADING = 1, PLAYING = 2, PAUSED = 3;
 

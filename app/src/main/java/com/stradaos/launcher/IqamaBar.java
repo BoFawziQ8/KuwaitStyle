@@ -12,11 +12,17 @@ final class IqamaBar extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF rect = new RectF();
     private float progress;
+    private boolean rtl;
 
     IqamaBar(Context c) {
         super(c);
         track.setStyle(Paint.Style.FILL);
         fill.setStyle(Paint.Style.FILL);
+    }
+
+    /** La app no declara supportsRtl: getLayoutDirection() siempre diría LTR, así que se indica a mano. */
+    void setRtl(boolean r) {
+        if (rtl != r) { rtl = r; invalidate(); }
     }
 
     void setColors(int accent, int trackColor) {
@@ -40,8 +46,6 @@ final class IqamaBar extends View {
         c.drawRoundRect(rect, rad, rad, track);
         float fw = w * (1f - progress);
         if (fw > 0.5f) {
-            boolean rtl = android.os.Build.VERSION.SDK_INT >= 17
-                    && getLayoutDirection() == LAYOUT_DIRECTION_RTL;
             if (rtl) rect.set(w - fw, 0, w, h);
             else rect.set(0, 0, fw, h);
             c.drawRoundRect(rect, rad, rad, fill);

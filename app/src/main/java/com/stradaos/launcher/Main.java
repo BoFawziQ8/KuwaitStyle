@@ -1031,6 +1031,8 @@ public class Main extends Activity {
 
     // KuwaitStyle: barra de la recitación (arriba) y reproductor del Corán
     private LinearLayout quranPill;
+    private QuranProgress quranPillBar;
+    private int quranUiSeen = -1;
     private ImageView quranPillIc;
     private TextView quranPillTv;
     private AlertDialog quranDlg;
@@ -1052,10 +1054,11 @@ public class Main extends Activity {
                 prefs.edit().putInt(Quran.PREF_SURAH, 1)
                     .putBoolean(Quran.PREF_RESUME, false)
                     .remove(Quran.PREF_RESUME_POS)
+                    .remove(Quran.PREF_RESUME_DUR)
                     .remove(Quran.PREF_RESUME_PLAYING).apply();
                 toast("Completed the Holy Quran (khatm)");
             }
-            updateQuranLive();
+            refreshQuranUi();
         }
         public void onError() {
             // no se pierde el punto guardado: la barra ofrece continuar cuando vuelva la conexión
@@ -1064,20 +1067,22 @@ public class Main extends Activity {
             toast(Nav.hasNetwork(Main.this)
                     ? "Could not play the recitation. Try another reciter or check the connection"
                     : "No internet connection on this screen: connect it to listen to the Quran");
-            updateQuranLive();
+            refreshQuranUi();
         }
     };
 
     /** 1.0.16: guarda sura, recitador y posición para continuar la recitación al volver al programa. */
     private void saveQuranState() {
         if (!(Quran.isActive() || Quran.isLoading())) return;
-        prefs.edit()
+        android.content.SharedPreferences.Editor e = prefs.edit()
             .putBoolean(Quran.PREF_RESUME, true)
             .putInt(Quran.PREF_RESUME_SURAH, Math.max(1, Math.min(114, Quran.currentSurah())))
             .putInt(Quran.PREF_RESUME_POS, Math.max(0, Quran.savedPos()))
             .putInt(Quran.PREF_RESUME_RECITER, Math.max(0, Math.min(Quran.REC_SERVER.length - 1, Quran.currentReciter())))
-            .putBoolean(Quran.PREF_RESUME_PLAYING, Quran.isPlaying() || Quran.isLoading())
-            .apply();
+            .putBoolean(Quran.PREF_RESUME_PLAYING, Quran.isPlaying() || Quran.isLoading());
+        int dur = Quran.duration();
+        if (dur > 0) e.putInt(Quran.PREF_RESUME_DUR, dur);
+        e.apply();
         quranSavedAt = SystemClock.elapsedRealtime();
     }
 
@@ -1093,7 +1098,7 @@ public class Main extends Activity {
         prefs.edit().putInt(Quran.PREF_SURAH, surah).putInt(Quran.PREF_RECITER, reciter).apply();
         Quran.playFrom(this, reciter, surah, pos);
         quranSavedAt = SystemClock.elapsedRealtime();
-        updateQuranLive();
+        refreshQuranUi();
     }
 
     /** 1.0.16: la barra de arriba continúa la recitación guardada o abre el reproductor si ya está sonando. */
@@ -1102,7 +1107,7 @@ public class Main extends Activity {
         if (Quran.isPaused()) {
             Quran.resume();
             saveQuranState();
-            updateQuranLive();
+            refreshQuranUi();
             return;
         }
         if (Quran.isPlaying() || Quran.isLoading()) { showQuran(); return; }
@@ -1117,7 +1122,7 @@ public class Main extends Activity {
             prefs.edit().putInt(Quran.PREF_SURAH, surah).putInt(Quran.PREF_RECITER, reciter).apply();
             Quran.playFrom(this, reciter, surah, pos);
             quranSavedAt = SystemClock.elapsedRealtime();
-            updateQuranLive();
+            refreshQuranUi();
             return;
         }
         showQuran();
@@ -1291,7 +1296,7 @@ public class Main extends Activity {
             prayerPlaceTv = tv(prayerPlace(), fs * (narrow ? 0.82f : 0.95f), RED, true);
             prayerPlaceTv.setSingleLine(true);
             prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
-            prayerPlaceTv.setGravity(narrow ? Gravity.START : Gravity.END);
+            prayerPlaceTv.setGravity(narrow ? Gravity.LEFT : Gravity.RIGHT);
             head.addView(prayerPlaceTv, narrow ? new LinearLayout.LayoutParams(-1, -2)
                     : new LinearLayout.LayoutParams(0, -2, 1f));
             p1.addView(head, new LinearLayout.LayoutParams(-1, -2));
@@ -1414,21 +1419,31 @@ public class Main extends Activity {
 
     /** 1.0.16: franja de oraciones para las tarjetas bajas o anchas de los temas (ver maybePrayerCard). */
     private void buildPrayerStrip(FrameLayout cover, float w, float hh) {
-        final boolean wide = w >= 360f;
-        float fs = Math.max(9.5f, Math.min(15f, Math.min(hh * 0.17f, w * 0.065f)));
-        if (wide) {
+        float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
+        float iw = w - 2f * pad;
+        float ih = hh - 8f;
+        float fnt = Math.max(0.85f, FONT);
+        boolean ringStyle = iqamaRing();
+        // 1.0.25: tres columnas solo cuando caben de verdad; si no, dos columnas o pila compacta,
+        // con la letra calculada para que todo quepa en el ancho y alto reales de la tarjeta.
+        if (w >= 470f) {
+            float fs = Math.max(9.5f, Math.min(15f, Math.min(hh * 0.17f, w * 0.065f)));
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout left = new LinearLayout(this);
             left.setOrientation(LinearLayout.VERTICAL);
             left.setGravity(Gravity.CENTER_VERTICAL);
-            left.addView(tv(pt("Prayer times"), fs * 0.8f, MUTED, true), new LinearLayout.LayoutParams(-1, -2));
+            TextView lab = tv(pt("Prayer times"), fs * 0.8f, MUTED, true);
+            lab.setGravity(Gravity.LEFT);
+            left.addView(lab, new LinearLayout.LayoutParams(-1, -2));
             prayerPlaceTv = tv(prayerPlace(), fs * 0.98f, RED, true);
+            prayerPlaceTv.setGravity(Gravity.LEFT);
             prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
             left.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-1, -2));
             if (prefs.getBoolean("hijri_prayer", true)) {
                 prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.78f, MUTED, false);
+                prayerHijriTv.setGravity(Gravity.LEFT);
                 prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
                 left.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
             }
@@ -1451,7 +1466,7 @@ public class Main extends Activity {
             iq.setOrientation(LinearLayout.VERTICAL);
             iq.setGravity(Gravity.CENTER_VERTICAL);
             iq.setPadding((int) (12 * s), 0, 0, 0);
-            float iqW = Math.max(190f, Math.min(w * 0.42f, 340f));
+            float iqW = Math.max(185f, Math.min(w * 0.34f, 260f));
             iq.addView(iqamaCounter(fs, iqW, hh, false, true), new LinearLayout.LayoutParams(-1, -2));
             prayerMosqueTv = tv("", fs * 0.75f, MUTED, true);
             prayerMosqueTv.setSingleLine(true);
@@ -1460,7 +1475,92 @@ public class Main extends Activity {
             iq.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
             row.addView(iq, new LinearLayout.LayoutParams((int) (iqW * s), -2));
             cover.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        } else if (w >= 330f) {
+            // Dos columnas: lugar, fecha y mezquita a la izquierda; proxima oracion con su cuenta atras e iqama a la derecha.
+            float ringD = Math.max(30f, Math.min(56f, hh * 0.42f));
+            float M = 2.99f * fnt;
+            float S = 2.54f * fnt;
+            float fsW = iw * 0.58f / (7.8f * fnt);
+            float fsH;
+            if (ringStyle) {
+                float c1 = ih / (M + S);
+                fsH = c1 >= ringD / S ? c1 : Math.min((ih - ringD) / M, ringD / S);
+            } else {
+                fsH = (ih - 18f) / (2f * M);
+            }
+            float fs = Math.max(8.5f, Math.min(15f, Math.min(fsW, fsH)));
+            float colBW = Math.min(iw * 0.56f, 260f);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.CENTER_VERTICAL);
+            TextView lab = tv(pt("Prayer times"), fs * 0.8f, MUTED, true);
+            lab.setGravity(Gravity.LEFT);
+            left.addView(lab, new LinearLayout.LayoutParams(-1, -2));
+            prayerPlaceTv = tv(prayerPlace(), fs * 0.98f, RED, true);
+            prayerPlaceTv.setGravity(Gravity.LEFT);
+            prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+            left.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-1, -2));
+            if (prefs.getBoolean("hijri_prayer", true)) {
+                prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.78f, MUTED, false);
+                prayerHijriTv.setGravity(Gravity.LEFT);
+                prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
+                left.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
+            }
+            prayerMosqueTv = tv("", fs * 0.78f, MUTED, true);
+            prayerMosqueTv.setSingleLine(true);
+            prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            left.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 1f);
+            llp.setMarginEnd((int) (10 * s));
+            row.addView(left, llp);
+            LinearLayout right = new LinearLayout(this);
+            right.setOrientation(LinearLayout.VERTICAL);
+            right.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout mid = new LinearLayout(this);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            mid.setGravity(Gravity.CENTER_HORIZONTAL);
+            prayerNextTv = tv("", fs * 0.8f, TEXT, true);
+            prayerNextTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(prayerNextTv, fs * 0.62f, fs * 0.8f);
+            mid.addView(prayerNextTv, new LinearLayout.LayoutParams(-1, -2));
+            prayerCountTv = tv("--:--:--", fs * 1.5f, RED, true);
+            prayerCountTv.setGravity(Gravity.CENTER_HORIZONTAL);
+            autoShrink(prayerCountTv, fs * 0.9f, fs * 1.5f);
+            mid.addView(prayerCountTv, new LinearLayout.LayoutParams(-1, -2));
+            right.addView(mid, new LinearLayout.LayoutParams(-1, -2));
+            right.addView(iqamaCounter(fs, colBW, hh, false, true, ringD, false), new LinearLayout.LayoutParams(-1, -2));
+            row.addView(right, new LinearLayout.LayoutParams((int) (colBW * s), -2));
+            cover.addView(row, new FrameLayout.LayoutParams(-1, -1));
         } else {
+            // Pila vertical: lugar y fecha, proxima oracion encima de la cuenta atras, e iqama en fila (anillo + texto).
+            float ringD = Math.max(26f, Math.min(40f, hh * 0.28f));
+            boolean hijriOn = prefs.getBoolean("hijri_prayer", true);
+            boolean mosqueOn = true;
+            float M = 2.99f * fnt;
+            float S = 2.54f * fnt;
+            float fsW = iw / (8.4f * fnt);
+            float fs = 11f;
+            for (int pass = 0; pass < 3; pass++) {
+                float A = (1.105f + (hijriOn ? 1.04f : 0f) + 1.066f + (mosqueOn ? 1.066f : 0f)) * fnt;
+                float fsH;
+                if (ringStyle) {
+                    float c1 = ih / (A + M + S);
+                    fsH = c1 >= ringD / S ? c1 : Math.min((ih - ringD) / (A + M), ringD / S);
+                } else {
+                    fsH = (ih - 18f) / (A + 2f * M);
+                }
+                fs = Math.max(8.5f, Math.min(15f, Math.min(fsW, fsH)));
+                float iqH = ringStyle ? Math.max(ringD, S * fs) : Math.max(24f, M * fs + 18f);
+                float need = A * fs + M * fs + iqH;
+                if (need <= ih + 1f) break;
+                if (hijriOn) hijriOn = false;
+                else if (mosqueOn) mosqueOn = false;
+                else break;
+            }
             LinearLayout col = new LinearLayout(this);
             col.setOrientation(LinearLayout.VERTICAL);
             col.setGravity(Gravity.CENTER_VERTICAL);
@@ -1469,34 +1569,40 @@ public class Main extends Activity {
             head.addView(tv(pt("Prayer times"), fs * 0.85f, MUTED, true));
             head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
             prayerPlaceTv = tv(prayerPlace(), fs * 0.95f, RED, true);
-            prayerPlaceTv.setGravity(Gravity.END);
+            prayerPlaceTv.setGravity(Gravity.RIGHT);
             prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
-            head.addView(prayerPlaceTv, new LinearLayout.LayoutParams(0, -2, 1.2f));
+            head.addView(prayerPlaceTv, new LinearLayout.LayoutParams(0, -2, 1.4f));
             col.addView(head, new LinearLayout.LayoutParams(-1, -2));
-            if (prefs.getBoolean("hijri_prayer", true)) {
+            if (hijriOn) {
                 prayerHijriTv = tv(hijriDate(prayerArabic()), fs * 0.8f, MUTED, false);
+                prayerHijriTv.setGravity(Gravity.RIGHT);
                 prayerHijriTv.setEllipsize(TextUtils.TruncateAt.END);
                 col.addView(prayerHijriTv, new LinearLayout.LayoutParams(-1, -2));
             }
-            LinearLayout cd = new LinearLayout(this);
-            cd.setGravity(Gravity.CENTER_VERTICAL);
-            prayerNextTv = tv("", fs * 0.95f, TEXT, true);
+            LinearLayout mid = new LinearLayout(this);
+            mid.setOrientation(LinearLayout.VERTICAL);
+            mid.setGravity(Gravity.CENTER_HORIZONTAL);
+            prayerNextTv = tv("", fs * 0.8f, TEXT, true);
+            prayerNextTv.setGravity(Gravity.CENTER_HORIZONTAL);
             prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
-            autoShrink(prayerNextTv, fs * 0.75f, fs * 0.95f);
-            cd.addView(prayerNextTv, new LinearLayout.LayoutParams(0, -2, 1f));
+            autoShrink(prayerNextTv, fs * 0.62f, fs * 0.8f);
+            mid.addView(prayerNextTv, new LinearLayout.LayoutParams(-1, -2));
             prayerCountTv = tv("--:--:--", fs * 1.5f, RED, true);
+            prayerCountTv.setGravity(Gravity.CENTER_HORIZONTAL);
             autoShrink(prayerCountTv, fs * 0.9f, fs * 1.5f);
-            cd.addView(prayerCountTv);
-            col.addView(cd, new LinearLayout.LayoutParams(-1, -2));
+            mid.addView(prayerCountTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(mid, new LinearLayout.LayoutParams(-1, -2));
             LinearLayout iq = new LinearLayout(this);
             iq.setOrientation(LinearLayout.VERTICAL);
             iq.setGravity(Gravity.CENTER_VERTICAL);
-            iq.addView(iqamaCounter(fs, w, hh, true, true), new LinearLayout.LayoutParams(-1, -2));
-            prayerMosqueTv = tv("", fs * 0.82f, TEXT, true);
-            prayerMosqueTv.setSingleLine(true);
-            prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
-            prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
-            iq.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            iq.addView(iqamaCounter(fs, iw, hh, false, true, ringD, false), new LinearLayout.LayoutParams(-1, -2));
+            if (mosqueOn) {
+                prayerMosqueTv = tv("", fs * 0.82f, TEXT, true);
+                prayerMosqueTv.setSingleLine(true);
+                prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+                prayerMosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+                iq.addView(prayerMosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            }
             col.addView(iq, new LinearLayout.LayoutParams(-1, 0, 1f));
             cover.addView(col, new FrameLayout.LayoutParams(-1, -1));
         }
@@ -1676,6 +1782,7 @@ public class Main extends Activity {
                 autoShrink(prayerIqamaCountTv, fs * 0.85f, fs * 1.7f);
                 box.addView(prayerIqamaCountTv, new LinearLayout.LayoutParams(-1, -2));
                 iqamaBar = new IqamaBar(this);
+                iqamaBar.setRtl(prayerArabic());
                 iqamaBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x2E000000);
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, (int) (10 * s));
                 blp.topMargin = (int) (5 * s);
@@ -1687,7 +1794,7 @@ public class Main extends Activity {
             top.addView(tv(pt("Next iqama"), fs * 0.85f, MUTED, false));
             prayerIqamaTv = tv("", fs * 0.95f, RED, true);
             prayerIqamaTv.setSingleLine(true);
-            prayerIqamaTv.setGravity(Gravity.END);
+            prayerIqamaTv.setGravity(Gravity.RIGHT);
             prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
             autoShrink(prayerIqamaTv, fs * 0.72f, fs * 0.95f);
             top.addView(prayerIqamaTv, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1698,6 +1805,7 @@ public class Main extends Activity {
             autoShrink(prayerIqamaCountTv, fs * 0.85f, fs * (strip ? 1.35f : 1.65f));
             box.addView(prayerIqamaCountTv, new LinearLayout.LayoutParams(-1, -2));
             iqamaBar = new IqamaBar(this);
+            iqamaBar.setRtl(prayerArabic());
             iqamaBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x2E000000);
             int bh = (int) (Math.max(7f, Math.min(13f, strip ? hh * 0.09f : 11f)) * s);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, bh);
@@ -1843,7 +1951,7 @@ public class Main extends Activity {
         boolean active = Quran.isActive() || Quran.isLoading();
         if (active) {
             long now = SystemClock.elapsedRealtime();
-            if (now - quranSavedAt > 5000) saveQuranState();
+            if (now - quranSavedAt > 1500) saveQuranState();
         }
         if (quranPill != null) {
             boolean show = prefs.getBoolean(Quran.PREF_BAR, true);
@@ -1859,6 +1967,8 @@ public class Main extends Activity {
             }
             if (show && quranPillIc != null)
                 quranPillIc.setImageBitmap(asset(canResume ? "ic/play_arrow.png" : "ic/description.png"));
+            syncQuranPillBar();
+            updateQuranPillBar();
         }
         if (quranDlgSurahTv == null) return;
         quranDlgSurahTv.setText(Quran.surahName(arabic(), quranSurah()));
@@ -1870,10 +1980,55 @@ public class Main extends Activity {
         if (quranPlayIv != null) quranPlayIv.setImageBitmap(asset(Quran.isPlaying() ? "ic/pause.png" : "ic/play_arrow.png"));
     }
 
+    /** Avance de la sura en el botón de arriba: en curso o el punto guardado al salir del programa. */
+    private void updateQuranPillBar() {
+        if (quranPillBar == null) return;
+        int pos = 0, dur = 0;
+        if (Quran.isActive() || Quran.isLoading()) {
+            pos = Math.max(0, Quran.position());
+            dur = Quran.duration();
+            if (dur <= 0) {
+                pos = prefs.getInt(Quran.PREF_RESUME_POS, pos);
+                dur = prefs.getInt(Quran.PREF_RESUME_DUR, 0);
+            }
+        } else if (prefs.getBoolean(Quran.PREF_RESUME, false)) {
+            pos = prefs.getInt(Quran.PREF_RESUME_POS, 0);
+            dur = prefs.getInt(Quran.PREF_RESUME_DUR, 0);
+        }
+        quranPillBar.setProgress(dur > 0 ? pos / (float) dur : 0f);
+        quranPillBar.setVisibility(dur > 0 ? View.VISIBLE : View.INVISIBLE);
+    }
+
+    /** La línea de avance mide lo mismo que el ícono y el texto del botón, aunque cambie el nombre de la sura. */
+    private void syncQuranPillBar() {
+        if (quranPillBar == null || quranPillTv == null) return;
+        try {
+            int iw = quranPillIc != null && quranPillIc.getLayoutParams() != null ? quranPillIc.getLayoutParams().width : 0;
+            int cap = quranPillTv.getMaxWidth() > 0 ? quranPillTv.getMaxWidth() : (int) (145 * s);
+            quranPillTv.measure(View.MeasureSpec.makeMeasureSpec(cap, View.MeasureSpec.AT_MOST),
+                    View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+            int w = Math.max(1, iw + quranPillTv.getMeasuredWidth());
+            android.view.ViewGroup.LayoutParams lp = quranPillBar.getLayoutParams();
+            if (lp != null && lp.width != w) { lp.width = w; quranPillBar.setLayoutParams(lp); }
+        } catch (Throwable ignored) { }
+    }
+
+    private void refreshQuranUi() {
+        updateQuranLive();
+        renderTrack();
+        updateIdleAudio();
+    }
+
+    private int quranUiKey() {
+        if (!Quran.isActive()) return 0;
+        int st = Quran.isPlaying() ? 1 : Quran.isLoading() ? 2 : 3;
+        return Quran.currentSurah() * 8 + st;
+    }
+
     private void quranToggle() {
         Quran.toggle(this, quranReciterIndex(), quranSurah());
         saveQuranState();
-        updateQuranLive();
+        refreshQuranUi();
     }
 
     private void quranStep(int dir) {
@@ -1883,7 +2038,7 @@ public class Main extends Activity {
         prefs.edit().putInt(Quran.PREF_SURAH, n).apply();
         Quran.play(this, quranReciterIndex(), n);
         saveQuranState();
-        updateQuranLive();
+        refreshQuranUi();
     }
 
     /** Reproductor completo: recitador, sura, avance y controles. */
@@ -1932,6 +2087,7 @@ public class Main extends Activity {
                 int d = Quran.duration();
                 if (d > 0) Quran.seek((int) ((long) d * b.getProgress() / 1000));
                 saveQuranState();
+                refreshQuranUi();
             }
         });
         v.addView(quranSeek, new LinearLayout.LayoutParams(-1, -2));
@@ -1996,7 +2152,7 @@ public class Main extends Activity {
                     prefs.edit().putInt(Quran.PREF_RECITER, w).apply();
                     if (Quran.isActive() || quranDlg != null) Quran.play(Main.this, w, quranSurah());
                     saveQuranState();
-                    updateQuranLive();
+                    refreshQuranUi();
                 }
             }).show();
     }
@@ -2011,7 +2167,7 @@ public class Main extends Activity {
                     prefs.edit().putInt(Quran.PREF_SURAH, w + 1).apply();
                     if (Quran.isActive() || quranDlg != null) Quran.play(Main.this, quranReciterIndex(), w + 1);
                     saveQuranState();
-                    updateQuranLive();
+                    refreshQuranUi();
                 }
             }).show();
     }
@@ -3093,6 +3249,7 @@ public class Main extends Activity {
                 if (settingsView != null) closeSettings();
                 closeDrawer();
                 if (v.startsWith("ajustes:")) showSettings(Integer.parseInt(v.substring(8)));
+                else if ("clima".equals(v)) showWeatherDetail();
                 else if ("acerca".equals(v)) showSettings(C_ABOUT);
                 else if ("oracion".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Prayer times")); }
                 else if ("oracion-azan".equals(v)) { showSettings(C_PRAYER); scrollSettingsTo(I18n.t("Sound alert")); }
@@ -3862,6 +4019,8 @@ public class Main extends Activity {
                 if (prayerTickAcc >= prayerRefreshMin() * 60) { prayerTickAcc = 0; prayerAutoRefresh(); }
             }
             updateQuranLive();
+            int qk = quranUiKey();
+            if (qk != quranUiSeen) { quranUiSeen = qk; renderTrack(); }
             updateIdleAudio();
             maybeResumeQuran();
             if (++themeTick % 30 == 0) {
@@ -4228,26 +4387,37 @@ public class Main extends Activity {
     /** Barra de la recitación en la barra de arriba (toca para abrir el reproductor del Corán). */
     private void addQuranPill(LinearLayout parent, float marginLeft, float maxW, boolean compact) {
         quranPill = new LinearLayout(this);
-        quranPill.setGravity(Gravity.CENTER_VERTICAL);
+        quranPill.setOrientation(LinearLayout.VERTICAL);
         if (premiumActive()) quranPill.setBackground(glass(14));
         else quranPill.setBackground(round(CIRCLE, 14));
         int hpad = (int) ((compact ? 8f : 9f) * s);
-        quranPill.setPadding(hpad, (int) (4 * s), hpad, (int) (4 * s));
+        quranPill.setPadding(hpad, (int) (3 * s), hpad, (int) (4 * s));
+        LinearLayout qrow = new LinearLayout(this);
+        qrow.setGravity(Gravity.CENTER_VERTICAL);
         float isz = compact ? 15f : 17f;
         quranPillIc = icon("description", isz);
-        quranPill.addView(quranPillIc, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
+        qrow.addView(quranPillIc, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
         quranPillTv = tv("Quran", compact ? 12.5f : 13f, TEXT, true);
         quranPillTv.setSingleLine(true);
         quranPillTv.setEllipsize(TextUtils.TruncateAt.END);
         quranPillTv.setMaxWidth((int) (maxW * s));
         quranPillTv.setPadding((int) (6 * s), 0, 0, 0);
-        quranPill.addView(quranPillTv);
+        qrow.addView(quranPillTv);
+        quranPill.addView(qrow, new LinearLayout.LayoutParams(-2, -2));
+        quranPillBar = new QuranProgress(this);
+        quranPillBar.setRtl(arabic());
+        quranPillBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x40000000);
+        LinearLayout.LayoutParams qblp = new LinearLayout.LayoutParams((int) (60 * s), Math.max(2, (int) (3 * s)));
+        qblp.topMargin = (int) (2 * s);
+        quranPill.addView(quranPillBar, qblp);
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
         qlp.leftMargin = (int) (marginLeft * s);
         qlp.gravity = Gravity.CENTER_VERTICAL;
         quranPill.setVisibility(prefs.getBoolean(Quran.PREF_BAR, true) ? View.VISIBLE : View.GONE);
         quranPill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranPillClick(); } });
         parent.addView(quranPill, qlp);
+        syncQuranPillBar();
+        updateQuranPillBar();
     }
 
     // KuwaitStyle: «One-button split» — divide la pantalla entre dos apps elegidas en Ajustes (división nativa, Android 12L+)
@@ -4311,7 +4481,7 @@ public class Main extends Activity {
     }
 
     private void buildTop() {
-        quranPill = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
         topLeftCluster = null; topRightCluster = null;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -8004,14 +8174,16 @@ public class Main extends Activity {
             wb.setPadding(wp, wp, wp, wp);
             LinearLayout wh = new LinearLayout(this);
             wh.setGravity(Gravity.CENTER_VERTICAL);
-            wh.addView(icon("info", 20), new LinearLayout.LayoutParams((int) (20 * s), (int) (20 * s)));
+            ImageView wi = icon("info", 20);
+            wi.setColorFilter(0xFFFFD27F);
+            wh.addView(wi, new LinearLayout.LayoutParams((int) (20 * s), (int) (20 * s)));
             TextView wt = tv("Weather warnings", 14, 0xFFFFD27F, true);
             wt.setPadding((int) (8 * s), 0, 0, 0);
             wh.addView(wt);
             wb.addView(wh);
             boolean rtl = arabic();
             for (int i = 0; i < n.alerts.size(); i++) {
-                TextView at = tv("", 13, TEXT, false);
+                TextView at = tv("", 13, 0xFFFFF1D6, false);
                 at.setText(n.alerts.get(i));
                 at.setSingleLine(false);
                 at.setPadding(0, (int) (6 * s), 0, 0);
@@ -9219,7 +9391,7 @@ public class Main extends Activity {
     private void buildPremium() {
         carCard = null; mapGauge = null; mapGaugeBox = null; carGauge = null; chipTv = null; carDataTv = null;
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; carbMaintBox = null; carbRpm = null;
-        quranPill = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
         if (Prem.mirage()) { buildMirage(); setGps(false, 0); return; }
         if (Prem.cockpit()) { buildCockpit(); setGps(false, 0); return; }
         if (Prem.cards()) { buildCards(); setGps(false, 0); return; }
@@ -15805,6 +15977,12 @@ public class Main extends Activity {
             else radio51.step(which);
             return;
         }
+        if (Quran.isActive()) {
+            // la recitación en curso manda sobre el reproductor del inicio: play/pausa y anterior/siguiente la controlan
+            if (which == 0) quranToggle();
+            else quranStep(which);
+            return;
+        }
         boolean done = false;
 
         if (mediaWatcher != null && "ms".equals(curOrigin)) {
@@ -15979,6 +16157,7 @@ public class Main extends Activity {
         if (playIc == null) return;
         boolean on;
         if (radio51 != null && radio51.isOn()) on = radio51.isLive();
+        else if (Quran.isActive()) on = Quran.isPlaying() || Quran.isLoading();
         else {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
             on = playingState != null ? playingState : am.isMusicActive();
@@ -16500,6 +16679,10 @@ public class Main extends Activity {
             renderRadio51();
             return;
         }
+        if (Quran.isActive()) {
+            renderQuranCard();
+            return;
+        }
         playerArt.setViz(false, 0);
         if (curTitle == null && curArtist == null) {
             notifHint = wantsNotifAccess();
@@ -16523,6 +16706,29 @@ public class Main extends Activity {
         if (playIc != null) {
             boolean on = playingState != null ? playingState
                     : ((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive();
+            playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+            if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+        }
+    }
+
+    /** Recitación en la tarjeta de audio del inicio: sura, recitador y avance, igual que Radio 51. */
+    private void renderQuranCard() {
+        if (trackTv == null || artistTv == null) return;
+        notifHint = wantsNotifAccess();
+        boolean on = Quran.isPlaying() || Quran.isLoading();
+        int pos = Math.max(0, Quran.position()), dur = Quran.duration();
+        trackTv.setText(Quran.surahName(arabic(), Quran.currentSurah()));
+        artistTv.setText(Quran.reciterLabel(arabic(), Quran.currentReciter()));
+        if (sourceTv != null) sourceTv.setText(I18n.t("Quran").toUpperCase(I18n.loc));
+        if (timePosTv != null) timePosTv.setText(dur > 0 ? quranTime(pos) + "  /  " + quranTime(dur) : "");
+        if (cdPosTv != null) { cdPosTv.setText(dur > 0 ? quranTime(pos) : ""); cdDurTv.setText(dur > 0 ? quranTime(dur) : ""); }
+        if (playerArt != null) {
+            playerArt.setArt(null);
+            playerArt.setViz(false, 0);
+            playerArt.setProgress(dur > 0 ? pos / (float) dur : -1);
+        }
+        if (faroBar != null) faroBar.set(dur > 0 ? pos / (float) dur : -1);
+        if (playIc != null) {
             playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
             if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
         }
@@ -16626,6 +16832,23 @@ public class Main extends Activity {
             }
             return;
         }
+        if (Quran.isActive()) {
+            if (playerArt != null && trackTv != null) {
+                boolean on = Quran.isPlaying() || Quran.isLoading();
+                if (playIc != null) {
+                    playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+                    if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+                }
+                int pos = Math.max(0, Quran.position()), dur = Quran.duration();
+                if (dur > 0) {
+                    if (timePosTv != null) timePosTv.setText(quranTime(pos) + "  /  " + quranTime(dur));
+                    playerArt.setProgress(pos / (float) dur);
+                    if (faroBar != null) faroBar.set(pos / (float) dur);
+                    if (cdPosTv != null) { cdPosTv.setText(quranTime(pos)); cdDurTv.setText(quranTime(dur)); }
+                }
+            }
+            return;
+        }
         if (cdPosTv != null) {
             boolean has = playerArt != null && (curTitle != null || curArtist != null) && durMs > 0;
             cdPosTv.setText(has && posKnown ? fmt(currentPos()) : "");
@@ -16651,6 +16874,7 @@ public class Main extends Activity {
     private final Runnable progressTick = new Runnable() {
         public void run() {
             updateProgress();
+            updateQuranPillBar();
             h.postDelayed(this, 1000);
         }
     };
