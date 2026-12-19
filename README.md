@@ -35,28 +35,28 @@
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=123" alt="Home in English"> | <img src="docs/media/home-ar.png?v=123" alt="Home in Arabic"> |
-| <img src="docs/media/settings-en.png?v=123" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=123" alt="Settings in Arabic"> |
-| <img src="docs/media/split-en.png?v=123" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=123" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=123" alt="Iqama countdown and timeline"> | <img src="docs/media/split-iqama-ar.png?v=123" alt="عدّاد الإقامة والخط الزمني"> |
-| <img src="docs/media/youtube-en.png?v=123" alt="YouTube theme with the prayer-times bar"> | <img src="docs/media/youtube-ar.png?v=123" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
-| <img src="docs/media/youtube-iqama-en.png?v=123" alt="YouTube prayer bar showing the next iqama and nearest mosque"> | <img src="docs/media/youtube-iqama-ar.png?v=123" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
-| <img src="docs/media/youtube-top-en.png?v=123" alt="YouTube theme with the prayer and iqama bar pinned at the top of the home screen"> | <img src="docs/media/youtube-top-ar.png?v=123" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> |
-| <img src="docs/media/youtube-options-en.png?v=123" alt="Settings → Personalization: YouTube window player and Prayer &amp; iqama bar"> | <img src="docs/media/youtube-options-ar.png?v=123" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> |
-| <img src="docs/media/radio-en.png?v=123" alt="Radio 51 built-in radio: the ten stations of 51.com.kw/radio-live"> | <img src="docs/media/radio-ar.png?v=123" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> |
-| <img src="docs/media/map-full-en.png?v=123" alt="Full-screen Kuwait Finder map with the fullscreen button"> | <img src="docs/media/map-full-ar.png?v=123" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> |
-| <img src="docs/media/radio-player-en.png?v=123" alt="Radio 51 in the home audio player card with its live visualiser"> | <img src="docs/media/radio-player-ar.png?v=123" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> |
-| <img src="docs/media/idle-audio-radio-en.png?v=123" alt="Idle screen with the Radio 51 station and live state under the clock"> | <img src="docs/media/idle-audio-radio-ar.png?v=123" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> |
-| <img src="docs/media/idle-audio-music-en.png?v=123" alt="Idle screen with the music title, artist and source under the clock"> | <img src="docs/media/idle-audio-music-ar.png?v=123" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> |
-| <img src="docs/media/idle-audio-quran-en.png?v=123" alt="Idle screen with the Quran surah, reciter and state under the clock"> | <img src="docs/media/idle-audio-quran-ar.png?v=123" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> |
-| <img src="docs/media/idle-audio-option-en.png?v=123" alt="Settings → System → Idle screen: Audio on the idle screen"> | <img src="docs/media/idle-audio-option-ar.png?v=123" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> |
-| <img src="docs/media/home-custom-en.png?v=123" alt="Home from scratch: prayer times, YouTube and audio player in a grid of cells"> | <img src="docs/media/home-custom-ar.png?v=123" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> |
-| <img src="docs/media/premium-cards-en.png?v=123" alt="Premium Cards theme with the Quran bar in the top bar"> | <img src="docs/media/premium-cards-ar.png?v=123" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
-| <img src="docs/media/premium-youtube-en.png?v=123" alt="Floating YouTube window over a premium theme"> | <img src="docs/media/premium-youtube-ar.png?v=123" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
-| <img src="docs/media/weather-en.png?v=123" alt="Weather window with the official Kuwait Meteorological Department forecast"> | <img src="docs/media/weather-ar.png?v=123" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
-| <img src="docs/media/car-buttons-en.png?v=123" alt="Settings → Music → Car buttons: Audio player, YouTube or Quran"> | <img src="docs/media/car-buttons-ar.png?v=123" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
-| <img src="docs/media/video-source-en.png?v=123" alt="Video source chooser with YouTube and TikTok at the top"> | <img src="docs/media/video-source-ar.png?v=123" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
-| <img src="docs/media/about-credits-en.png?v=123" alt="About credits: official Kuwait weather, NewPipeExtractor, ExoPlayer, ReVanced, Kuwait TV channels, Kuwait radio stations and TikTok Lite"> | <img src="docs/media/about-credits-ar.png?v=123" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> |
+| <img src="docs/media/home-en.png?v=124" alt="Home in English"> | <img src="docs/media/home-ar.png?v=124" alt="Home in Arabic"> |
+| <img src="docs/media/settings-en.png?v=124" alt="Settings in English"> | <img src="docs/media/settings-ar.png?v=124" alt="Settings in Arabic"> |
+| <img src="docs/media/split-en.png?v=124" alt="Map with the prayer-times window"> | <img src="docs/media/split-ar.png?v=124" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=124" alt="Iqama countdown and timeline"> | <img src="docs/media/split-iqama-ar.png?v=124" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=124" alt="YouTube theme with the prayer-times bar"> | <img src="docs/media/youtube-ar.png?v=124" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
+| <img src="docs/media/youtube-iqama-en.png?v=124" alt="YouTube prayer bar showing the next iqama and nearest mosque"> | <img src="docs/media/youtube-iqama-ar.png?v=124" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
+| <img src="docs/media/youtube-top-en.png?v=124" alt="YouTube theme with the prayer and iqama bar pinned at the top of the home screen"> | <img src="docs/media/youtube-top-ar.png?v=124" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> |
+| <img src="docs/media/youtube-options-en.png?v=124" alt="Settings → Personalization: YouTube window player and Prayer &amp; iqama bar"> | <img src="docs/media/youtube-options-ar.png?v=124" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> |
+| <img src="docs/media/radio-en.png?v=124" alt="Radio 51 built-in radio: the ten stations of 51.com.kw/radio-live"> | <img src="docs/media/radio-ar.png?v=124" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> |
+| <img src="docs/media/map-full-en.png?v=124" alt="Full-screen Kuwait Finder map with the fullscreen button"> | <img src="docs/media/map-full-ar.png?v=124" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> |
+| <img src="docs/media/radio-player-en.png?v=124" alt="Radio 51 in the home audio player card with its live visualiser"> | <img src="docs/media/radio-player-ar.png?v=124" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> |
+| <img src="docs/media/idle-audio-radio-en.png?v=124" alt="Idle screen with the Radio 51 station and live state under the clock"> | <img src="docs/media/idle-audio-radio-ar.png?v=124" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> |
+| <img src="docs/media/idle-audio-music-en.png?v=124" alt="Idle screen with the music title, artist and source under the clock"> | <img src="docs/media/idle-audio-music-ar.png?v=124" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> |
+| <img src="docs/media/idle-audio-quran-en.png?v=124" alt="Idle screen with the Quran surah, reciter and state under the clock"> | <img src="docs/media/idle-audio-quran-ar.png?v=124" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> |
+| <img src="docs/media/idle-audio-option-en.png?v=124" alt="Settings → System → Idle screen: Audio on the idle screen"> | <img src="docs/media/idle-audio-option-ar.png?v=124" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> |
+| <img src="docs/media/home-custom-en.png?v=124" alt="Home from scratch: prayer times, YouTube and audio player in a grid of cells"> | <img src="docs/media/home-custom-ar.png?v=124" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> |
+| <img src="docs/media/premium-cards-en.png?v=124" alt="Premium Cards theme with the Quran bar in the top bar"> | <img src="docs/media/premium-cards-ar.png?v=124" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
+| <img src="docs/media/premium-youtube-en.png?v=124" alt="Floating YouTube window over a premium theme"> | <img src="docs/media/premium-youtube-ar.png?v=124" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/weather-en.png?v=124" alt="Weather window with the official Kuwait Meteorological Department forecast"> | <img src="docs/media/weather-ar.png?v=124" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
+| <img src="docs/media/car-buttons-en.png?v=124" alt="Settings → Music → Car buttons: Audio player, YouTube or Quran"> | <img src="docs/media/car-buttons-ar.png?v=124" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
+| <img src="docs/media/video-source-en.png?v=124" alt="Video source chooser with YouTube and TikTok at the top"> | <img src="docs/media/video-source-ar.png?v=124" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
+| <img src="docs/media/about-credits-en.png?v=124" alt="About credits: official Kuwait weather, NewPipeExtractor, ExoPlayer, ReVanced, Kuwait TV channels, Kuwait radio stations and TikTok Lite"> | <img src="docs/media/about-credits-ar.png?v=124" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> |
 
 ### What KuwaitStyle adds
 
@@ -83,7 +83,7 @@ Live and **offline maps** (download your country inside the app), optional turn-
 
 ### Install
 
-1. Download **`KuwaitStyle-1.0.23.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
+1. Download **`KuwaitStyle-1.0.24.apk`** from [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) and copy it to the head unit (over USB, copy it to internal memory first).
 2. Enable **Settings → Security → Unknown sources** and install it.
 3. Press **Home** and choose **KuwaitStyle → Always**.
 
@@ -125,28 +125,28 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 | English | العربية |
 |---|---|
-| <img src="docs/media/home-en.png?v=123" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=123" alt="الواجهة بالعربية"> |
-| <img src="docs/media/settings-en.png?v=123" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=123" alt="الإعدادات بالعربية"> |
-| <img src="docs/media/split-en.png?v=123" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=123" alt="الخريطة مع نافذة مواقيت الصلاة"> |
-| <img src="docs/media/split-iqama-en.png?v=123" alt="عدّاد الإقامة والخط الزمني"> | <img src="docs/media/split-iqama-ar.png?v=123" alt="عدّاد الإقامة والخط الزمني"> |
-| <img src="docs/media/youtube-en.png?v=123" alt="ثيم YouTube مع شريط مواقيت الصلاة"> | <img src="docs/media/youtube-ar.png?v=123" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
-| <img src="docs/media/youtube-iqama-en.png?v=123" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> | <img src="docs/media/youtube-iqama-ar.png?v=123" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
-| <img src="docs/media/youtube-top-en.png?v=123" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> | <img src="docs/media/youtube-top-ar.png?v=123" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> |
-| <img src="docs/media/youtube-options-en.png?v=123" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> | <img src="docs/media/youtube-options-ar.png?v=123" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> |
-| <img src="docs/media/radio-en.png?v=123" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> | <img src="docs/media/radio-ar.png?v=123" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> |
-| <img src="docs/media/map-full-en.png?v=123" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> | <img src="docs/media/map-full-ar.png?v=123" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> |
-| <img src="docs/media/radio-player-en.png?v=123" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> | <img src="docs/media/radio-player-ar.png?v=123" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> |
-| <img src="docs/media/idle-audio-radio-en.png?v=123" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> | <img src="docs/media/idle-audio-radio-ar.png?v=123" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> |
-| <img src="docs/media/idle-audio-music-en.png?v=123" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> | <img src="docs/media/idle-audio-music-ar.png?v=123" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> |
-| <img src="docs/media/idle-audio-quran-en.png?v=123" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> | <img src="docs/media/idle-audio-quran-ar.png?v=123" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> |
-| <img src="docs/media/idle-audio-option-en.png?v=123" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> | <img src="docs/media/idle-audio-option-ar.png?v=123" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> |
-| <img src="docs/media/home-custom-en.png?v=123" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> | <img src="docs/media/home-custom-ar.png?v=123" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> |
-| <img src="docs/media/premium-cards-en.png?v=123" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> | <img src="docs/media/premium-cards-ar.png?v=123" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
-| <img src="docs/media/premium-youtube-en.png?v=123" alt="نافذة YouTube العائمة فوق ثيم مخصص"> | <img src="docs/media/premium-youtube-ar.png?v=123" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
-| <img src="docs/media/weather-en.png?v=123" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> | <img src="docs/media/weather-ar.png?v=123" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
-| <img src="docs/media/car-buttons-en.png?v=123" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> | <img src="docs/media/car-buttons-ar.png?v=123" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
-| <img src="docs/media/video-source-en.png?v=123" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> | <img src="docs/media/video-source-ar.png?v=123" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
-| <img src="docs/media/about-credits-en.png?v=123" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> | <img src="docs/media/about-credits-ar.png?v=123" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> |
+| <img src="docs/media/home-en.png?v=124" alt="الواجهة بالإنجليزية"> | <img src="docs/media/home-ar.png?v=124" alt="الواجهة بالعربية"> |
+| <img src="docs/media/settings-en.png?v=124" alt="الإعدادات بالإنجليزية"> | <img src="docs/media/settings-ar.png?v=124" alt="الإعدادات بالعربية"> |
+| <img src="docs/media/split-en.png?v=124" alt="الخريطة مع نافذة مواقيت الصلاة"> | <img src="docs/media/split-ar.png?v=124" alt="الخريطة مع نافذة مواقيت الصلاة"> |
+| <img src="docs/media/split-iqama-en.png?v=124" alt="عدّاد الإقامة والخط الزمني"> | <img src="docs/media/split-iqama-ar.png?v=124" alt="عدّاد الإقامة والخط الزمني"> |
+| <img src="docs/media/youtube-en.png?v=124" alt="ثيم YouTube مع شريط مواقيت الصلاة"> | <img src="docs/media/youtube-ar.png?v=124" alt="ثيم YouTube مع شريط مواقيت الصلاة"> |
+| <img src="docs/media/youtube-iqama-en.png?v=124" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> | <img src="docs/media/youtube-iqama-ar.png?v=124" alt="شريط الصلاة فوق YouTube يعرض الإقامة القادمة وأقرب مسجد"> |
+| <img src="docs/media/youtube-top-en.png?v=124" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> | <img src="docs/media/youtube-top-ar.png?v=124" alt="ثيم YouTube مع شريط الصلاة والإقامة مثبّتًا أعلى الشاشة الرئيسية"> |
+| <img src="docs/media/youtube-options-en.png?v=124" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> | <img src="docs/media/youtube-options-ar.png?v=124" alt="الإعدادات ← التخصيص: مشغّل نافذة يوتيوب وشريط الصلاة والإقامة"> |
+| <img src="docs/media/radio-en.png?v=124" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> | <img src="docs/media/radio-ar.png?v=124" alt="راديو 51 المدمج: محطات خدمة 51.com.kw/radio-live العشر"> |
+| <img src="docs/media/map-full-en.png?v=124" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> | <img src="docs/media/map-full-ar.png?v=124" alt="خريطة كويت فايندر بملء الشاشة مع زر ملء الشاشة"> |
+| <img src="docs/media/radio-player-en.png?v=124" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> | <img src="docs/media/radio-player-ar.png?v=124" alt="راديو 51 في بطاقة مشغّل الصوتيات بالشاشة الرئيسية مع المؤشر الحي"> |
+| <img src="docs/media/idle-audio-radio-en.png?v=124" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> | <img src="docs/media/idle-audio-radio-ar.png?v=124" alt="شاشة السكون مع محطة راديو 51 وحالة البث المباشر تحت الساعة"> |
+| <img src="docs/media/idle-audio-music-en.png?v=124" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> | <img src="docs/media/idle-audio-music-ar.png?v=124" alt="شاشة السكون مع عنوان الأغنية والفنان والمصدر تحت الساعة"> |
+| <img src="docs/media/idle-audio-quran-en.png?v=124" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> | <img src="docs/media/idle-audio-quran-ar.png?v=124" alt="شاشة السكون مع سورة القرآن والقارئ والحالة تحت الساعة"> |
+| <img src="docs/media/idle-audio-option-en.png?v=124" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> | <img src="docs/media/idle-audio-option-ar.png?v=124" alt="الإعدادات ← النظام ← شاشة السكون: الصوتيات في شاشة السكون"> |
+| <img src="docs/media/home-custom-en.png?v=124" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> | <img src="docs/media/home-custom-ar.png?v=124" alt="تهيئة الرئيسية من الصفر: مواقيت الصلاة وYouTube ومشغّل الصوتيات في شبكة خانات"> |
+| <img src="docs/media/premium-cards-en.png?v=124" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> | <img src="docs/media/premium-cards-ar.png?v=124" alt="ثيم Premium Cards مع شريط القرآن في الشريط العلوي"> |
+| <img src="docs/media/premium-youtube-en.png?v=124" alt="نافذة YouTube العائمة فوق ثيم مخصص"> | <img src="docs/media/premium-youtube-ar.png?v=124" alt="نافذة YouTube العائمة فوق ثيم مخصص"> |
+| <img src="docs/media/weather-en.png?v=124" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> | <img src="docs/media/weather-ar.png?v=124" alt="نافذة الطقس مع توقعات إدارة الأرصاد الجوية الكويتية الرسمية"> |
+| <img src="docs/media/car-buttons-en.png?v=124" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> | <img src="docs/media/car-buttons-ar.png?v=124" alt="الإعدادات ← الموسيقى ← أزرار السيارة: مشغّل الصوتيات أو YouTube أو القرآن"> |
+| <img src="docs/media/video-source-en.png?v=124" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> | <img src="docs/media/video-source-ar.png?v=124" alt="منتقي مصدر الفيديو مع YouTube وTikTok في الأعلى"> |
+| <img src="docs/media/about-credits-en.png?v=124" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> | <img src="docs/media/about-credits-ar.png?v=124" alt="حقوق المصادر في «حول»: الأرصاد الكويتية، NewPipeExtractor، ExoPlayer، ReVanced، قنوات تلفزيون الكويت، إذاعات الكويت وTikTok Lite"> |
 
 ### ما يضيفه كويت ستايل
 
@@ -170,7 +170,7 @@ KuwaitStyle is an independent project, not affiliated with Google, Apple, the Ku
 
 ### التثبيت
 
-1. نزّل **`KuwaitStyle-1.0.23.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
+1. نزّل **`KuwaitStyle-1.0.24.apk`** من صفحة [الإصدارات](https://github.com/BoFawziQ8/KuwaitStyle/releases/latest) وانسخه إلى الشاشة (عبر USB انسخه أولًا إلى الذاكرة الداخلية).
 2. فعّل **الإعدادات ← الأمان ← مصادر غير معروفة** ثم ثبّته.
 3. اضغط **الرئيسية** واختر **KuwaitStyle ← دائمًا**.
 
