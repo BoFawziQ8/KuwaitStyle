@@ -153,6 +153,7 @@ class Quran {
     private static AudioManager am;
     private static PowerManager.WakeLock lock;
     private static boolean haveFocus, resumeOnFocus;
+    private static boolean callHeld, callResume;   // 1.0.30: pausada por una llamada en curso
     private static int pendingSeek;
 
     private static android.os.Handler handler() {
@@ -201,7 +202,7 @@ class Quran {
         stopInternal();
         app = c.getApplicationContext();
         am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
+        if (am != null && !Main.callAudioOn) {
             int r = am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             if (r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) { fail(); return; }
             haveFocus = true;
@@ -212,6 +213,7 @@ class Quran {
         tries = 0;
         lastWhich = 0;
         pendingSeek = Math.max(0, startPos);
+        if (Main.callAudioOn) { callHeld = true; callResume = true; }   // 1.0.30: se oye al terminar la llamada
         open(0);
     }
 
@@ -239,10 +241,16 @@ class Quran {
                     if (g != gen) return;
                     if (pendingSeek > 0) {
                         try { m.seekTo(pendingSeek); } catch (Throwable ignored) { }
+                        pendingSeek = 0;
+                    }
+                    if (callHeld) {   // 1.0.30: cargó durante una llamada; espera a que termine
+                        state = PAUSED;
+                        abandonFocus();
+                        return;
                     }
                     state = PLAYING;
                     holdWake();
-                    try { m.start(); pendingSeek = 0; } catch (Throwable e) { retry(); }
+                    try { m.start(); } catch (Throwable e) { retry(); }
                 }
             });
             p.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
@@ -308,6 +316,7 @@ class Quran {
 
     static void pause() {
         if (state != PLAYING) return;
+        callResume = false;
         try { mp.pause(); } catch (Throwable ignored) { }
         state = PAUSED;
         releaseWake();
@@ -315,7 +324,7 @@ class Quran {
     }
 
     static void resume() {
-        if (state != PAUSED || mp == null) return;
+        if (state != PAUSED || mp == null || callHeld) return;
         if (am != null) {
             int r = am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             if (r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return;
@@ -326,6 +335,44 @@ class Quran {
             state = PLAYING;
             holdWake();
         } catch (Throwable e) { fail(); }
+    }
+
+    /** 1.0.30: hay una llamada en curso: pausa la recitación y recuerda si debe seguir al colgar. */
+    static void callPause() {
+        if (callHeld) return;
+        if (state == PLAYING) {
+            callResume = true;
+            callHeld = true;
+            try { mp.pause(); } catch (Throwable ignored) { }
+            state = PAUSED;
+            releaseWake();
+            abandonFocus();
+        } else if (state == LOADING) {
+            callResume = true;
+            callHeld = true;
+            abandonFocus();
+        } else if (state == PAUSED && resumeOnFocus) {
+            // pausada temporalmente por el foco de audio (el tono del sistema, por ejemplo): la llamada toma el control
+            resumeOnFocus = false;
+            callResume = true;
+            callHeld = true;
+        }
+    }
+
+    /** 1.0.30: terminó la llamada: reanuda solo si la llamada fue la que pausó la recitación. */
+    static void callResume() {
+        if (!callHeld) return;
+        boolean r = callResume;
+        callHeld = false;
+        callResume = r && state == PAUSED;
+        if (callResume) resume();
+    }
+
+    /** 1.0.30: reintento tras la llamada: el foco de audio puede tardar unos ms en volver del teléfono. */
+    static void retryCallResume() {
+        if (callHeld || !callResume || Main.callAudioOn) return;
+        if (state == PAUSED) resume();
+        if (state != PAUSED) callResume = false;
     }
 
     static void stop() { stopInternal(); }
@@ -339,7 +386,7 @@ class Quran {
     }
 
     private static void startInternal() {
-        if (state != PAUSED || mp == null) return;
+        if (state != PAUSED || mp == null || callHeld) return;
         if (am != null) {
             int r = am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             if (r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return;
@@ -356,6 +403,8 @@ class Quran {
         releaseWake();
         abandonFocus();
         resumeOnFocus = false;
+        callHeld = false;
+        callResume = false;
     }
 
     private static void fail() {
@@ -364,6 +413,8 @@ class Quran {
         releaseMp();
         releaseWake();
         abandonFocus();
+        callHeld = false;
+        callResume = false;
         if (listener != null) listener.onError();
     }
 
@@ -380,6 +431,8 @@ class Quran {
         releaseMp();
         releaseWake();
         abandonFocus();
+        callHeld = false;
+        callResume = false;
     }
 
     private static void abandonFocus() {

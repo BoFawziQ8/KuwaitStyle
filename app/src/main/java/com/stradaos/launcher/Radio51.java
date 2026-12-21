@@ -56,7 +56,9 @@ final class Radio51 {
     private Bitmap playBmp, pauseBmp;
     private float sc = 1f;
     private int current = -1, playState = Player.STATE_IDLE;
-    private boolean error, dead, paused;
+    private boolean error, dead, paused, callHeld;
+    private int callResumeGen;
+    private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
     Radio51(Main activity) {
         a = activity;
@@ -73,9 +75,9 @@ final class Radio51 {
     int stationIndex() { return current; }
     int stationCount() { return STATIONS.length; }
     boolean isError() { return isOn() && error; }
-    boolean isPaused() { return isOn() && paused; }
-    boolean isLive() { return isOn() && !error && !paused && playState == Player.STATE_READY; }
-    boolean isConnecting() { return isOn() && !error && !paused && playState != Player.STATE_READY; }
+    boolean isPaused() { return isOn() && (paused || callHeld); }
+    boolean isLive() { return isOn() && !error && !paused && !callHeld && playState == Player.STATE_READY; }
+    boolean isConnecting() { return isOn() && !error && !paused && !callHeld && playState != Player.STATE_READY; }
 
     void stopPlayback() {
         SimpleExoPlayer p = player;
@@ -87,16 +89,67 @@ final class Radio51 {
         current = -1;
         error = false;
         paused = false;
+        callHeld = false;
+        callResumeGen++;
         playState = Player.STATE_IDLE;
         refresh();
     }
 
     void togglePause() {
         SimpleExoPlayer p = player;
-        if (p == null || current < 0 || error) return;
+        if (p == null || current < 0 || error || callHeld) return;
+        callResumeGen++;
         paused = !paused;
         p.setPlayWhenReady(!paused);
         refresh();
+    }
+
+    /** 1.0.30: hay una llamada en curso: pausa la emisora si estaba sonando. */
+    void callPause() {
+        if (callHeld) return;
+        SimpleExoPlayer p = player;
+        if (p == null || current < 0 || error || paused) return;
+        boolean want;
+        try { want = p.getPlayWhenReady(); } catch (Throwable ignored) { want = false; }
+        if (!want) return;
+        callHeld = true;
+        callResumeGen++;
+        try { p.setPlayWhenReady(false); } catch (Throwable ignored) { }
+        refresh();
+    }
+
+    /** 1.0.30: terminó la llamada: reanuda solo si la llamada pausó la emisora. */
+    void callResume() {
+        if (!callHeld) return;
+        callHeld = false;
+        callResumeGen++;
+        SimpleExoPlayer p = player;
+        if (p == null || error || paused) { refresh(); return; }
+        try {
+            p.setPlayWhenReady(true);
+            // 1.0.30: si el foco aún estaba en el teléfono, ExoPlayer se queda en pausa; se reintenta al recibirlo
+            retryCallResumeLater(callResumeGen, 400);
+            retryCallResumeLater(callResumeGen, 1200);
+            retryCallResumeLater(callResumeGen, 2600);
+        } catch (Throwable ignored) { }
+        refresh();
+    }
+
+    private void retryCallResumeLater(final int gen, long delayMs) {
+        h.postDelayed(new Runnable() {
+            public void run() {
+                if (gen != callResumeGen || dead || callHeld || paused || Main.callAudioOn) return;
+                SimpleExoPlayer p = player;
+                if (p == null || error || current < 0) return;
+                try {
+                    if (p.getPlaybackState() == Player.STATE_ENDED) return;
+                    if (!p.getPlayWhenReady()) {
+                        p.setPlayWhenReady(true);
+                        refresh();
+                    }
+                } catch (Throwable ignored) { }
+            }
+        }, delayMs);
     }
 
     void step(int dir) {
@@ -131,6 +184,7 @@ final class Radio51 {
         current = i;
         error = false;
         paused = false;
+        callHeld = false;
         playState = Player.STATE_BUFFERING;
         try {
             SimpleExoPlayer.Builder b = new SimpleExoPlayer.Builder(a);
@@ -161,7 +215,8 @@ final class Radio51 {
             if (p != player) return;
             p.setMediaSource(src);
             p.prepare();
-            p.setPlayWhenReady(true);
+            if (Main.callAudioOn) { callHeld = true; p.setPlayWhenReady(false); }
+            else p.setPlayWhenReady(true);
         } catch (Throwable t) {
             error = true;
         }
@@ -261,19 +316,20 @@ final class Radio51 {
     private void refresh() {
         a.onRadio51Changed();
         if (dlg == null || !dlg.isShowing() || rows == null || current >= STATIONS.length) return;
+        boolean pz = paused || callHeld;
         for (int i = 0; i < rows.length; i++) {
             boolean active = i == current && !error && player != null;
             rowNames[i].setTextColor(active ? Main.RED : Main.TEXT);
             ImageView ic = rowIcons[i];
             if (active) {
-                ic.setImageBitmap(paused ? playBmp : pauseBmp);
+                ic.setImageBitmap(pz ? playBmp : pauseBmp);
                 ic.setColorFilter(Main.RED);
             } else {
                 ic.setImageBitmap(playBmp);
                 ic.setColorFilter(Main.MUTED);
             }
             if (active) {
-                rowStates[i].setText(I18n.t(paused ? "Paused" : playState == Player.STATE_READY ? "Playing" : "Connecting…"));
+                rowStates[i].setText(I18n.t(pz ? "Paused" : playState == Player.STATE_READY ? "Playing" : "Connecting…"));
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(Main.INNER);
                 g.setCornerRadius(p(12));

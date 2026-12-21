@@ -222,6 +222,8 @@ public class Main extends Activity {
     private View mapTagBox, navSearchBtn, navMicBtn, navHud, navLaneBox, topNavPill;
     private VoiceSearch voiceSearch;
     private Radio51 radio51;
+    /** 1.0.30: true mientras hay una llamada en curso (tono o conversación); todo el audio queda pausado. */
+    static volatile boolean callAudioOn;
     private final VoiceSearch.Listener voiceListener = new VoiceSearch.Listener() {
         public void onVoiceResult(String text, String lang) { voiceSearchQuery(text); }
         public void onVoiceFail(String key) { toast(key); }
@@ -602,6 +604,7 @@ public class Main extends Activity {
         odoRunning = false;
         if (odoPending > 0) prefs.edit().putFloat("odo_gps_m", prefs.getFloat("odo_gps_m", 0) + odoPending).apply();
         Nav.shutdownTts();
+        unregisterCallListener();
         saveQuranState();
         Quran.stop();
         Quran.setListener(null);
@@ -616,6 +619,8 @@ public class Main extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        registerCallListener();
+        updateCallAudio();
         WidgetCard.start(this);
         try { Adhan.schedule(this); } catch (Throwable ignored) { }
         Quran.setListener(quranListener);
@@ -636,8 +641,10 @@ public class Main extends Activity {
             askedPerms = true;
             // Android 13+ (cajas de Android completo): el canal existe ya, así la pregunta de «Notificaciones» sale al instalar
             if (SDK >= 33) { try { FgNote.ensureChannel(this); } catch (Throwable ignored) { } }
-            try { Modern.ensurePermissions(this, 77); } catch (Throwable ignored) { }
+            try { permWait77 = !Modern.ensurePermissions(this, 77); } catch (Throwable ignored) { permWait77 = false; }
         }
+        // 1.0.30: el permiso de teléfono (señal en OTIS y pausa del audio en las llamadas) se pide una vez, sin diálogos encimados
+        if (SDK >= 23 && h != null && !permWait77) { h.removeCallbacks(phoneAskRun); h.postDelayed(phoneAskRun, 1500); }
         if (mediaWatcher != null) mediaWatcher.start();
         updateCarMediaSession();
         guardUsb();
@@ -1149,7 +1156,7 @@ public class Main extends Activity {
     /** 1.0.16: la barra de arriba continúa la recitación guardada o abre el reproductor si ya está sonando. */
     private void quranPillClick() {
         if (quranDlg != null && quranDlg.isShowing()) return;
-        if (Quran.isPaused()) {
+        if (Quran.isPaused() && !callAudioOn) {
             Quran.resume();
             saveQuranState();
             refreshQuranUi();
@@ -2074,6 +2081,7 @@ public class Main extends Activity {
     }
 
     private void quranToggle() {
+        if (callAudioOn) return;   // 1.0.30: durante una llamada la recitación queda pausada
         Quran.toggle(this, quranReciterIndex(), quranSurah());
         saveQuranState();
         refreshQuranUi();
@@ -3262,7 +3270,7 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
-        if (req == REQ_PHONE_STATE) { updateStatusIcons(); return; }
+        if (req == REQ_PHONE_STATE) { registerCallListener(); updateCallAudio(); updateStatusIcons(); return; }
         if (req == REQ_VOICE) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startVoiceSearch();
             else toast("Without microphone permission voice search can't listen");
@@ -3300,6 +3308,9 @@ public class Main extends Activity {
         startGps();
         seedLastLocation();
         updateMapTag();
+        // 1.0.30: después de los permisos de ubicación se pide el de teléfono (una sola vez), ya sin diálogos encimados
+        permWait77 = false;
+        if (SDK >= 23) h.postDelayed(phoneAskRun, 900);
     }
 
     @Override
@@ -4142,6 +4153,7 @@ public class Main extends Activity {
 
     private final Runnable ticker = new Runnable() {
         public void run() {
+            updateCallAudio();
             if (lastFix > 0 && SystemClock.elapsedRealtime() - lastFix > 6000) setGps(false, 0);
             else if (lastFix == 0) setGps(false, 0);
             if (++usbTick % 5 == 0) guardUsb();
@@ -9989,18 +10001,23 @@ public class Main extends Activity {
 
     private final Runnable phoneAskRun = new Runnable() { public void run() { maybeAskPhoneState(); } };
 
-    /** Pide READ_PHONE_STATE una sola vez (solo en los temas OTIS): hace falta para el tipo de red y la señal reales. */
+    /** Pide READ_PHONE_STATE una sola vez: hace falta para la señal y el tipo de red reales (temas OTIS) y para pausar todo el audio durante una llamada. */
     private void maybeAskPhoneState() {
         if (SDK < 23) return;
         try {
-            if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) return;
+            if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) { registerCallListener(); return; }
             if (prefs.getBoolean("phone_state_asked", false)) return;
+            try {
+                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+                if (tm != null && tm.getPhoneType() == android.telephony.TelephonyManager.PHONE_TYPE_NONE) return;   // sin telefonía no hay llamadas que pausar
+            } catch (Throwable ignored) { }
             prefs.edit().putBoolean("phone_state_asked", true).apply();
             requestPermissions(new String[]{android.Manifest.permission.READ_PHONE_STATE}, REQ_PHONE_STATE);
         } catch (Throwable ignored) { }
     }
 
     private static final int REQ_PHONE_STATE = 96;
+    private boolean permWait77;
     private Object legacyPhoneListener;
 
     /** Estado real de la red celular: [visible(0/1), nivel de señal 0..4, texto] (5G/4G/3G/H+/E/G, sin SIM, sin servicio). */
@@ -10141,6 +10158,117 @@ public class Main extends Activity {
             otNetTv.setVisibility(vis && label.length() > 0 ? View.VISIBLE : View.GONE);
         }
     }
+
+    // ───────────────────────── 1.0.30: llamadas: se pausa todo el audio ─────────────────────────
+
+    private int callState = android.telephony.TelephonyManager.CALL_STATE_IDLE;
+    private boolean callListenerOn;
+    private Object callListener;
+    private int callAudioModeSeen = -1;
+    private boolean callModeOn;
+    private final Runnable callRetryQuran = new Runnable() {
+        public void run() {
+            try { Quran.retryCallResume(); saveQuranState(); refreshQuranUi(); }
+            catch (Throwable e) { Guard.log("Llamada Corán: " + e); }
+        }
+    };
+
+    private static boolean isCallAudioMode(int m) {
+        return m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION;
+    }
+
+    /** Aviso de llamadas de la telefonía (tono, descolgado, colgado); se registra una vez que hay permiso de teléfono. */
+    @SuppressWarnings("deprecation")
+    private void registerCallListener() {
+        if (callListenerOn) return;
+        try {
+            if (SDK >= 23 && checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) return;
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm == null) return;
+            if (android.os.Looper.myLooper() == null) { h.post(new Runnable() { public void run() { registerCallListener(); } }); return; }
+            android.telephony.PhoneStateListener l = new android.telephony.PhoneStateListener() {
+                @Override public void onCallStateChanged(int state, String number) {
+                    callState = state;
+                    updateCallAudio();
+                }
+            };
+            tm.listen(l, android.telephony.PhoneStateListener.LISTEN_CALL_STATE);
+            callListener = l;
+            callListenerOn = true;
+        } catch (Throwable ignored) { }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void unregisterCallListener() {
+        if (!callListenerOn) return;
+        callListenerOn = false;
+        try {
+            Object l = callListener;
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm != null && l instanceof android.telephony.PhoneStateListener)
+                tm.listen((android.telephony.PhoneStateListener) l, android.telephony.PhoneStateListener.LISTEN_NONE);
+        } catch (Throwable ignored) { }
+        callListener = null;
+    }
+
+    /** ¿Hay una llamada en curso? Mira el estado de la telefonía y, para llamadas por Bluetooth o VoIP, el modo de audio del sistema. */
+    private boolean callInProgress() {
+        int ts = callState;
+        if (ts == android.telephony.TelephonyManager.CALL_STATE_RINGING || ts == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK) return true;
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            int m = am != null ? am.getMode() : AudioManager.MODE_NORMAL;
+            // El primer modo leído es la referencia: si el equipo ya venía en modo llamada (radio de fábrica, etc.) no cuenta
+            // hasta que salga de ese modo y vuelva a entrar.
+            if (callAudioModeSeen >= 0 && isCallAudioMode(m) != isCallAudioMode(callAudioModeSeen)) callModeOn = isCallAudioMode(m);
+            callAudioModeSeen = m;
+        } catch (Throwable ignored) { }
+        return callModeOn;
+    }
+
+    /** Cambio de llamada: al empezar (tono o conversación) se pausa todo el audio; al colgar se reanuda solo lo que sonaba. */
+    private void updateCallAudio() {
+        boolean on = false;
+        try { on = callInProgress(); } catch (Throwable ignored) { }
+        if (on == callAudioOn) return;
+        callAudioOn = on;
+        try { if (on) pauseAllAudioForCall(); else resumeAllAudioAfterCall(); }
+        catch (Throwable e) { Guard.log("Llamada: " + android.util.Log.getStackTraceString(e)); }
+    }
+
+    private void pauseAllAudioForCall() {
+        h.removeCallbacks(callRetryQuran);
+        try { Quran.callPause(); saveQuranState(); refreshQuranUi(); } catch (Throwable e) { Guard.log("Llamada Corán: " + e); }
+        try { if (radio51 != null) radio51.callPause(); } catch (Throwable e) { Guard.log("Llamada radio: " + e); }
+        callPausePane(youtubePane);
+        callPausePane(videoYtPane);
+        for (int i = 0; i < homeYtCells.size(); i++) callPausePane(homeYtCells.get(i));
+        for (YouTubePane p : rzYtStash.values()) callPausePane(p);
+        try { if (videoCard != null) videoCard.callPause(); } catch (Throwable e) { Guard.log("Llamada video: " + e); }
+        try { Adhan.stopPreview(); } catch (Throwable ignored) { }
+        try { if (AdhanService.playing) startService(new Intent(this, AdhanService.class).setAction(AdhanService.ACTION_STOP)); } catch (Throwable ignored) { }
+        try { Nav.stopVoice(); } catch (Throwable ignored) { }
+    }
+
+    private void resumeAllAudioAfterCall() {
+        try {
+            Quran.callResume(); saveQuranState(); refreshQuranUi();
+            // 1.0.30: el foco puede tardar unos ms en volver del teléfono; se reintenta
+            h.removeCallbacks(callRetryQuran);
+            h.postDelayed(callRetryQuran, 400);
+            h.postDelayed(callRetryQuran, 1200);
+            h.postDelayed(callRetryQuran, 2600);
+        } catch (Throwable e) { Guard.log("Llamada Corán: " + e); }
+        try { if (radio51 != null) radio51.callResume(); } catch (Throwable e) { Guard.log("Llamada radio: " + e); }
+        callResumePane(youtubePane);
+        callResumePane(videoYtPane);
+        for (int i = 0; i < homeYtCells.size(); i++) callResumePane(homeYtCells.get(i));
+        for (YouTubePane p : rzYtStash.values()) callResumePane(p);
+        try { if (videoCard != null) videoCard.callResume(); } catch (Throwable e) { Guard.log("Llamada video: " + e); }
+    }
+
+    private static void callPausePane(YouTubePane p) { if (p != null) { try { p.callPause(); } catch (Throwable ignored) { } } }
+    private static void callResumePane(YouTubePane p) { if (p != null) { try { p.callResume(); } catch (Throwable ignored) { } } }
 
     private void buildOtisRail() {
         final int n = dockCount;
@@ -17493,6 +17621,7 @@ public class Main extends Activity {
 
     /** 1.0.18: control de la música; lo usan los botones del reproductor y las teclas del coche con destino «Audio player». */
     private void mediaCommand(final int code) {
+        if (callAudioOn) return;   // 1.0.30: durante una llamada el audio queda pausado
         int which = code == KeyEvent.KEYCODE_MEDIA_NEXT ? 1 : code == KeyEvent.KEYCODE_MEDIA_PREVIOUS ? -1 : 0;
         if (radio51 != null && radio51.isOn()) {
             // Radio 51 manda mientras suena: play/pausa y anterior/siguiente cambian de emisora
@@ -17554,6 +17683,7 @@ public class Main extends Activity {
                     || code == KeyEvent.KEYCODE_MEDIA_PAUSE || code == KeyEvent.KEYCODE_MEDIA_STOP
                     || code == KeyEvent.KEYCODE_HEADSETHOOK) ? 0 : 2;
         if (what == 2) return false;
+        if (callAudioOn) return true;   // 1.0.30: durante una llamada los botones no reanudan el audio
         int kc = what == 1 ? KeyEvent.KEYCODE_MEDIA_NEXT : what == -1 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
         String target = carKeysTarget();
         if ("youtube".equals(target)) {

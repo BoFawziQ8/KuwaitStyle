@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.30
+- **All audio pauses during a call**: as soon as a call rings or is answered, KuwaitStyle pauses everything it is playing — Quran recitation, Radio 51, YouTube and video windows, the home video card, the adhan, and navigation voice. When the call ends, only what the call itself paused resumes where it left off; anything you had paused yourself stays paused. Covers the incoming ring, answered calls and missed calls, and the car media keys cannot restart audio while the call is on.
+- **Phone-state permission asked once for every theme**: so KuwaitStyle can tell when a call starts, it asks once for the phone-state permission right after the home screen is ready, on all themes (not only the OTIS ones). If you decline, nothing else changes.
+
 ## KuwaitStyle 1.0.29
 - **No «SPORT» badge on the OTIS gauges**: the word SPORT and its pill were removed from the OTIS Style speedometer and from the tachometers of OTIS Style 1 and OTIS Style 2, and from the OTIS Style theme description — the gauges show only real readings: speed, the RPM scale and the units.
 - **OTIS Style 1 no longer stops on a blank carbon screen**: after the 1.0.27 update some car units opened OTIS Style 1 (and the other OTIS themes) on the carbon background with nothing else drawn. The theme is now assembled piece by piece: if one piece fails, the failure is saved to the crash log and the rest of the home screen still appears, so the theme can never freeze half-built again.

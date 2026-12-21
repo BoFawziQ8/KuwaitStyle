@@ -140,6 +140,9 @@ final class YouTubePane extends FrameLayout {
     private boolean resumePlay;
     private boolean resumeUsed;
     private boolean userFull, paused;
+    private boolean callHeld, webCallResume;   // 1.0.30: pausado por una llamada en curso
+    private int callResumeGen;
+    private volatile boolean webPlaying;
     private volatile boolean destroyed;
 
     // ---- in-window player ----
@@ -630,6 +633,7 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void onWebState(String url, double timeSec, double durSec, boolean playing) {
+        webPlaying = playing;
         if (destroyed || url == null) return;
         if (!(url.startsWith("http://") || url.startsWith("https://"))) return;
         try {
@@ -1627,7 +1631,8 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void togglePlay() {
-        if (!isNative() || (current == null && !isLive)) return;
+        if (!isNative() || callHeld || (current == null && !isLive)) return;
+        callResumeGen++;
         if (player == null) {
             retryPlay();
             return;
@@ -1783,7 +1788,9 @@ final class YouTubePane extends FrameLayout {
             if (surface != null) player.setVideoSurfaceView(surface);
             player.setMediaSource(src);
             player.prepare();
-            player.setPlayWhenReady(autoPlay);
+            callResumeGen++;
+            if (autoPlay && Main.callAudioOn) { callHeld = true; player.setPlayWhenReady(false); }
+            else { callHeld = false; player.setPlayWhenReady(autoPlay); }
             updatePlayIcon();
             if (viewMode == 2) startTicker();
         } catch (Throwable t) {
@@ -2024,7 +2031,9 @@ final class YouTubePane extends FrameLayout {
             if (curDurMs > 0 && seek > curDurMs - 500) seek = Math.max(0, curDurMs - 500);
             player.setMediaSource(src, seek);
             player.prepare();
-            player.setPlayWhenReady(autoPlay);
+            callResumeGen++;
+            if (autoPlay && Main.callAudioOn) { callHeld = true; player.setPlayWhenReady(false); }
+            else { callHeld = false; player.setPlayWhenReady(autoPlay); }
             updatePlayIcon();
             updateProgress();
             if (viewMode == 2) startTicker();
@@ -2544,8 +2553,98 @@ final class YouTubePane extends FrameLayout {
 
     // ------------------------- lifecycle -------------------------
 
+    /** 1.0.30: hay una llamada en curso: pausa el video si estaba sonando y recuerda reanudarlo al colgar. */
+    void callPause() {
+        if (destroyed || callHeld) return;
+        if (isNative()) {
+            if (player == null) return;
+            try {
+                int st = player.getPlaybackState();
+                boolean want = player.getPlayWhenReady() || playedBeforePause;
+                if (!want || st == Player.STATE_IDLE || st == Player.STATE_ENDED) return;
+                callHeld = true;
+                callResumeGen++;
+                player.setPlayWhenReady(false);
+                stopTicker();
+                updatePlayIcon();
+            } catch (Throwable ignored) { }
+            return;
+        }
+        if (isApp() || web == null || !webPlaying) return;
+        callHeld = true;
+        webCallScript(false);
+    }
+
+    /** 1.0.30: terminó la llamada: reanuda solo el video que la llamada pausó. */
+    void callResume() {
+        if (!callHeld) return;
+        callHeld = false;
+        callResumeGen++;
+        if (destroyed) return;
+        if (isNative()) {
+            if (player == null) return;
+            if (paused || viewMode != 2) { playedBeforePause = true; return; }   // vuelve al primer plano: onResume lo reanuda
+            try {
+                int st = player.getPlaybackState();
+                if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
+                    player.setPlayWhenReady(true);
+                    scheduleCallResumeRetries(callResumeGen);
+                }
+                playedBeforePause = false;
+            } catch (Throwable ignored) { }
+            updatePlayIcon();
+            startTicker();
+            return;
+        }
+        if (isApp() || web == null) return;
+        if (paused) { webCallResume = true; return; }
+        webCallScript(true);
+    }
+
+    /**
+     * 1.0.30: en cuanto cuelga el teléfono el foco de audio puede tardar unos ms en volver; si ExoPlayer
+     * pidió foco mientras el teléfono aún lo tenía, se queda en pausa aunque se le pida reproducir.
+     * Se reintenta al recibir el foco; cualquier acción del usuario o nueva llamada cancela los reintentos.
+     */
+    private void scheduleCallResumeRetries(int gen) {
+        retryCallResumeLater(gen, 400);
+        retryCallResumeLater(gen, 1200);
+        retryCallResumeLater(gen, 2600);
+    }
+
+    private void retryCallResumeLater(final int gen, long delayMs) {
+        if (mainHandler == null) return;
+        mainHandler.postDelayed(new Runnable() {
+            public void run() {
+                if (gen != callResumeGen || destroyed || callHeld || paused || Main.callAudioOn || !isNative()) return;
+                if (player == null || viewMode != 2) return;
+                try {
+                    int st = player.getPlaybackState();
+                    if (st == Player.STATE_IDLE || st == Player.STATE_ENDED) return;
+                    if (!player.getPlayWhenReady()) {
+                        player.setPlayWhenReady(true);
+                        updatePlayIcon();
+                        startTicker();
+                    }
+                } catch (Throwable ignored) { }
+            }
+        }, delayMs);
+    }
+
+    private void webCallScript(boolean play) {
+        if (web == null) return;
+        String js = play
+            ? "(function(){try{var v=document.querySelector('video');if(v&&v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}})()"
+            : "(function(){try{var v=document.querySelector('video');if(v&&!v.paused)v.pause();}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
+            else web.loadUrl("javascript:" + js);
+        } catch (Throwable ignored) { }
+    }
+
     void onPause() {
         paused = true;
+        callResumeGen++;
         if (isNative()) {
             cancelControlsHide();
             if (isNative()) {
@@ -2573,14 +2672,18 @@ final class YouTubePane extends FrameLayout {
         if (destroyed) return;
         if (isNative()) {
             paused = false;
-            if (playedBeforePause && viewMode == 2 && player != null) {
+            if (playedBeforePause && viewMode == 2 && player != null && !callHeld && !Main.callAudioOn) {
                 try {
                     int st = player.getPlaybackState();
-                    if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) player.setPlayWhenReady(true);
+                    if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
+                        player.setPlayWhenReady(true);
+                        scheduleCallResumeRetries(++callResumeGen);
+                    }
                 } catch (Throwable ignored) { }
                 updatePlayIcon();
+                playedBeforePause = false;
             }
-            playedBeforePause = false;
+            if (!Main.callAudioOn) playedBeforePause = false;
             if (viewMode == 2) startTicker();
             if (controlsBar != null && immersiveFull()) showControls();
             return;
@@ -2591,6 +2694,10 @@ final class YouTubePane extends FrameLayout {
             web.resumeTimers();
             web.onResume();
         } catch (Throwable ignored) { }
+        if (webCallResume && !callHeld && !Main.callAudioOn) {
+            webCallResume = false;
+            webCallScript(true);
+        }
     }
 
     void destroy() {

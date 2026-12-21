@@ -2908,6 +2908,12 @@ public class Nav {
         } catch (Throwable ignored) { }
     }
 
+    /** 1.0.30: corta la voz de la guía (al empezar una llamada) sin apagar el motor de voz. */
+    public static void stopVoice() {
+        abandonNavFocus();
+        if (tts != null) { try { tts.stop(); } catch (Throwable ignored) { } }
+    }
+
     public static void shutdownTts() {
         ttsReady = false;
         abandonNavFocus();

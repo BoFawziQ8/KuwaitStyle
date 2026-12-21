@@ -68,6 +68,16 @@ public class AdhanService extends Service {
             stopPlayback();
             return START_NOT_STICKY;
         }
+        // 1.0.30: con una llamada en curso el adhan no suena encima (los avisos de los días siguientes ya quedaron puestos)
+        try {
+            AudioManager am0 = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            if (Main.callAudioOn || (am0 != null && (am0.getMode() == AudioManager.MODE_IN_CALL
+                    || am0.getMode() == AudioManager.MODE_IN_COMMUNICATION))) {
+                Guard.log("Adhan omitido durante una llamada");
+                stopPlayback();
+                return START_NOT_STICKY;
+            }
+        } catch (Throwable ignored) { }
         stopAudio();
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null) {

@@ -152,6 +152,7 @@ public class VideoCard extends FrameLayout {
     private List<File> list = new ArrayList<File>();
     private int at = -1, resumeMs;
     private boolean paused, warnAccepted, scanning, active, loaded;
+    private boolean callHeld;   // 1.0.30: pausado por una llamada en curso
     private long stoppedSince;
 
     public VideoCard(Context c, float scale, SharedPreferences p, Speed sp, Host hs) {
@@ -611,7 +612,10 @@ public class VideoCard extends FrameLayout {
                 fit(m.getVideoWidth(), m.getVideoHeight());
                 int start = resumeMs;
                 if (resumeMs > 0) { m.seekTo(resumeMs); resumeMs = 0; }
-                if (!paused) m.start();
+                if (!paused && !callHeld) {
+                    if (Main.callAudioOn) callHeld = true;   // 1.0.30: abrió durante una llamada; arranca al colgar
+                    else m.start();
+                }
                 int d = duration(m);
                 line.set(start, d);
                 if (bar.getVisibility() == VISIBLE) line.setVisibility(line.dur > 0 ? VISIBLE : INVISIBLE);
@@ -779,6 +783,7 @@ public class VideoCard extends FrameLayout {
         h.removeCallbacks(grabThumb);
         prepared = false;
         playerBusy = false;
+        callHeld = false;
         if (mp != null) { try { mp.release(); } catch (Throwable ignored) { } mp = null; }
         if (fdStream != null) { try { fdStream.close(); } catch (Throwable ignored) { } fdStream = null; }
     }
@@ -973,6 +978,7 @@ public class VideoCard extends FrameLayout {
     }
 
     void toggle() {
+        if (callHeld) return;
         paused = !paused;
         try { if (mp != null && prepared) { if (paused) mp.pause(); else mp.start(); } } catch (Throwable ignored) { }
         playIco.set(paused ? CtlIcon.PLAY : CtlIcon.PAUSE);
@@ -1008,7 +1014,20 @@ public class VideoCard extends FrameLayout {
         try { if (mp != null && prepared && mp.isPlaying()) mp.pause(); } catch (Throwable ignored) { }
     }
 
-    void onResume() { try { if (active && !paused && mp != null && prepared) mp.start(); } catch (Throwable ignored) { } }
+    void onResume() { try { if (active && !paused && !callHeld && !Main.callAudioOn && mp != null && prepared) mp.start(); } catch (Throwable ignored) { } }
+
+    /** 1.0.30: hay una llamada en curso: pausa el video de la tarjeta si estaba sonando. */
+    void callPause() {
+        if (callHeld) return;
+        try { if (mp != null && prepared && mp.isPlaying()) { callHeld = true; mp.pause(); } } catch (Throwable ignored) { }
+    }
+
+    /** 1.0.30: terminó la llamada: reanuda solo si la llamada pausó el video. */
+    void callResume() {
+        if (!callHeld) return;
+        callHeld = false;
+        try { if (active && !paused && mp != null && prepared) mp.start(); } catch (Throwable ignored) { }
+    }
 
     /** La tarjeta se reemplaza (cambio de tema o de ajustes): suelta el reproductor. */
     void release() {
