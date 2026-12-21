@@ -2,6 +2,14 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.29
+- **No «SPORT» badge on the OTIS gauges**: the word SPORT and its pill were removed from the OTIS Style speedometer and from the tachometers of OTIS Style 1 and OTIS Style 2, and from the OTIS Style theme description — the gauges show only real readings: speed, the RPM scale and the units.
+- **OTIS Style 1 no longer stops on a blank carbon screen**: after the 1.0.27 update some car units opened OTIS Style 1 (and the other OTIS themes) on the carbon background with nothing else drawn. The theme is now assembled piece by piece: if one piece fails, the failure is saved to the crash log and the rest of the home screen still appears, so the theme can never freeze half-built again.
+- **Phone-state permission asked after the screen is ready**: in the OTIS themes the phone-state request (needed for the real network type and signal) could arrive together with the first-run location request while the screen was still being built. It now waits until the home screen has finished drawing, then asks once.
+- **Signal and network read off the main thread**: the real network type and signal level are now measured on a background thread and the last reading is reused, so a slow or missing modem on the unit can no longer hold up the launch.
+- **Safe redraws while the screen is building**: a redraw requested mid-build (for example when the next prayer changes) now waits until the current build finishes instead of nesting one build inside another.
+- **Crash log**: if anything still misbehaves on a unit, the screen keeps working and the details are written to the crash log (**Settings → About → Crash log**, also copied to `StradaDiag/fallos.txt`).
+
 ## KuwaitStyle 1.0.28
 - **OTIS Style 1 no longer stops on a blank carbon screen**: after the 1.0.27 update some car units opened OTIS Style 1 (and the other OTIS themes) on the carbon background with nothing else drawn. The theme is now assembled piece by piece: if one piece fails, the failure is saved to the error log and the rest of the home screen still appears, so the theme can never freeze half-built again.
 - **Phone-state permission asked after the screen is ready**: in the OTIS themes the phone-state request (needed for the real network type and signal) could arrive together with the first-run location request while the screen was still being built. It now waits until the home screen has finished drawing, then asks once.

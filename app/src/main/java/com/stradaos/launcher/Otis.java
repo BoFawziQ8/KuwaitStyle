@@ -803,19 +803,6 @@ final class Otis {
             tp.setTextSize(R * 0.105f);
             tp.setColor(light ? 0xFF41597C : 0xFFB6CCE8);
             c.drawText(mph ? "mph" : "km/h", cx, cy + R * 0.215f, tp);
-            // SPORT
-            float sy = cy + R * 0.665f, sw = R * 0.50f, sh = R * 0.155f;
-            p.setStyle(Paint.Style.STROKE);
-            r.set(cx - sw / 2, sy - sh / 2, cx + sw / 2, sy + sh / 2);
-            p.setStrokeWidth(R * 0.052f);
-            p.setColor(Aurora.a(rd, 0.26f));
-            c.drawRoundRect(r, sh / 2, sh / 2, p);
-            p.setStrokeWidth(Math.max(1.5f * k, R * 0.026f));
-            p.setColor(rd);
-            c.drawRoundRect(r, sh / 2, sh / 2, p);
-            tp.setTextSize(R * 0.082f);
-            tp.setColor(rd);
-            c.drawText("SPORT", cx, sy - (tp.descent() + tp.ascent()) / 2f, tp);
             // barra segmentada inferior (1 … 0)
             float byy = Math.min(h - 12 * k, cy + R * 1.105f);
             int segs = 8;
@@ -951,19 +938,6 @@ final class Otis {
             tp.setTextSize(R * 0.098f);
             tp.setColor(mutCol);
             c.drawText(mph ? "mph" : "km/h", cx, cy + R * 0.215f, tp);
-            // SPORT (píldora roja)
-            float sy = cy + R * 0.575f, sw = R * 0.50f, sh = R * 0.145f;
-            p.setStyle(Paint.Style.STROKE);
-            r.set(cx - sw / 2, sy - sh / 2, cx + sw / 2, sy + sh / 2);
-            p.setStrokeWidth(R * 0.058f);
-            p.setColor(Aurora.a(rd, light ? 0.12f : 0.22f));
-            c.drawRoundRect(r, sh / 2, sh / 2, p);
-            p.setStrokeWidth(Math.max(1.4f * k, R * 0.024f));
-            p.setColor(rd);
-            c.drawRoundRect(r, sh / 2, sh / 2, p);
-            tp.setTextSize(R * 0.082f);
-            tp.setColor(rd);
-            c.drawText("SPORT", cx, sy - (tp.descent() + tp.ascent()) / 2f, tp);
         }
     }
 
