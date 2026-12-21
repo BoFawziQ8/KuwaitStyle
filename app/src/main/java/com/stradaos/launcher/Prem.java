@@ -10,7 +10,7 @@ import android.graphics.Canvas;
 final class Prem {
     private Prem() { }
 
-    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID, Otis.ID, Otis.ID1, Otis.ID2};
+    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID, Otis.ID, Otis.ID1, Otis.ID2, Otis.IDW};
     static String style = Aurora.ID;
 
     static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Otis.owns(id); }
@@ -35,15 +35,19 @@ final class Prem {
     static boolean otis1() { return Otis.ID1.equals(style); }
     /** OTIS Style 2: variante con el coche bajo el tacómetro y la tarjeta de la iqama ámbar. */
     static boolean otis2() { return Otis.ID2.equals(style); }
-    /** Los tres temas OTIS comparten la barra de apps al costado y las piezas propias de Otis. */
-    static boolean otFam() { return otis() || otis1() || otis2(); }
+    /** Los temas OTIS (y Kuwait Sky, que usa su mismo armado) comparten la barra de apps al costado y las piezas propias de Otis. */
+    static boolean otFam() { return otis() || otis1() || otis2() || sky(); }
+    /** Kuwait Sky: el tema vivo del clima, con el cielo animado detrás y la paleta tomada del tiempo de met.gov.kw. */
+    static boolean sky() { return Otis.IDW.equals(style); }
     /** Faro, Carbono, Premium Cards, Sport Cockpit y OTIS Style comparten el mapa limpio y las piezas de las tarjetas. */
     static boolean faroFam() { return faro() || carb() || cards() || cockpit() || otFam(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
     static boolean mapOnlyOk() { return Aurora.ID.equals(style); }
 
-    static String name(String id) { return Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : Otis.ID.equals(id) ? "OTIS Style" : Otis.ID1.equals(id) ? "OTIS Style 1" : Otis.ID2.equals(id) ? "OTIS Style 2" : "Aurora"; }
+    static String name(String id) { return Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : Otis.IDW.equals(id) ? "Kuwait Sky" : Otis.ID.equals(id) ? "OTIS Style" : Otis.ID1.equals(id) ? "OTIS Style 1" : Otis.ID2.equals(id) ? "OTIS Style 2" : "Aurora"; }
     static String desc(String id) {
+        if (Otis.IDW.equals(id))
+            return "A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.";
         if (Otis.ID1.equals(id))
             return "Sport-luxury carbon theme: red glow line and glass tab with the date and time on top, a slim app rail on the side, a 0–8 tachometer with red and cyan arcs on the left, the night map with its search pill, compass and zoom, the prayer card with the golden mosque icon, the next prayer and the iqama countdown, and the player with the cover flanked by cyan and red waveforms, three controls and the oil strip below.";
         if (Otis.ID2.equals(id))
@@ -89,7 +93,7 @@ final class Prem {
             return mb;
         }
         int bw = Math.max(64, w / 2), bh = Math.max(64, h / 2);
-        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent;
+        String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + (sky() ? ":" + Sky.key() : "");
         if (cache != null && !cache.isRecycled() && key.equals(cacheKey)) return cache;
         Bitmap b;
         try {

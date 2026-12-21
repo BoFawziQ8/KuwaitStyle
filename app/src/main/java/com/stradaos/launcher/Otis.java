@@ -30,8 +30,10 @@ import android.view.View;
 final class Otis {
     private Otis() { }
 
-    static final String ID = "otis", ID1 = "otis1", ID2 = "otis2";
-    static boolean owns(String id) { return ID.equals(id) || ID1.equals(id) || ID2.equals(id); }
+    static final String ID = "otis", ID1 = "otis1", ID2 = "otis2", IDW = "jaw";
+    static boolean owns(String id) { return ID.equals(id) || ID1.equals(id) || ID2.equals(id) || IDW.equals(id); }
+    /** Tema «Kuwait Sky»: mismo armado que OTIS Style con el cielo vivo detrás y la paleta tomada del clima. */
+    static boolean sky() { return IDW.equals(Prem.style); }
     /** Variante en uso: 0 = OTIS Style, 1 = OTIS Style 1, 2 = OTIS Style 2. */
     static int v() { return ID1.equals(Prem.style) ? 1 : ID2.equals(Prem.style) ? 2 : 0; }
 
@@ -39,30 +41,78 @@ final class Otis {
     static final int TXT_D = 0xFFF3F7FE, MUT_D = 0xFF93A4C0, SOFT_D = 0xFFC9D4E8;
     static final int TXT_L = 0xFF15233D, MUT_L = 0xFF5E6F8C, SOFT_L = 0xFF33445F;
 
-    static int gold(boolean l) { return l ? 0xFFA67B33 : 0xFFE4BF7A; }
-    static int goldHi(boolean l) { return l ? 0xFFC99B45 : 0xFFF8E3AC; }
-    static int amber(boolean l) { return l ? 0xFFB97A12 : 0xFFF2B14C; }
+    /** «Colores del tema» (opcional): usa el color de acento de Apariencia en vez de los colores propios de OTIS. */
+    static boolean tint;
+    static int acc = 0xFFFE3211;
+    static void setTint(boolean on, int accent) { tint = on; acc = 0xFF000000 | accent; }
+
+    private static int mix(int c1, int c2, float t) {
+        float u = 1f - t;
+        int r = Math.round(((c1 >> 16) & 255) * u + ((c2 >> 16) & 255) * t);
+        int g = Math.round(((c1 >> 8) & 255) * u + ((c2 >> 8) & 255) * t);
+        int b = Math.round((c1 & 255) * u + (c2 & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+    /** Tono principal: el acento tal cual en oscuro y algo más oscuro en claro para que se lea. */
+    static int pri(boolean l) { return l ? mix(acc, 0xFF000000, 0.25f) : acc; }
+    static int priHi(boolean l) { return l ? mix(acc, 0xFFFFFFFF, 0.30f) : mix(acc, 0xFFFFFFFF, 0.55f); }
+    /** Segundo tono: el acento girado de matiz (lo que antes era cian). */
+    private static int secHue() {
+        float[] h = new float[3];
+        android.graphics.Color.colorToHSV(acc, h);
+        h[0] = (h[0] + 157f) % 360f;
+        return android.graphics.Color.HSVToColor(h);
+    }
+    static int sec(boolean l) { return l ? mix(secHue(), 0xFF000000, 0.22f) : secHue(); }
+    static int secHi(boolean l) { return l ? mix(secHue(), 0xFFFFFFFF, 0.30f) : mix(secHue(), 0xFFFFFFFF, 0.55f); }
+    /** Resplandor de acento: el rojo propio de Style 1/2, el dorado de Style 0 o el acento. */
+    static int glow() { return sky() ? Sky.acc(false) : tint ? acc : (v() > 0 ? 0xFFFF3344 : GOLD); }
+    /** Fondo de la caja ámbar de la iqama (Style 2), teñida con el acento cuando está activado. */
+    static int amberBg(boolean l, boolean top) {
+        if (sky()) return top ? (l ? mix(Sky.acc(l), 0xFFFFFFFF, 0.86f) : mix(Sky.acc(false), 0x000000, 0.80f))
+                              : (l ? mix(Sky.acc(l), 0xFFFFFFFF, 0.78f) : mix(Sky.acc(false), 0x000000, 0.86f));
+        if (tint) return top ? (l ? mix(acc, 0xFFFFFFFF, 0.86f) : mix(acc, 0x000000, 0.82f))
+                             : (l ? mix(acc, 0xFFFFFFFF, 0.78f) : mix(acc, 0x000000, 0.88f));
+        return l ? (top ? 0xFFFFF6E3 : 0xFFFFEBC8) : (top ? 0xFF2B2213 : 0xFF1C150B);
+    }
+
+    static int gold(boolean l) { return sky() ? Sky.acc(l) : tint ? pri(l) : (l ? 0xFFA67B33 : 0xFFE4BF7A); }
+    static int goldHi(boolean l) { return sky() ? Sky.accHi(l) : tint ? priHi(l) : (l ? 0xFFC99B45 : 0xFFF8E3AC); }
+    static int amber(boolean l) { return sky() ? Sky.warn(l) : tint ? pri(l) : (l ? 0xFFB97A12 : 0xFFF2B14C); }
     static int frame(boolean l) {
+        if (sky()) return Sky.frame(l);
+        if (tint) {
+            if (v() > 0) return l ? mix(acc, 0xFFFFFFFF, 0.45f) : mix(acc, 0xFF16181D, 0.42f);
+            return l ? mix(acc, 0x000000, 0.30f) : mix(acc, 0xFFFFFFFF, 0.22f);
+        }
         if (v() > 0) return l ? 0xFFB9C1CD : 0xFF3A404B;
         return l ? 0xFFB08A48 : 0xFFCFA961;
     }
-    static int cyan(boolean l) { return l ? 0xFF0E8FC4 : 0xFF38C6F4; }
-    static int cyanHi(boolean l) { return l ? 0xFF57C6EE : 0xFFB4ECFF; }
-    static int red(boolean l) { return l ? 0xFFE11D2E : 0xFFFF3B4E; }
+    static int cyan(boolean l) { return sky() ? Sky.acc2(l) : tint ? sec(l) : (l ? 0xFF0E8FC4 : 0xFF38C6F4); }
+    static int cyanHi(boolean l) { return sky() ? Sky.acc2Hi(l) : tint ? secHi(l) : (l ? 0xFF57C6EE : 0xFFB4ECFF); }
+    static int red(boolean l) { return sky() ? Sky.red(l) : tint ? pri(l) : (l ? 0xFFE11D2E : 0xFFFF3B4E); }
     static int txt(boolean l) { return l ? TXT_L : TXT_D; }
-    static int mut(boolean l) { return l ? MUT_L : MUT_D; }
+    static int mut(boolean l) { return l ? MUT_L : (sky() ? 0xFFA9B9D4 : MUT_D); }
     static int soft(boolean l) { return l ? SOFT_L : SOFT_D; }
 
     // ── colores de tema (Prem los pide para la barra de eventos, las píldoras, etc.) ──
-    static int base(boolean l) { if (v() > 0) return l ? 0xFFECEEF2 : 0xFF08090B; return l ? 0xFFE8EEF6 : 0xFF050B16; }
-    static int glass(boolean l) { if (v() > 0) return l ? 0xCCFFFFFF : 0xE6121418; return l ? 0xCCFFFFFF : 0xCC0E1A2E; }
+    static int base(boolean l) { if (sky()) return Sky.base(l); if (v() > 0) return l ? 0xFFECEEF2 : 0xFF08090B; return l ? 0xFFE8EEF6 : 0xFF050B16; }
+    static int glass(boolean l) { if (sky()) return Sky.glass(l); if (v() > 0) return l ? 0xCCFFFFFF : 0xE6121418; return l ? 0xCCFFFFFF : 0xCC0E1A2E; }
     static int glassEdge(boolean l) { return frame(l); }
-    static int pill(boolean l) { if (v() > 0) return l ? 0xFFFFFFFF : 0xFF111318; return l ? 0xFFFFFFFF : 0xFF0D1828; }
-    static int pillEdge(boolean l) { if (v() > 0) return l ? 0xFFC9CFD9 : 0xFF2B3038; return l ? 0xFFD9C08A : 0xFF4A3F2A; }
-    static int pillIcon(boolean l) { if (v() > 0) return l ? 0xFF4A5260 : 0xFFD5DAE2; return l ? 0xFF8C6A2C : 0xFFC9D3EA; }
+    static int pill(boolean l) { if (sky()) return Sky.pill(l); if (v() > 0) return l ? 0xFFFFFFFF : 0xFF111318; return l ? 0xFFFFFFFF : 0xFF0D1828; }
+    static int pillEdge(boolean l) {
+        if (sky()) return Sky.pillEdge(l);
+        if (v() > 0) return l ? 0xFFC9CFD9 : 0xFF2B3038;
+        return tint ? (l ? mix(acc, 0xFFFFFFFF, 0.55f) : mix(acc, 0xFF0D1828, 0.60f)) : (l ? 0xFFD9C08A : 0xFF4A3F2A);
+    }
+    static int pillIcon(boolean l) {
+        if (sky()) return Sky.pillIcon(l);
+        if (v() > 0) return l ? 0xFF4A5260 : 0xFFD5DAE2;
+        return tint ? (l ? mix(acc, 0x000000, 0.30f) : mix(acc, 0xFFFFFFFF, 0.55f)) : (l ? 0xFF8C6A2C : 0xFFC9D3EA);
+    }
     static int softCol(boolean l) { return l ? 0x0F1C2B47 : 0x14FFFFFF; }
     static float mapAlpha(boolean l) { return l ? 0.97f : 1f; }
-    static int grain(boolean l) { return l ? 4 : 5; }
+    static int grain(boolean l) { return sky() ? (l ? 3 : 3) : (l ? 4 : 5); }
 
     /** Filtro del mapa: tono noche azulado (oscuro) o azul suave (claro). */
     static ColorMatrixColorFilter mapTone(boolean l) {
@@ -87,22 +137,23 @@ final class Otis {
 
     /** Fondo: degradado azul noche, resplandor azul detrás de la cabecera y cian detrás del velocímetro. */
     static void paint(Canvas c, float w, float h, boolean light, int accent) {
+        if (sky()) { Sky.paint(c, w, h, light); return; }
         if (v() > 0) { paintCarbon(c, w, h, light); return; }
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
         if (light) {
             p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0xFFF3F7FC, 0xFFE9EFF8, 0xFFDDE6F2}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
-            p.setShader(new RadialGradient(w * 0.5f, h * 0.08f, w * 0.45f, new int[]{0x2A9CC4E8, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(w * 0.5f, h * 0.08f, w * 0.45f, new int[]{tint ? Aurora.a(acc, 0.16f) : 0x2A9CC4E8, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
-            p.setShader(new RadialGradient(w * 0.84f, h * 0.44f, w * 0.34f, new int[]{0x2218A0D0, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(w * 0.84f, h * 0.44f, w * 0.34f, new int[]{tint ? Aurora.a(secHue(), 0.13f) : 0x2218A0D0, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             return;
         }
         p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0xFF081221, 0xFF0A1526, 0xFF050B16, 0xFF03070F}, new float[]{0f, 0.3f, 0.72f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(w * 0.5f, h * 0.02f, w * 0.46f, new int[]{0x552A5C9E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(w * 0.5f, h * 0.02f, w * 0.46f, new int[]{tint ? Aurora.a(acc, 0.33f) : 0x552A5C9E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(w * 0.84f, h * 0.44f, w * 0.36f, new int[]{0x4438C6F4, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(w * 0.84f, h * 0.44f, w * 0.36f, new int[]{tint ? Aurora.a(secHue(), 0.27f) : 0x4438C6F4, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         p.setShader(new LinearGradient(0, h * 0.78f, 0, h, new int[]{0x00000000, 0x66000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, h * 0.78f, w, h, p);
@@ -114,16 +165,16 @@ final class Otis {
         if (light) {
             p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0xFFF4F6F9, 0xFFE9ECF1, 0xFFDCE0E7}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
-            p.setShader(new RadialGradient(w * 0.86f, h * 0.04f, w * 0.42f, new int[]{0x1AFF3344, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(w * 0.86f, h * 0.04f, w * 0.42f, new int[]{tint ? Aurora.a(acc, 0.10f) : 0x1AFF3344, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             weave(c, w, h, 0x0B000000, 0x0AFFFFFF);
             return;
         }
         p.setShader(new LinearGradient(0, 0, 0, h, new int[]{0xFF17191D, 0xFF0E1013, 0xFF08090B}, new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(v() == 2 ? w * 0.80f : w * 0.90f, h * 0.03f, w * 0.36f, new int[]{0x33FF2D3E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(v() == 2 ? w * 0.80f : w * 0.90f, h * 0.03f, w * 0.36f, new int[]{tint ? Aurora.a(acc, 0.20f) : 0x33FF2D3E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
-        p.setShader(new RadialGradient(w * 0.08f, h * 0.92f, w * 0.40f, new int[]{0x24123A66, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        p.setShader(new RadialGradient(w * 0.08f, h * 0.92f, w * 0.40f, new int[]{tint ? Aurora.a(secHue(), 0.14f) : 0x24123A66, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, w, h, p);
         weave(c, w, h, 0x14FFFFFF, 0x1A000000);
         p.setShader(new LinearGradient(0, h * 0.80f, 0, h, new int[]{0x00000000, 0x77000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
@@ -183,8 +234,10 @@ final class Otis {
                 c.drawRoundRect(rr, rad, rad, p);
             }
             p.setShader(new LinearGradient(0, box.top, 0, box.bottom,
-                light ? (v() > 0 ? new int[]{0xFFFFFFFF, 0xFFF5F7FA, 0xFFE9EDF2} : new int[]{0xFFFFFFFF, 0xFFF3F7FC, 0xFFE6EDF7})
-                      : (v() > 0 ? new int[]{0xFF181B21, 0xFF111317, 0xFF0A0C0F} : new int[]{0xFF182B4D, 0xFF101E38, 0xFF0A1528}),
+                light ? (sky() ? new int[]{0xE8FFFFFF, 0xDEEDF4FC, 0xD6E2EEFA}
+                               : v() > 0 ? new int[]{0xFFFFFFFF, 0xFFF5F7FA, 0xFFE9EDF2} : new int[]{0xFFFFFFFF, 0xFFF3F7FC, 0xFFE6EDF7})
+                      : (sky() ? new int[]{0xA6122748, 0xA80D1F3C, 0xB20A1830}
+                               : v() > 0 ? new int[]{0xFF181B21, 0xFF111317, 0xFF0A0C0F} : new int[]{0xFF182B4D, 0xFF101E38, 0xFF0A1528}),
                 new float[]{0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
             c.drawRoundRect(box, rad, rad, p);
             p.setShader(null);
@@ -193,11 +246,11 @@ final class Otis {
             rr.set(box);
             rr.inset(Math.max(1f, 1.1f * k), Math.max(1f, 1.1f * k));
             p.setStrokeWidth(Math.max(1f, 1.1f * k));
-            p.setColor(light ? 0xCCFFFFFF : 0x14FFFFFF);
+            p.setColor(light ? 0xCCFFFFFF : (sky() ? 0x26FFFFFF : 0x14FFFFFF));
             c.drawRoundRect(rr, Math.max(1f, rad - 1.1f * k), Math.max(1f, rad - 1.1f * k), p);
             // halo por fuera (dorado o rojo tenue)
             p.setStrokeWidth(5 * k);
-            p.setColor(v() > 0 ? Aurora.a(0xFFFF3344, light ? 0.05f : 0.10f) : Aurora.a(GOLD, light ? 0.09f : 0.15f));
+            p.setColor(Aurora.a(glow(), v() > 0 ? (light ? 0.05f : 0.10f) : (light ? 0.09f : 0.15f)));
             rr.set(box);
             rr.inset(-2.4f * k, -2.4f * k);
             c.drawRoundRect(rr, rad + 2.4f * k, rad + 2.4f * k, p);
@@ -234,11 +287,11 @@ final class Otis {
             p.setStyle(Paint.Style.STROKE);
             r.set(1.6f * k, 1.6f * k, w - 1.6f * k, h - 1.6f * k);
             p.setStrokeWidth(5f * k);
-            p.setColor(v() > 0 ? Aurora.a(0xFFFF3344, light ? 0.06f : 0.14f) : Aurora.a(GOLD, light ? 0.10f : 0.16f));
+            p.setColor(Aurora.a(glow(), v() > 0 ? (light ? 0.06f : 0.14f) : (light ? 0.10f : 0.16f)));
             c.drawRoundRect(r, rad, rad, p);
             r.set(1.2f * k, 1.2f * k, w - 1.2f * k, h - 1.2f * k);
             p.setStrokeWidth(Math.max(1.3f * k, 1.4f * k));
-            p.setColor(v() > 0 ? (light ? 0xFFB9C1CD : 0xFF7C8492) : (light ? 0xFFB08A48 : 0xFFE2BE78));
+            p.setColor((tint || sky()) ? frame(light) : (v() > 0 ? (light ? 0xFFB9C1CD : 0xFF7C8492) : (light ? 0xFFB08A48 : 0xFFE2BE78)));
             c.drawRoundRect(r, rad, rad, p);
         }
     }
@@ -263,9 +316,10 @@ final class Otis {
             float w = getWidth();
             if (w <= 0) return;
             if (v() > 0) { drawCarbon(c, w); return; }
+            if (sky()) { drawSky(c, w); return; }
             float cx = w / 2f, ly = 30 * k;
             // línea dorada a todo lo ancho (se apaga en las puntas)
-            int edge = Aurora.a(GOLD, 0f), mid = light ? 0xFFD9B060 : 0xFFE8C684, hi = light ? 0xFFE6C47E : GOLD_HI;
+            int edge = Aurora.a(tint ? acc : GOLD, 0f), mid = tint ? mix(acc, priHi(light), 0.55f) : (light ? 0xFFD9B060 : 0xFFE8C684), hi = tint ? priHi(light) : (light ? 0xFFE6C47E : GOLD_HI);
             LinearGradient lg = new LinearGradient(0, 0, w, 0, new int[]{edge, mid, hi, mid, edge}, new float[]{0f, 0.16f, 0.5f, 0.84f, 1f}, Shader.TileMode.CLAMP);
             p.setStyle(Paint.Style.STROKE);
             p.setShader(lg);
@@ -281,7 +335,7 @@ final class Otis {
             float topW = 344 * k * sc, botW = 244 * k * sc, hh = 64 * k;
             float rad = 11 * k;
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new RadialGradient(cx, ly + hh, 120 * k, new int[]{Aurora.a(GOLD_HI, light ? 0.22f : 0.34f), 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            p.setShader(new RadialGradient(cx, ly + hh, 120 * k, new int[]{Aurora.a(tint ? priHi(light) : GOLD_HI, light ? 0.22f : 0.34f), 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, ly + hh, 120 * k, p);
             // trapecio
             float l0 = cx - topW / 2, r0 = cx + topW / 2, y0 = ly;
@@ -307,13 +361,14 @@ final class Otis {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeJoin(Paint.Join.ROUND);
             p.setStrokeWidth(8 * k);
-            p.setColor(Aurora.a(GOLD_HI, light ? 0.16f : 0.24f));
+            p.setColor(Aurora.a(tint ? priHi(light) : GOLD_HI, light ? 0.16f : 0.24f));
             c.drawPath(trap, p);
             p.setStrokeWidth(3.4f * k);
-            p.setColor(Aurora.a(GOLD_HI, light ? 0.34f : 0.48f));
+            p.setColor(Aurora.a(tint ? priHi(light) : GOLD_HI, light ? 0.34f : 0.48f));
             c.drawPath(trap, p);
             p.setStrokeWidth(Math.max(1.4f * k, 1.5f * k));
-            p.setShader(new LinearGradient(l0, 0, r0, 0, new int[]{light ? 0xFFB08A48 : 0xFFB8934E, hi, light ? 0xFFB08A48 : 0xFFB8934E}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            final int hEdge = tint ? pri(light) : (light ? 0xFFB08A48 : 0xFFB8934E);
+            p.setShader(new LinearGradient(l0, 0, r0, 0, new int[]{hEdge, hi, hEdge}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
             c.drawPath(trap, p);
             p.setShader(null);
         }
@@ -321,7 +376,7 @@ final class Otis {
         /** OTIS Style 1/2: línea roja con resplandor y pestaña de vidrio oscuro. */
         private void drawCarbon(Canvas c, float w) {
             float cx = w / 2f, ly = 30 * k;
-            int rd = 0xFFFF3344, hi = 0xFFFF8A94;
+            int rd = tint ? acc : 0xFFFF3344, hi = tint ? priHi(light) : 0xFFFF8A94;
             LinearGradient lg = new LinearGradient(0, 0, w, 0,
                 new int[]{Aurora.a(rd, 0f), Aurora.a(rd, light ? 0.55f : 0.85f), hi, Aurora.a(rd, light ? 0.55f : 0.85f), Aurora.a(rd, 0f)},
                 new float[]{0f, 0.34f, 0.5f, 0.66f, 1f}, Shader.TileMode.CLAMP);
@@ -368,8 +423,62 @@ final class Otis {
             p.setColor(Aurora.a(hi, light ? 0.20f : 0.36f));
             c.drawPath(trap, p);
             p.setStrokeWidth(Math.max(1.2f * k, 1.3f * k));
-            p.setColor(light ? 0xFFB9C1CD : 0xFF5A6170);
+            p.setColor(tint ? frame(light) : (light ? 0xFFB9C1CD : 0xFF5A6170));
             c.drawPath(trap, p);
+        }
+
+        /** Kuwait Sky: línea del color del cielo y pestaña de vidrio que deja ver las nubes. */
+        private void drawSky(Canvas c, float w) {
+            float cx = w / 2f, ly = 30 * k;
+            int sc0 = Sky.acc(light), shi = Sky.accHi(light);
+            int edge = Aurora.a(sc0, 0f), mid = Sky.mix(sc0, 0xFFFFFFFF, light ? 0.15f : 0.25f);
+            p.setStyle(Paint.Style.STROKE);
+            p.setShader(new LinearGradient(0, 0, w, 0, new int[]{edge, mid, shi, mid, edge}, new float[]{0f, 0.16f, 0.5f, 0.84f, 1f}, Shader.TileMode.CLAMP));
+            p.setStrokeWidth(9 * k);
+            p.setAlpha(light ? 44 : 76);
+            c.drawLine(0, ly, w, ly, p);
+            p.setAlpha(255);
+            p.setStrokeWidth(2.2f * k);
+            c.drawLine(0, ly, w, ly, p);
+            p.setShader(null);
+            float sc = Math.min(1f, w / (1024f * k) + 0.10f);
+            float topW = 344 * k * sc, botW = 244 * k * sc, hh = 64 * k;
+            float rad = 11 * k;
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new RadialGradient(cx, ly + hh, 120 * k, new int[]{Aurora.a(shi, light ? 0.22f : 0.32f), 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(cx, ly + hh, 120 * k, p);
+            float l0 = cx - topW / 2, r0 = cx + topW / 2, y0 = ly;
+            float l1 = cx - botW / 2, r1 = cx + botW / 2, y1 = ly + hh;
+            trap.reset();
+            trap.moveTo(l0 + 3 * k, y0);
+            trap.lineTo(r0 - 3 * k, y0);
+            trap.quadTo(r0, y0, r0 - 1.5f * k, y0 + 3.5f * k);
+            float rdx = r1 - r0, rdy = y1 - y0, rl = (float) Math.hypot(rdx, rdy);
+            trap.lineTo(r1 - rdx / rl * rad, y1 - rdy / rl * rad);
+            trap.quadTo(r1, y1, r1 - rad, y1);
+            trap.lineTo(l1 + rad, y1);
+            trap.quadTo(l1, y1, l1 + rdx / rl * rad, y1 - rdy / rl * rad);
+            trap.lineTo(l0 + 1.5f * k, y0 + 3.5f * k);
+            trap.quadTo(l0, y0, l0 + 3 * k, y0);
+            trap.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, y0, 0, y1,
+                light ? new int[]{0xE8FFFFFF, 0xDCEBF4FD, 0xCEE0EDF9} : new int[]{0x9E1A3258, 0x960F2040, 0x8E0A1730},
+                new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            c.drawPath(trap, p);
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeJoin(Paint.Join.ROUND);
+            p.setStrokeWidth(8 * k);
+            p.setColor(Aurora.a(shi, light ? 0.16f : 0.24f));
+            c.drawPath(trap, p);
+            p.setStrokeWidth(3.4f * k);
+            p.setColor(Aurora.a(shi, light ? 0.32f : 0.44f));
+            c.drawPath(trap, p);
+            p.setStrokeWidth(Math.max(1.4f * k, 1.5f * k));
+            p.setShader(new LinearGradient(l0, 0, r0, 0, new int[]{sc0, shi, sc0}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+            c.drawPath(trap, p);
+            p.setShader(null);
         }
     }
 
@@ -573,19 +682,24 @@ final class Otis {
             sil.addRect(r, Path.Direction.CW);
             // resplandor
             int gcol = gold(light);
+            int gHi = sky() ? Sky.accHi(light) : tint ? priHi(light) : GOLD_HI;
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeJoin(Paint.Join.ROUND);
             p.setStrokeWidth(11 * k);
-            p.setColor(Aurora.a(GOLD_HI, light ? 0.10f : 0.13f));
+            p.setColor(Aurora.a(gHi, light ? 0.10f : 0.13f));
             c.drawPath(sil, p);
             p.setStrokeWidth(5.5f * k);
-            p.setColor(Aurora.a(GOLD_HI, light ? 0.16f : 0.22f));
+            p.setColor(Aurora.a(gHi, light ? 0.16f : 0.22f));
             c.drawPath(sil, p);
             // relleno dorado (el alfa de setColor de los trazos se queda pegado: hay que volver a 255)
             p.setStyle(Paint.Style.FILL);
             p.setAlpha(255);
             p.setShader(new LinearGradient(0, 0, 0, h,
-                light ? new int[]{0xFFD0A551, 0xFFB08A48} : new int[]{0xFFF6DFA4, 0xFFC59A50, 0xFFA8813F},
+                sky() ? (light ? new int[]{mix(Sky.acc(true), 0xFFFFFFFF, 0.08f), mix(Sky.acc(true), 0x000000, 0.12f)}
+                               : new int[]{Sky.accHi(false), mix(Sky.acc(false), 0xFFFFFFFF, 0.35f), mix(Sky.acc(false), 0xFF000000, 0.12f)})
+                : tint ? (light ? new int[]{mix(acc, 0xFFFFFFFF, 0.06f), mix(acc, 0x000000, 0.28f)}
+                             : new int[]{mix(acc, 0xFFFFFFFF, 0.55f), mix(acc, 0xFFFFFFFF, 0.18f), mix(acc, 0x000000, 0.15f)})
+                     : (light ? new int[]{0xFFD0A551, 0xFFB08A48} : new int[]{0xFFF6DFA4, 0xFFC59A50, 0xFFA8813F}),
                 light ? new float[]{0f, 1f} : new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
             c.drawPath(sil, p);
             p.setShader(null);
@@ -647,8 +761,9 @@ final class Otis {
                 float d = Math.abs(i - mid) / mid;
                 int col;
                 if (vv == 1) col = i < mid ? cc : red(light);                                            // Style 1: cian | rojo
-                else if (vv == 2) col = i < mid ? red(light) : (light ? 0xFF9AA3B0 : 0xFFE6E9EE);        // Style 2: rojo | blanco
-                else col = d < 0.34f ? gc : (d < 0.72f ? cc : (light ? 0xFF7E95B8 : 0xFFE3EEFB));
+                else if (vv == 2) col = i < mid ? red(light) : (tint ? sec(light) : (light ? 0xFF9AA3B0 : 0xFFE6E9EE));        // Style 2: rojo | blanco
+                else if (sky()) col = d < 0.34f ? gc : (d < 0.72f ? cc : mix(cc, 0xFFFFFFFF, light ? 0.45f : 0.70f));
+                else col = d < 0.34f ? gc : (d < 0.72f ? cc : (tint ? mix(cc, 0xFFFFFFFF, light ? 0.40f : 0.65f) : (light ? 0xFF7E95B8 : 0xFFE3EEFB)));
                 core.setStrokeWidth(bw);
                 core.setColor(col);
                 core.setAlpha(light ? 235 : 255);
@@ -742,7 +857,8 @@ final class Otis {
             // cara
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, cy, R * 1.05f,
-                light ? new int[]{0xFFFFFFFF, 0xFFE9F0FA, 0xFFD3DFF0} : new int[]{0xFF1C304F, 0xFF0F1C32, 0xFF081120},
+                sky() ? (light ? new int[]{0xFFFFFEFC, 0xFFEEF5FD, 0xFFDCE8F6} : new int[]{0xE01C3259, 0xDA112443, 0xD40A1830})
+                      : (light ? new int[]{0xFFFFFFFF, 0xFFE9F0FA, 0xFFD3DFF0} : new int[]{0xFF1C304F, 0xFF0F1C32, 0xFF081120}),
                 new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, R * 0.985f, p);
             p.setShader(null);
@@ -767,7 +883,7 @@ final class Otis {
             tp.setStyle(Paint.Style.FILL);
             tp.setTextAlign(Paint.Align.CENTER);
             tp.setTextSize(R * 0.105f);
-            tp.setColor(light ? 0xFF3E5578 : 0xFFB9D0EC);
+            tp.setColor((tint || sky()) ? mut(light) : (light ? 0xFF3E5578 : 0xFFB9D0EC));
             for (int v = 0; v <= (int) max; v += 40) {
                 float ang = START + SWEEP * (v / max);
                 double ra = Math.toRadians(ang);
@@ -787,11 +903,11 @@ final class Otis {
             p.setStyle(Paint.Style.FILL);
             p.setColor(Aurora.a(cyHi, 0.35f));
             c.drawCircle(cx + (float) (rOut * Math.cos(vra)), cy + (float) (rOut * Math.sin(vra)), R * 0.050f, p);
-            p.setColor(light ? 0xFF0FA3D8 : 0xFFFFFFFF);
+            p.setColor(tint ? (light ? sec(true) : mix(acc, 0xFFFFFFFF, 0.70f)) : (light ? 0xFF0FA3D8 : 0xFFFFFFFF));
             c.drawCircle(cx + (float) (rOut * Math.cos(vra)), cy + (float) (rOut * Math.sin(vra)), R * 0.026f, p);
             // número grande
             tp.setTextSize(R * 0.46f);
-            tp.setColor(light ? 0xFF0A6E96 : 0xFF57C8F2);
+            tp.setColor(tint ? (light ? mix(secHue(), 0x000000, 0.35f) : mix(secHue(), 0xFFFFFFFF, 0.35f)) : sky() ? Sky.acc2Hi(light) : (light ? 0xFF0A6E96 : 0xFF57C8F2));
             tp.setAlpha(70);
             tp.setStyle(Paint.Style.STROKE);
             tp.setStrokeWidth(3 * k);
@@ -801,7 +917,7 @@ final class Otis {
             tp.setColor(txtCol);
             c.drawText(String.valueOf(Math.round(val)), cx, cy - R * 0.03f - (tp.descent() + tp.ascent()) / 2f, tp);
             tp.setTextSize(R * 0.105f);
-            tp.setColor(light ? 0xFF41597C : 0xFFB6CCE8);
+            tp.setColor((tint || sky()) ? mut(light) : (light ? 0xFF41597C : 0xFFB6CCE8));
             c.drawText(mph ? "mph" : "km/h", cx, cy + R * 0.215f, tp);
             // barra segmentada inferior (1 … 0)
             float byy = Math.min(h - 12 * k, cy + R * 1.105f);
@@ -892,7 +1008,7 @@ final class Otis {
                 double ra = Math.toRadians(ang);
                 float rx = cx + (float) (R * 0.655f * Math.cos(ra)), ry = cy + (float) (R * 0.655f * Math.sin(ra));
                 boolean hot = i == 0 || (vv == 2 ? i >= 6 : i >= 7);
-                tp.setColor(hot ? (vv == 2 && i >= 6 ? 0xFFFF5A2E : rd) : txtCol);
+                tp.setColor(hot ? (vv == 2 && i >= 6 ? (tint ? sec(light) : 0xFFFF5A2E) : rd) : txtCol);
                 c.drawText(String.valueOf(i), rx, ry - (tp.descent() + tp.ascent()) / 2f, tp);
             }
             if (vv == 2) {
@@ -993,8 +1109,10 @@ final class Otis {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
             float k = s;
+            if (variant == 3) { drawJaw(c, w, h, k); return; }
             if (variant > 0) { drawCarbon(c, w, h, k); return; }
-            int gold = 0xFFCFA961, cardTop = light ? 0xFFF7FAFF : 0xFF182B4D, cardBot = light ? 0xFFE3EBF6 : 0xFF0B1629;
+            int gold = tint ? Otis.gold(light) : 0xFFCFA961, cyanC = tint ? Otis.cyan(light) : 0xFF38C6F4, redC = tint ? Otis.red(light) : 0xFFFF3B4E, goldHiC = tint ? Otis.goldHi(light) : 0xFFE9C680;
+            int cardTop = light ? 0xFFF7FAFF : 0xFF182B4D, cardBot = light ? 0xFFE3EBF6 : 0xFF0B1629;
             int txt = light ? 0xFF15233D : 0xFFF3F7FE, mut = light ? 0xFF6B7C99 : 0xFF93A4C0;
             // fondo
             p.setStyle(Paint.Style.FILL);
@@ -1023,15 +1141,15 @@ final class Otis {
             rr(c, rx0, ry0, rw, rh, 5 * k, cardTop, gold, 1f * k);
             for (int i = 0; i < 6; i++) {
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFFC9D3EA);
+                p.setColor(tint ? Otis.pri(light) : 0xFFC9D3EA);
                 c.drawCircle(rx0 + rw / 2, ry0 + rh * (0.10f + 0.16f * i), rw * 0.26f, p);
             }
             float cx0 = rx0 + rw + w * 0.03f, cw = w - cx0 - w * 0.03f;
             // mapa
             float mx = cx0, my = h * 0.16f, mww = cw * 0.37f, mh = h * 0.40f;
             rr(c, mx, my, mww, mh, 6 * k, light ? 0xFFE4ECF6 : 0xFF0C1B30, gold, 1.2f * k);
-            line(c, mx + mww * 0.18f, my + mh * 0.82f, mx + mww * 0.55f, my + mh * 0.45f, 0xFF38C6F4, 1.6f * k);
-            line(c, mx + mww * 0.55f, my + mh * 0.45f, mx + mww * 0.84f, my + mh * 0.24f, 0xFF38C6F4, 1.6f * k);
+            line(c, mx + mww * 0.18f, my + mh * 0.82f, mx + mww * 0.55f, my + mh * 0.45f, cyanC, 1.6f * k);
+            line(c, mx + mww * 0.55f, my + mh * 0.45f, mx + mww * 0.84f, my + mh * 0.24f, cyanC, 1.6f * k);
             rr(c, mx + mww * 0.07f, my + mh * 0.07f, mww * 0.62f, mh * 0.12f, 3 * k, 0xFF20344F, 0, 0);
             rr(c, mx + mww * 0.82f, my + mh * 0.07f, mww * 0.12f, mww * 0.12f, 3 * k, 0xFF16283F, gold, 1f * k);
             // oraciones
@@ -1053,12 +1171,12 @@ final class Otis {
             rr(c, ax + aw * 0.30f, h * 0.30f, aw * 0.40f, h * 0.19f, 4 * k, 0xFF1E97AE, 0, 0);
             r.set(ax + aw * 0.34f, h * 0.44f, ax + aw * 0.66f, h * 0.48f);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFFE9C680);
+            p.setColor(goldHiC);
             c.drawRect(r, p);
             for (int i = 0; i < 11; i++) {
                 float bx = ax + aw * (0.10f + 0.08f * i);
                 float bh = h * (0.012f + 0.018f * Math.abs((float) Math.sin(i * 0.9 + 0.4)));
-                line(c, bx, h * 0.525f - bh, bx, h * 0.525f + bh, i < 6 ? 0xFFE9C680 : 0xFF38C6F4, 1.4f * k);
+                line(c, bx, h * 0.525f - bh, bx, h * 0.525f + bh, i < 6 ? goldHiC : cyanC, 1.4f * k);
             }
             rr(c, ax + aw * 0.18f, h * 0.565f, aw * 0.64f, h * 0.018f, 2 * k, txt, 0, 0);
             rr(c, ax + aw * 0.26f, h * 0.595f, aw * 0.48f, h * 0.014f, 2 * k, gold, 0, 0);
@@ -1076,20 +1194,20 @@ final class Otis {
             c.drawCircle(gx, gy, gr, p);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(7 * k);
-            p.setColor(Aurora.a(0xFF38C6F4, 0.25f));
+            p.setColor(Aurora.a(cyanC, 0.25f));
             c.drawCircle(gx, gy, gr, p);
             p.setStrokeWidth(2.6f * k);
-            p.setColor(0xFF38C6F4);
+            p.setColor(cyanC);
             r.set(gx - gr, gy - gr, gx + gr, gy + gr);
             c.drawArc(r, 140, 260, false, p);
             p.setStrokeWidth(2.2f * k);
-            p.setColor(0xFFFF3B4E);
+            p.setColor(redC);
             c.drawArc(r, 140 + 260 * 0.64f, 260 * 0.36f, false, p);
             p.setStrokeWidth(1.6f * k);
-            p.setColor(Aurora.a(0xFFFF3B4E, 0.8f));
+            p.setColor(Aurora.a(redC, 0.8f));
             r.set(gx - gr * 0.62f, gy - gr * 0.62f, gx + gr * 0.62f, gy + gr * 0.62f);
             c.drawArc(r, 140 + 260 * 0.44f, 260 * 0.56f, false, p);
-            line(c, gx - gr * 0.45f, gy + gr * 0.45f, gx + gr * 0.45f, gy + gr * 0.45f, 0xFFFF3B4E, 1.8f * k);
+            line(c, gx - gr * 0.45f, gy + gr * 0.45f, gx + gr * 0.45f, gy + gr * 0.45f, redC, 1.8f * k);
             p.setStyle(Paint.Style.FILL);
             p.setColor(txt);
             c.drawCircle(gx, gy - gr * 0.05f, gr * 0.13f, p);
@@ -1100,7 +1218,7 @@ final class Otis {
             c.drawCircle(w * 0.775f, h * 0.825f, 3.2f * k, p);
             rr(c, w * 0.81f, h * 0.80f, w * 0.14f, h * 0.018f, 2 * k, mut, 0, 0);
             rr(c, w * 0.81f, h * 0.835f, w * 0.14f, h * 0.018f, 2 * k, light ? 0xFFC8D4E6 : 0xFF22344F, 0, 0);
-            rr(c, w * 0.81f, h * 0.835f, w * 0.10f, h * 0.018f, 2 * k, 0xFF38C6F4, 0, 0);
+            rr(c, w * 0.81f, h * 0.835f, w * 0.10f, h * 0.018f, 2 * k, cyanC, 0, 0);
             if (selected) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(2.5f * k);
@@ -1113,14 +1231,15 @@ final class Otis {
         /** Miniatura de OTIS Style 1 y 2: carbono, línea roja, tacómetro a la izquierda, mapa, oraciones y música. */
         private void drawCarbon(Canvas c, float w, float h, float k) {
             boolean v2 = variant == 2;
-            int red = 0xFFFF3B4E, cyan = 0xFF38C6F4, gold = light ? 0xFFA67B33 : 0xFFE4BF7A;
+            int red = tint ? acc : 0xFFFF3B4E, cyan = tint ? secHue() : 0xFF38C6F4, gold = Otis.gold(light);
+            int ambBg = tint ? (light ? mix(acc, 0xFFFFFFFF, 0.85f) : mix(acc, 0x000000, 0.82f)) : (light ? 0xFFFCEFD2 : 0xFF2B2213);
             int cardTop = light ? 0xFFF7FAFF : 0xFF181B21, cardBot = light ? 0xFFE3EBF6 : 0xFF0B0C0F;
             int border = light ? 0xFFB9C1CD : 0xFF3A404B, txt = light ? 0xFF15233D : 0xFFF3F7FE, mut = light ? 0xFF6B7C99 : 0xFF93A4C0;
             p.setStyle(Paint.Style.FILL);
             p.setShader(new LinearGradient(0, 0, 0, h, light ? new int[]{0xFFF1F4F8, 0xFFDDE1E8} : new int[]{0xFF17191D, 0xFF07080A}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
             if (!light) {
-                p.setShader(new RadialGradient(w * (v2 ? 0.80f : 0.90f), 0, w * 0.5f, new int[]{0x2EFF2D3E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+                p.setShader(new RadialGradient(w * (v2 ? 0.80f : 0.90f), 0, w * 0.5f, new int[]{tint ? Aurora.a(acc, 0.18f) : 0x2EFF2D3E, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
                 c.drawRect(0, 0, w, h, p);
             }
             p.setShader(null);
@@ -1202,11 +1321,11 @@ final class Otis {
             p.setColor(gold);
             r.set(px + pw * 0.36f, py + ph * 0.07f, px + pw * 0.64f, py + ph * 0.15f);
             c.drawOval(r, p);
-            rr(c, px + pw * 0.14f, py + ph * 0.21f, pw * 0.72f, ph * 0.10f, 3 * k, v2 ? (light ? 0xFFFCEFD2 : 0xFF2B2213) : (light ? 0xFFE9EDF3 : 0xFF242830), v2 ? gold : border, 1f * k);
+            rr(c, px + pw * 0.14f, py + ph * 0.21f, pw * 0.72f, ph * 0.10f, 3 * k, v2 ? ambBg : (light ? 0xFFE9EDF3 : 0xFF242830), v2 ? gold : border, 1f * k);
             for (int i = 0; i < (v2 ? 4 : 4); i++) {
                 rr(c, px + pw * 0.16f, py + ph * (0.40f + 0.09f * i), pw * 0.68f, ph * 0.035f, 2 * k, light ? 0xFFD5DFEE : 0xFF2B3038, 0, 0);
             }
-            if (v2) rr(c, px + pw * 0.10f, py + ph * 0.79f, pw * 0.80f, ph * 0.14f, 4 * k, light ? 0xFFFCEFD2 : 0xFF2B2213, gold, 1f * k);
+            if (v2) rr(c, px + pw * 0.10f, py + ph * 0.79f, pw * 0.80f, ph * 0.14f, 4 * k, ambBg, gold, 1f * k);
             // música
             float ay = h * 0.16f, ah = h * (v2 ? 0.72f : 0.52f);
             rr(c, ax, ay, aw, ah, 6 * k, cardTop, border, 1.2f * k);
@@ -1244,6 +1363,145 @@ final class Otis {
                 rr(c, ax + aw * 0.30f, h * 0.795f, aw * 0.54f, h * 0.016f, 2 * k, light ? 0xFFC8D4E6 : 0xFF2A2E36, 0, 0);
                 rr(c, ax + aw * 0.30f, h * 0.795f, aw * 0.34f, h * 0.016f, 2 * k, cyan, 0, 0);
             }
+            if (selected) {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2.5f * k);
+                p.setColor(Main.RED);
+                r.set(2 * k, 2 * k, w - 2 * k, h - 2 * k);
+                c.drawRoundRect(r, 6 * k, 6 * k, p);
+            }
+        }
+
+        /** Miniatura de Kuwait Sky: cielo con sol y nube, y las tarjetas de vidrio de OTIS con el color del clima. */
+        private void drawJaw(Canvas c, float w, float h, float k) {
+            int[] g = Sky.grad(Sky.CLEAR, true, light);
+            p.setStyle(Paint.Style.FILL);
+            p.setShader(new LinearGradient(0, 0, 0, h, g, new float[]{0f, 0.38f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(0, 0, w, h, p);
+            p.setShader(null);
+            // sol
+            float sx = w * 0.80f, sy = h * 0.09f, sr = h * 0.075f;
+            p.setShader(new RadialGradient(sx, sy, sr * 4.6f, new int[]{0x8CFFF3C4, 0x33FFD77A, 0x00FFD77A}, new float[]{0f, 0.42f, 1f}, Shader.TileMode.CLAMP));
+            c.drawCircle(sx, sy, sr * 4.6f, p);
+            p.setShader(null);
+            line(c, sx - sr * 1.3f, sy, sx - sr * 1.9f, sy, Aurora.a(0xFFFFE7A6, 0.6f), 1.4f * k);
+            line(c, sx + sr * 1.3f, sy, sx + sr * 1.9f, sy, Aurora.a(0xFFFFE7A6, 0.6f), 1.4f * k);
+            line(c, sx, sy - sr * 1.3f, sx, sy - sr * 1.9f, Aurora.a(0xFFFFE7A6, 0.6f), 1.4f * k);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFFFE08A);
+            c.drawCircle(sx, sy, sr, p);
+            // nubes
+            p.setColor(0xCCF2F6FB);
+            r.set(w * 0.10f, h * 0.05f, w * 0.26f, h * 0.15f);
+            c.drawOval(r, p);
+            r.set(w * 0.18f, h * 0.01f, w * 0.36f, h * 0.12f);
+            c.drawOval(r, p);
+            r.set(w * 0.50f, h * 0.11f, w * 0.62f, h * 0.18f);
+            p.setColor(0xA6F2F6FB);
+            c.drawOval(r, p);
+            // línea y pestaña del reloj (vidrio)
+            int acc = Sky.acc(light), accHi = Sky.accHi(light), fr = Sky.frame(light), acc2 = Sky.acc2(light);
+            int cardTop = light ? 0xE6FFFFFF : 0xCC122648, cardBot = light ? 0xD6E4EFFA : 0xCC0A1830;
+            int txt = light ? 0xFF15233D : 0xFFF3F7FE, mut = light ? 0xFF5E6F8C : 0xFFA9B9D4;
+            float ly = h * 0.062f;
+            line(c, w * 0.02f, ly, w * 0.98f, ly, acc, 1.6f * k);
+            path.reset();
+            path.moveTo(w * 0.335f, ly);
+            path.lineTo(w * 0.665f, ly);
+            path.lineTo(w * 0.628f, ly + h * 0.115f);
+            path.lineTo(w * 0.372f, ly + h * 0.115f);
+            path.close();
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(light ? 0xD9FFFFFF : 0xA61A3258);
+            c.drawPath(path, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(1.2f * k);
+            p.setColor(acc);
+            c.drawPath(path, p);
+            rr(c, w * 0.44f, ly + h * 0.030f, w * 0.12f, h * 0.045f, 3 * k, txt, 0, 0);
+            // barra de apps
+            float rx0 = w * 0.025f, ry0 = h * 0.16f, rw = w * 0.048f, rh = h * 0.72f;
+            rr(c, rx0, ry0, rw, rh, 5 * k, cardTop, fr, 1f * k);
+            for (int i = 0; i < 6; i++) {
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(mix(acc2, txt, 0.35f));
+                c.drawCircle(rx0 + rw / 2, ry0 + rh * (0.10f + 0.16f * i), rw * 0.26f, p);
+            }
+            float cx0 = rx0 + rw + w * 0.03f, cw = w - cx0 - w * 0.03f;
+            // mapa
+            float mx = cx0, my = h * 0.16f, mww = cw * 0.37f, mh = h * 0.40f;
+            rr(c, mx, my, mww, mh, 6 * k, light ? 0xD6E4ECF6 : 0xCC0C1B30, fr, 1.2f * k);
+            line(c, mx + mww * 0.18f, my + mh * 0.82f, mx + mww * 0.55f, my + mh * 0.45f, acc2, 1.6f * k);
+            line(c, mx + mww * 0.55f, my + mh * 0.45f, mx + mww * 0.84f, my + mh * 0.24f, acc2, 1.6f * k);
+            rr(c, mx + mww * 0.07f, my + mh * 0.07f, mww * 0.62f, mh * 0.12f, 3 * k, light ? 0xE6FFFFFF : 0xD920344F, 0, 0);
+            rr(c, mx + mww * 0.82f, my + mh * 0.07f, mww * 0.12f, mww * 0.12f, 3 * k, light ? 0xE6FFFFFF : 0xD916283F, fr, 1f * k);
+            // oraciones
+            float px = cx0 + cw * 0.39f, pw = cw * 0.26f;
+            rr(c, px, h * 0.25f, pw, h * 0.62f, 6 * k, cardTop, fr, 1.2f * k);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(acc);
+            r.set(px + pw * 0.34f, h * 0.33f, px + pw * 0.66f, h * 0.41f);
+            c.drawOval(r, p);
+            r.set(px + pw * 0.30f, h * 0.41f, px + pw * 0.70f, h * 0.47f);
+            c.drawRect(r, p);
+            rr(c, px + pw * 0.12f, h * 0.50f, pw * 0.76f, h * 0.085f, 3 * k, light ? 0xCCF4EBD8 : 0xCC22385E, fr, 1f * k);
+            for (int i = 0; i < 4; i++) {
+                rr(c, px + pw * 0.16f, h * (0.615f + 0.052f * i), pw * 0.68f, h * 0.022f, 2 * k, light ? 0xFFD5DFEE : 0xFF33496B, 0, 0);
+            }
+            // audio
+            float ax = cx0 + cw * 0.67f, aw = cw * 0.31f;
+            rr(c, ax, h * 0.25f, aw, h * 0.52f, 6 * k, cardTop, fr, 1.2f * k);
+            rr(c, ax + aw * 0.30f, h * 0.30f, aw * 0.40f, h * 0.19f, 4 * k, 0xFF1E87A6, 0, 0);
+            r.set(ax + aw * 0.34f, h * 0.44f, ax + aw * 0.66f, h * 0.48f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(accHi);
+            c.drawRect(r, p);
+            for (int i = 0; i < 11; i++) {
+                float bx = ax + aw * (0.10f + 0.08f * i);
+                float bh = h * (0.012f + 0.018f * Math.abs((float) Math.sin(i * 0.9f + 0.4f)));
+                line(c, bx, h * 0.525f - bh, bx, h * 0.525f + bh, i < 6 ? acc : acc2, 1.4f * k);
+            }
+            rr(c, ax + aw * 0.18f, h * 0.565f, aw * 0.64f, h * 0.018f, 2 * k, txt, 0, 0);
+            rr(c, ax + aw * 0.26f, h * 0.595f, aw * 0.48f, h * 0.014f, 2 * k, acc, 0, 0);
+            rr(c, ax + aw * 0.12f, h * 0.635f, aw * 0.76f, h * 0.012f, 2 * k, light ? 0xFFC8D4E6 : 0xFF2A3F60, 0, 0);
+            rr(c, ax + aw * 0.12f, h * 0.635f, aw * 0.46f, h * 0.012f, 2 * k, acc, 0, 0);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(txt);
+            c.drawCircle(ax + aw * 0.52f, h * 0.70f, aw * 0.13f, p);
+            c.drawCircle(ax + aw * 0.22f, h * 0.70f, aw * 0.075f, p);
+            c.drawCircle(ax + aw * 0.82f, h * 0.70f, aw * 0.075f, p);
+            // velocímetro
+            float gx = w * 0.865f, gy = h * 0.40f, gr = Math.min(w * 0.135f, h * 0.30f);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(light ? 0xE6F4F8FD : 0xE6102242);
+            c.drawCircle(gx, gy, gr, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(7 * k);
+            p.setColor(Aurora.a(acc2, 0.25f));
+            c.drawCircle(gx, gy, gr, p);
+            p.setStrokeWidth(2.6f * k);
+            p.setColor(acc2);
+            r.set(gx - gr, gy - gr, gx + gr, gy + gr);
+            c.drawArc(r, 140, 260, false, p);
+            p.setStrokeWidth(2.2f * k);
+            p.setColor(Sky.red(light));
+            c.drawArc(r, 140 + 260 * 0.64f, 260 * 0.36f, false, p);
+            p.setStrokeWidth(1.6f * k);
+            p.setColor(Aurora.a(Sky.red(light), 0.8f));
+            r.set(gx - gr * 0.62f, gy - gr * 0.62f, gx + gr * 0.62f, gy + gr * 0.62f);
+            c.drawArc(r, 140 + 260 * 0.44f, 260 * 0.56f, false, p);
+            line(c, gx - gr * 0.45f, gy + gr * 0.45f, gx + gr * 0.45f, gy + gr * 0.45f, Sky.red(light), 1.8f * k);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(txt);
+            c.drawCircle(gx, gy - gr * 0.05f, gr * 0.13f, p);
+            // aceite
+            rr(c, w * 0.74f, h * 0.76f, w * 0.23f, h * 0.13f, 5 * k, cardTop, fr, 1.1f * k);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(acc);
+            c.drawCircle(w * 0.775f, h * 0.825f, 3.2f * k, p);
+            rr(c, w * 0.81f, h * 0.80f, w * 0.14f, h * 0.018f, 2 * k, mut, 0, 0);
+            rr(c, w * 0.81f, h * 0.835f, w * 0.14f, h * 0.018f, 2 * k, light ? 0xFFC8D4E6 : 0xFF22344F, 0, 0);
+            rr(c, w * 0.81f, h * 0.835f, w * 0.10f, h * 0.018f, 2 * k, acc2, 0, 0);
             if (selected) {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(2.5f * k);

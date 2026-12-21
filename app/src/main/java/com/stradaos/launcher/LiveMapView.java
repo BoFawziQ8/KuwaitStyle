@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
@@ -301,6 +302,39 @@ public class LiveMapView extends View {
         toned = f != null;
         tileTone.setColorFilter(f);
         invalidate();
+    }
+
+    /** Ajuste general «Kuwait Finder map colors»: tono del mapa para todas las variantes (null = oficial). */
+    static android.graphics.ColorFilter kfTone(String theme, boolean light, int accent) {
+        if (theme == null || "official".equals(theme)) return null;
+        if ("blue".equals(theme)) return Otis.mapTone(light);
+        if ("green".equals(theme)) return duotone(light ? 0xFF0E3B2A : 0xFF06110C, light ? 0xFFEAF7EF : 0xFFCDEFD9);
+        if ("sand".equals(theme)) return duotone(light ? 0xFF4A3518 : 0xFF171106, light ? 0xFFFBF3E1 : 0xFFF0DDB0);
+        if ("purple".equals(theme)) return duotone(light ? 0xFF2C1B4D : 0xFF110A24, light ? 0xFFF2ECFC : 0xFFDED2FA);
+        if ("accent".equals(theme)) {
+            if (light) return duotone(blend(accent, 0xFF000000, 0.58f), blend(accent, 0xFFFFFFFF, 0.88f));
+            return duotone(blend(accent, 0xFF000000, 0.86f), blend(accent, 0xFFFFFFFF, 0.72f));
+        }
+        return null;
+    }
+
+    private static int blend(int a, int b, float f) {
+        int r = Math.round(Color.red(a) + (Color.red(b) - Color.red(a)) * f);
+        int g = Math.round(Color.green(a) + (Color.green(b) - Color.green(a)) * f);
+        int bl = Math.round(Color.blue(a) + (Color.blue(b) - Color.blue(a)) * f);
+        return Color.rgb(r, g, bl);
+    }
+
+    /** Mapa de un solo tono: de `lo` (texto y zonas oscuras) a `hi` (fondo y zonas claras) según la luminosidad. */
+    private static android.graphics.ColorMatrixColorFilter duotone(int lo, int hi) {
+        float lr = Color.red(lo), lg = Color.green(lo), lb = Color.blue(lo);
+        float dr = (Color.red(hi) - lr) / 255f, dg = (Color.green(hi) - lg) / 255f, db = (Color.blue(hi) - lb) / 255f;
+        float[] m = {
+            dr * 0.2126f, dr * 0.7152f, dr * 0.0722f, 0, lr,
+            dg * 0.2126f, dg * 0.7152f, dg * 0.0722f, 0, lg,
+            db * 0.2126f, db * 0.7152f, db * 0.0722f, 0, lb,
+            0, 0, 0, 1, 0 };
+        return new android.graphics.ColorMatrixColorFilter(new android.graphics.ColorMatrix(m));
     }
 
     // Tema Faro (2.25): dónde va la atribución de OSM (px; alineada a la izquierda), si no se navega.

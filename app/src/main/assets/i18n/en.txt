@@ -2860,3 +2860,57 @@ Looking for the nearest mosque near the destination…	Looking for the nearest m
 No SIM	No SIM
 No service	No service
 Required update	Required update
+Theme colors	Theme colors
+OTIS's own colors, or built on the accent color from Appearance	OTIS's own colors, or built on the accent color from Appearance
+Drag the window onto another one to swap their places	Drag the window onto another one to swap their places
+Window positions	Window positions
+Long-press a window and drag it onto another to swap their places	Long-press a window and drag it onto another to swap their places
+Kuwait Finder map colors	Kuwait Finder map colors
+Look of the built-in Kuwait Finder map, for all themes. Theme default keeps each theme's own map colors	Look of the built-in Kuwait Finder map, for all themes. Theme default keeps each theme's own map colors
+Theme default	Theme default
+Official colors	Official colors
+Blue night (OTIS)	Blue night (OTIS)
+Emerald green	Emerald green
+Golden sand	Golden sand
+Purple night	Purple night
+Welcome to {}	Welcome to {}
+Tap anywhere to continue	Tap anywhere to continue
+Country welcome	Country welcome
+Full-screen welcome with the country's flag when you leave Kuwait	Full-screen welcome with the country's flag when you leave Kuwait
+Country flags	Country flags
+Flagpedia.net (flagcdn.com) · public domain	Flagpedia.net (flagcdn.com) · public domain
+Country borders	Country borders
+Natural Earth · public domain	Natural Earth · public domain
+The flags shown in the country welcome come from Flagpedia.net, whose flag images are in the public domain: https://flagpedia.net/	The flags shown in the country welcome come from Flagpedia.net, whose flag images are in the public domain: https://flagpedia.net/
+The outlines used to know which country you are in come from Natural Earth, public domain: https://www.naturalearthdata.com/	The outlines used to know which country you are in come from Natural Earth, public domain: https://www.naturalearthdata.com/
+Clock size	Clock size
+Makes the clock and its date bigger at the top of the home screen	Makes the clock and its date bigger at the top of the home screen
+In {} the clock has its own design	In {} the clock has its own design
+Recitation cell	Recitation cell
+Recitation	Recitation
+Tap to listen	Tap to listen
+Auto hide	Auto hide
+Hides the bar by itself after a few seconds and everything grows; the small button at the bottom brings it back	Hides the bar by itself after a few seconds and everything grows; the small button at the bottom brings it back
+Show bar	Show bar
+Track	Track
+Choose track	Choose track
+Starts with this track; continues with the next one when it ends	Starts with this track; continues with the next one when it ends
+End of the surahs available for this reciter	End of the surahs available for this reciter
+Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved	Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved
+Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet
+Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet
+Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet	Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet
+Quran recitations	Quran recitations
+mp3quran.net (CDN) · quranicaudio.com · archive.org	mp3quran.net (CDN) · quranicaudio.com · archive.org
+Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
+Abu Fawzi Al-Kuwaiti ruqyah	Abu Fawzi Al-Kuwaiti ruqyah
+Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi	Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi
+Ruqyah — Abu Fawzi Al-Kuwaiti	Ruqyah — Abu Fawzi Al-Kuwaiti
+The two Ruqyah Shariah recordings in the voice of Abu Fawzi Al-Kuwaiti are stored inside the app so they play without internet. His recordings are published at https://soundcloud.com/bofawzi	The two Ruqyah Shariah recordings in the voice of Abu Fawzi Al-Kuwaiti are stored inside the app so they play without internet. His recordings are published at https://soundcloud.com/bofawzi
+Search by reciter name	Search by reciter name
+Search by surah name or number	Search by surah name or number
+Search by track name	Search by track name
+Kuwait Sky	Kuwait Sky
+A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.	A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.
+Block ads in the YouTube web page	Block ads in the YouTube web page
+Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page

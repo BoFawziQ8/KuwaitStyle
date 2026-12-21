@@ -1,16 +1,20 @@
 package com.stradaos.launcher;
 
 import android.content.Context;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.PowerManager;
 
+import java.util.ArrayList;
+
 /**
- * Recitación del Corán por internet (mp3quran.net). Se elige el recitador y la sura; al terminar una
- * sura pasa a la siguiente. Usa el foco de audio (el adhan y otras apps la pausan) y un wake lock
- * mientras suena, para que siga con la pantalla apagada.
+ * Recitación del Corán por internet (mp3quran.net, archive.org y quranicaudio.com como alterno) y la
+ * Ruqya Shariya, incluida la de Abu Fawzi Al-Kuwaiti (grabaciones dentro de la app, sin internet).
+ * Se elige el recitador y la sura (o pista); al terminar una pasa a la siguiente. Usa el foco de
+ * audio (el adhan y otras apps la pausan) y un wake lock mientras suena, para que siga con la pantalla apagada.
  *
- * KuwaitStyle: el audio no se guarda en el dispositivo; cada sura se transmite en MP3.
+ * KuwaitStyle: el audio transmitido no se guarda en el dispositivo.
  */
 class Quran {
 
@@ -27,65 +31,145 @@ class Quran {
 
     static final int IDLE = 0, LOADING = 1, PLAYING = 2, PAUSED = 3;
 
-    /** Recitadores incluidos (servidor de cada uno en mp3quran.net), con su rewaya. */
-    static final String[] REC_SERVER = {
-        "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/",
-        "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/",
-        "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/",
-        "https://cdn.mp3quran.net/audio/maher-muaiqly/r3/",
-        "https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/",
-        "https://cdn.mp3quran.net/audio/mahmoud-husary/r5/",
-        "https://cdn.mp3quran.net/audio/abubakr-shatri/r1/",
-        "https://cdn.mp3quran.net/audio/ahmad-ajmi/r1/",
-        "https://cdn.mp3quran.net/audio/ali-hudhaifi/r3/",
-        "https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/",
-        "https://cdn.mp3quran.net/audio/muhammad-jibreel/r1/",
-        "https://cdn.mp3quran.net/audio/saud-shuraim/r1/",
-        "https://cdn.mp3quran.net/audio/abdullah-basfar/r1/",
-        "https://cdn.mp3quran.net/audio/ibrahim-akhdar/r1/",
-        "https://cdn.mp3quran.net/audio/yasser-dosari/r1/",
-        "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/",
-        "https://cdn.mp3quran.net/audio/khalid-jalil/r1/",
-        "https://cdn.mp3quran.net/audio/omar-kazabri/r1/"
+    private static final String MP = "https://cdn.mp3quran.net/audio/";
+    private static final String QDC = "https://download.quranicaudio.com/quran/";
+    private static final String IA = "https://archive.org/download/";
+    private static final String IA2 = "https://archive.org/compress/";
+    private static final String HAFS = "حفص عن عاصم";
+
+    /**
+     * Un recitador: base de cada sura (%03d.mp3) con su servidor alterno, o una lista propia de pistas
+     * (Ruqya: título y URL de cada una; «asset:» = archivo incluido en la app).
+     * spec: suras disponibles, p. ej. «1,12,36-37,67-114» (null = las 114). files: nombre de archivo
+     * especial por número de sura (null = %03d.mp3).
+     */
+    static final class Rec {
+        final String url, alt, ar, en, rewAr, rewEn, spec;
+        final String[] files, tAr, tEn, tUrl;
+
+        Rec(String url, String alt, String ar, String en, String rewAr, String rewEn, String spec,
+            String[] files, String[] tAr, String[] tEn, String[] tUrl) {
+            this.url = url; this.alt = alt; this.ar = ar; this.en = en;
+            this.rewAr = rewAr; this.rewEn = rewEn; this.spec = spec;
+            this.files = files; this.tAr = tAr; this.tEn = tEn; this.tUrl = tUrl;
+        }
+    }
+
+    /** Todas las suras, Hafs. */
+    private static Rec full(String url, String alt, String ar, String en) {
+        return new Rec(url, alt, ar, en, HAFS, "Hafs", null, null, null, null, null);
+    }
+
+    /** Hafs con algunas suras disponibles. */
+    private static Rec part(String url, String alt, String ar, String en, String spec) {
+        return new Rec(url, alt, ar, en, HAFS, "Hafs", spec, null, null, null, null);
+    }
+
+    /** Lista propia de pistas (Ruqya). */
+    private static Rec tracks(String ar, String en, String[] tAr, String[] tEn, String[] tUrl) {
+        return new Rec("", "", ar, en, "", "", null, null, tAr, tEn, tUrl);
+    }
+
+    /** رياض الخليفي: dos suras con otro nombre de archivo en archive.org. */
+    private static String[] riyadFiles() {
+        String[] f = new String[115];
+        f[1] = "001---.mp3";
+        f[55] = "055-.mp3";
+        return f;
+    }
+
+    static final Rec[] RECS = {
+        // 0..17: los recitadores originales; su orden no cambia (el índice se guarda en preferencias)
+        full(MP + "mishary-alafasy/r1/", QDC + "mishaari_raashid_al_3afaasee/", "مشاري راشد العفاسي", "Mishary Alafasy"),
+        full(MP + "abdulbasit-abdulsamad/r3/", QDC + "abdul_basit_murattal/", "عبد الباسط عبد الصمد", "Abdul Basit Abdul Samad"),
+        full(MP + "abdulrahman-sudais/r1/", QDC + "abdurrahmaan_as-sudays/", "عبد الرحمن السديس", "Abdulrahman As-Sudais"),
+        new Rec(MP + "maher-muaiqly/r3/", QDC + "maher_256/", "ماهر المعيقلي", "Maher Al Muaiqly", "حفص عن عاصم (مجود)", "Hafs (Mujawwad)", null, null, null, null, null),
+        full(MP + "muhammad-minshawi/r4/", QDC + "muhammad_siddeeq_al-minshaawee/", "محمد صديق المنشاوي", "Muhammad Al-Minshawi"),
+        new Rec(MP + "mahmoud-husary/r5/", QDC + "mahmood_khaleel_al-husaree/", "محمود خليل الحصري", "Mahmoud Khalil Al-Husary", "قالون عن نافع", "Qalun", null, null, null, null, null),
+        full(MP + "abubakr-shatri/r1/", QDC + "abu_bakr_ash-shaatree/", "أبو بكر الشاطري", "Abu Bakr Ash-Shatri"),
+        full(MP + "ahmad-ajmi/r1/", QDC + "ahmed_ibn_3ali_al-3ajamy/", "أحمد بن علي العجمي", "Ahmed Al-Ajmi"),
+        new Rec(MP + "ali-hudhaifi/r3/", QDC + "huthayfi/", "علي الحذيفي", "Ali Al-Hudhaify", "شعبة عن عاصم", "Shu'bah", null, null, null, null, null),
+        full(MP + "muhammad-ayyub/r2/", QDC + "muhammad_ayyoob/", "محمد أيوب", "Muhammad Ayyoub"),
+        full(MP + "muhammad-jibreel/r1/", QDC + "muhammad_jibreel/complete/", "محمد جبريل", "Muhammad Jibreel"),
+        full(MP + "saud-shuraim/r1/", QDC + "sa3ood_al-shuraym/", "سعود الشريم", "Saud Ash-Shuraim"),
+        full(MP + "abdullah-basfar/r1/", QDC + "abdullaah_basfar/", "عبدالله بصفر", "Abdullah Basfar"),
+        full(MP + "ibrahim-akhdar/r1/", QDC + "ibrahim_al_akhdar/", "إبراهيم الأخضر", "Ibrahim Al-Akhdar"),
+        full(MP + "yasser-dosari/r1/", QDC + "yasser_ad-dussary/", "ياسر الدوسري", "Yasser Ad-Dosari"),
+        full(MP + "saad-ghamdi/r1/", QDC + "sa3d_al-ghaamidi/complete/", "سعد الغامدي", "Saad Al-Ghamdi"),
+        full(MP + "khalid-jalil/r1/", "", "خالد الجليل", "Khalid Al-Jalil"),
+        new Rec(MP + "omar-kazabri/r1/", "", "عمر القزابري", "Omar Al-Kazabri", "ورش عن نافع", "Warsh", null, null, null, null, null),
+
+        // pedidos (18..24): mp3quran.net y archive.org
+        full(MP + "ali-jaber/r1/", "", "علي جابر", "Ali Jaber"),
+        full(MP + "khalid-abdulkafi/r1/", "", "خالد عبدالكافي", "Khalid Abdul Kafi"),
+        full(MP + "ahmad-nufais/r1/", "", "أحمد النفيس", "Ahmad Al-Nufais"),
+        full(MP + "mahmoud-rifai/r1/", "", "محمود الرفاعي", "Mahmoud Al-Rifai"),
+        full(MP + "abdulbari-thubaiti/r1/", "", "عبدالبارئ الثبيتي", "Abdulbari Al-Thubaiti"),
+        full(IA + "fahad-almutairi/", IA2 + "fahad-almutairi/", "فهد واصل المطيري", "Fahad Wasel Al-Mutairi"),
+        full(IA + "khaled-yousef-al-juhaim/", IA + "khalid-aljahim/", "خالد الجهيم", "Khalid Al-Juhaim"),
+
+        // قراء الكويت (25..44): mp3quran.net o archive.org; solo aparecen las suras disponibles
+        part(MP + "muhammad-barrak/r1/", "", "محمد البراك", "Muhammad Al-Barrak", "1,12,14,36-37,44-45,50-57,67-114"),
+        full(MP + "ahmad-tarabulsi/r2/", "", "أحمد خضر الطرابلسي", "Ahmad Khader Al-Tarabulsi"),
+        full(MP + "salah-hashim/r1/", "", "صلاح الهاشم", "Salah Al-Hashim"),
+        part(MP + "fahad-kandari/r1/", "", "فهد الكندري", "Fahad Al-Kandari", "1-2,6,12,14,17-19,22-23,30-31,36,42,51-64,66-114"),
+        full(IA + "Hamad_Sinan/", IA + "hamad-sinnan/", "حمد سنان", "Hamad Sinan"),
+        new Rec(MP + "mahmoud-sheimy/r1/", "", "محمود الشيمي", "Mahmoud Al-Sheimy", "الدوري عن الكسائي", "Al-Duri 'an Al-Kisa'i", null, null, null, null, null),
+        new Rec(MP + "yasser-mazrouei/r1/", "", "ياسر المزروعي", "Yasser Al-Mazrouei", "يعقوب الحضرمي (رويس وروح)", "Ya'qub (Ruways & Rawh)", null, null, null, null, null),
+        part(MP + "lafi-oni/r1/", "", "لافي العوني", "Lafi Al-Ouni", "3,8-24,27-33,35-45,67-114"),
+        full(IA + "Al-Quran_Hafs_tilawat_Jazza_Alswaileh/", IA + "002yyy20y0425yyyyyyyyyyyyyyyyyyyyyyyyy/", "جزاع الصويلح", "Jazza Al-Suwaileh"),
+        part(MP + "sami-hassan/r1/", "", "سامي الحسن", "Sami Al-Hassan", "1,19-20,24,26-27,32,34,50,55,81-82,86-88,91-95,97,102,104-105,109-112"),
+        full(MP + "abdullah-kandari/r1/", "", "عبدالله الكندري", "Abdullah Al-Kandari"),
+        part(IA + "alfirdwsiy1433_gmail_7777777774679026_20170404/", IA2 + "alfirdwsiy1433_gmail_7777777774679026_20170404/", "محمد صالح اليمني", "Muhammad Salih Al-Yamani", "1,7,12,14,25-26,28,30-32,36-37,39-40,43-44,46,50,52,54-56,62-63,69-73,75-76,85,109,112"),
+        part(IA + "4694694692004_yahoo_037/", IA2 + "4694694692004_yahoo_037/", "مسعود عبد الرشيد الحلفاوي", "Masoud Abdul Rashid Al-Halafawi", "15,37,44,51-114"),
+        part(MP + "majed-anazi/r1/", "", "ماجد العنزي", "Majed Al-Anazi", "1,3-114"),
+        new Rec(IA + "rabieaaa2015_yahoo_026346/", IA2 + "rabieaaa2015_yahoo_026346/", "رياض الخليفي", "Riyad Al-Khulaifi", HAFS, "Hafs", "1,25-26,51-57", riyadFiles(), null, null, null),
+        part(IA + "ibrahim-al-thuwaini/", IA2 + "ibrahim-al-thuwaini/", "إبراهيم الثويني", "Ibrahim Al-Thuwaini", "36,47"),
+        part(IA + "alfirdws356835863568356835683568y1433_gmail_002/", IA2 + "alfirdws356835863568356835683568y1433_gmail_002/", "معاذ بن سامي الدلال", "Muadh bin Sami Al-Dallal", "1-2,12-13,35-39,44-45,50,54-56,67-77"),
+        part(IA + "ibrahim-al-wahid/", IA2 + "ibrahim-al-wahid/", "إبراهيم الوحيد", "Ibrahim Al-Wahid", "78-114"),
+        full(IA + "salman-obaid-al-mutairi/", IA2 + "salman-obaid-al-mutairi/", "سلمان عبيد المطيري", "Salman Obaid Al-Mutairi"),
+        part(IA + "rabieaa4679469679679796446794679769/", IA2 + "rabieaa4679469679679796446794679769/", "خالد السعيدي", "Khalid Al-Saidi", "1-3,12,18-19,32,35-37,51,58-66,78-114"),
+
+        // الرقية الشرعية: مدمجة في التطبيق (بدون إنترنت) + رقية شرعية عامة من archive.org
+        tracks("الرقية الشرعية بصوت أبوفوزي الكويتي", "Ruqyah — Abu Fawzi Al-Kuwaiti",
+            new String[]{"الرقية الشرعية لعارض المس", "الرقية الشرعية للمستعجلين"},
+            new String[]{"Ruqyah for jinn affliction (full)", "Ruqyah for the hurried (short)"},
+            new String[]{"asset:ruqyah/abufawzi_ruqyah_mas.mp3", "asset:ruqyah/abufawzi_ruqyah_mustaajileen.mp3"}),
+        tracks("الرقية الشرعية — نخبة من القراء", "Ruqyah — Selected reciters",
+            new String[]{"مشاري راشد العفاسي", "ماهر المعيقلي", "أحمد بن علي العجمي", "إدريس أبكر", "محمد المحيسني", "محمد اللحيدان"},
+            new String[]{"Mishary Alafasy", "Maher Al Muaiqly", "Ahmed Al-Ajmi", "Idrees Abkar", "Muhammad Al-Mohaisany", "Muhammad Al-Laheidan"},
+            new String[]{
+                IA + "RuqyahAs-shariahBySheikhMisharyRashidAl-afasy/QuranI-podDownloding.mp3",
+                IA + "alroqya/maher_elmeeqly.mp3",
+                IA + "Ar-ruqyahAs-shariahRecitationBySheikhAhmadAlAjmi/Sheikh_Ahmed_Bin_Ali_Al-Ajmy_Ruqya.mp3",
+                IA + "alroqya/edrees_abkar.mp3",
+                IA + "alroqya/mohammed_almhesny.mp3",
+                IA + "alroqya/mohammed_allahedan.mp3"
+            })
     };
-    /** Segundo proveedor (quranicaudio.com): si el primero falla o tarda, la misma sura suena de aquí. */
-    static final String QDC = "https://download.quranicaudio.com/quran/";
-    static final String[] REC_FALLBACK = {
-        "mishaari_raashid_al_3afaasee/", "abdul_basit_murattal/", "abdurrahmaan_as-sudays/",
-        "maher_256/", "muhammad_siddeeq_al-minshaawee/", "mahmood_khaleel_al-husaree/",
-        "abu_bakr_ash-shaatree/", "ahmed_ibn_3ali_al-3ajamy/", "huthayfi/",
-        "muhammad_ayyoob/", "muhammad_jibreel/complete/", "sa3ood_al-shuraym/",
-        "abdullaah_basfar/", "ibrahim_al_akhdar/", "yasser_ad-dussary/",
-        "sa3d_al-ghaamidi/complete/", "", ""
-    };
-    static final String[] REC_AR = {
-        "مشاري راشد العفاسي", "عبد الباسط عبد الصمد", "عبد الرحمن السديس", "ماهر المعيقلي",
-        "محمد صديق المنشاوي", "محمود خليل الحصري", "أبو بكر الشاطري", "أحمد بن علي العجمي",
-        "علي الحذيفي", "محمد أيوب", "محمد جبريل", "سعود الشريم",
-        "عبدالله بصفر", "إبراهيم الأخضر", "ياسر الدوسري", "سعد الغامدي",
-        "خالد الجليل", "عمر القزابري"
-    };
-    static final String[] REC_EN = {
-        "Mishary Alafasy", "Abdul Basit Abdul Samad", "Abdulrahman As-Sudais", "Maher Al Muaiqly",
-        "Muhammad Al-Minshawi", "Mahmoud Khalil Al-Husary", "Abu Bakr Ash-Shatri", "Ahmed Al-Ajmi",
-        "Ali Al-Hudhaify", "Muhammad Ayyoub", "Muhammad Jibreel", "Saud Ash-Shuraim",
-        "Abdullah Basfar", "Ibrahim Al-Akhdar", "Yasser Ad-Dosari", "Saad Al-Ghamdi",
-        "Khalid Al-Jalil", "Omar Al-Kazabri"
-    };
-    static final String[] REW_AR = {
-        "حفص عن عاصم", "حفص عن عاصم", "حفص عن عاصم", "حفص عن عاصم (مجود)",
-        "حفص عن عاصم", "قالون عن نافع", "حفص عن عاصم", "حفص عن عاصم",
-        "شعبة عن عاصم", "حفص عن عاصم", "حفص عن عاصم", "حفص عن عاصم",
-        "حفص عن عاصم", "حفص عن عاصم", "حفص عن عاصم", "حفص عن عاصم",
-        "حفص عن عاصم", "ورش عن نافع"
-    };
-    static final String[] REW_EN = {
-        "Hafs", "Hafs", "Hafs", "Hafs (Mujawwad)",
-        "Hafs", "Qalun", "Hafs", "Hafs",
-        "Shu'bah", "Hafs", "Hafs", "Hafs",
-        "Hafs", "Hafs", "Hafs", "Hafs",
-        "Hafs", "Warsh"
-    };
+
+    /** Suras disponibles por recitador (null = 1..114), a partir de spec. */
+    private static final int[][] AVAIL = new int[RECS.length][];
+    static {
+        for (int i = 0; i < RECS.length; i++) {
+            String sp = RECS[i].spec;
+            if (sp == null || sp.length() == 0) continue;
+            ArrayList<Integer> l = new ArrayList<Integer>();
+            for (String tok : sp.split(",")) {
+                int d = tok.indexOf('-');
+                if (d < 0) {
+                    l.add(Integer.parseInt(tok.trim()));
+                } else {
+                    int a = Integer.parseInt(tok.substring(0, d).trim());
+                    int b = Integer.parseInt(tok.substring(d + 1).trim());
+                    for (int v = a; v <= b; v++) l.add(v);
+                }
+            }
+            int[] arr = new int[l.size()];
+            for (int k = 0; k < arr.length; k++) arr[k] = l.get(k);
+            AVAIL[i] = arr;
+        }
+    }
 
     static final String[] SURAH_AR = {
         "الفاتحة", "البقرة", "آل عمران", "النساء", "المائدة",
@@ -148,6 +232,7 @@ class Quran {
     private static int tries, lastWhich, curReciter, curSurah;
     private static final int MAX_TRIES = 4;
     private static final long PREPARE_TIMEOUT_MS = 15000L;
+    private static final long PREPARE_TIMEOUT_IA_MS = 30000L;   // archive.org redirige a un nodo y tarda más en arrancar
     private static final long[] RETRY_DELAY_MS = {1200L, 2200L, 3500L};
     private static android.os.Handler ui;
     private static AudioManager am;
@@ -176,14 +261,84 @@ class Quran {
 
     static void setListener(Listener l) { listener = l; }
 
+    private static int idx(int reciter) { return Math.max(0, Math.min(RECS.length - 1, reciter)); }
+
+    static int count() { return RECS.length; }
+
     static String surahName(boolean ar, int n) {
         int i = Math.max(0, Math.min(113, n - 1));
         return ar ? SURAH_AR[i] : SURAH_EN[i];
     }
 
-    static String reciterLabel(boolean ar, int idx) {
-        int i = Math.max(0, Math.min(REC_AR.length - 1, idx));
-        return (ar ? REC_AR[i] : REC_EN[i]) + " — " + (ar ? REW_AR[i] : REW_EN[i]);
+    /** ¿El recitador es una lista de pistas (Ruqya) en vez de suras numeradas? */
+    static boolean isList(int reciter) { return RECS[idx(reciter)].tUrl != null; }
+
+    static int trackCount(int reciter) {
+        int i = idx(reciter);
+        if (RECS[i].tUrl != null) return RECS[i].tUrl.length;
+        return AVAIL[i] == null ? 114 : AVAIL[i].length;
+    }
+
+    /** Valor guardado (sura 1..114, o pista 1..n en las listas) de la posición k (0..trackCount-1). */
+    static int trackAt(int reciter, int k) {
+        int i = idx(reciter);
+        if (RECS[i].tUrl != null) return k + 1;
+        if (AVAIL[i] == null) return k + 1;
+        return AVAIL[i][Math.max(0, Math.min(AVAIL[i].length - 1, k))];
+    }
+
+    /** Ajusta la sura/pista a una que exista en ese recitador (la siguiente disponible, o la primera). */
+    static int clampTrack(int reciter, int n) {
+        int i = idx(reciter);
+        Rec x = RECS[i];
+        if (x.tUrl != null) return Math.max(1, Math.min(x.tUrl.length, n));
+        int[] a = AVAIL[i];
+        if (a == null) return Math.max(1, Math.min(114, n));
+        for (int v : a) if (v >= n) return v;
+        return a[0];
+    }
+
+    /** Siguiente sura/pista disponible; 0 si la actual era la última. */
+    static int nextTrack(int reciter, int cur) {
+        int i = idx(reciter);
+        Rec x = RECS[i];
+        if (x.tUrl != null) return cur < x.tUrl.length ? cur + 1 : 0;
+        int[] a = AVAIL[i];
+        if (a == null) return cur < 114 ? cur + 1 : 0;
+        for (int v : a) if (v > cur) return v;
+        return 0;
+    }
+
+    /** Anterior/siguiente entre las disponibles, dando la vuelta (botones del reproductor). */
+    static int stepTrack(int reciter, int cur, int dir) {
+        int n = trackCount(reciter), k = 0;
+        for (int i = 0; i < n; i++) if (trackAt(reciter, i) == cur) { k = i; break; }
+        k = ((k + dir) % n + n) % n;
+        return trackAt(reciter, k);
+    }
+
+    /** ¿Esta pista necesita internet? Las grabaciones incluidas en la app (Ruqya de Abu Fawzi) no. */
+    static boolean needsNetwork(int reciter, int track) {
+        Rec x = RECS[idx(reciter)];
+        if (x.tUrl == null) return true;
+        int t = clampTrack(reciter, track);
+        return !x.tUrl[t - 1].startsWith("asset:");
+    }
+
+    static String reciterLabel(boolean ar, int reciter) {
+        Rec x = RECS[idx(reciter)];
+        String n = ar ? x.ar : x.en, w = ar ? x.rewAr : x.rewEn;
+        return w.length() == 0 ? n : n + " — " + w;
+    }
+
+    /** Nombre de la sura o de la pista (Ruqya) que se muestra como «sura». */
+    static String trackName(boolean ar, int reciter, int n) {
+        Rec x = RECS[idx(reciter)];
+        if (x.tUrl != null) {
+            int i = Math.max(0, Math.min(x.tAr.length - 1, n - 1));
+            return ar ? x.tAr[i] : x.tEn[i];
+        }
+        return surahName(ar, n);
     }
 
     static boolean isPlaying() { return state == PLAYING; }
@@ -208,8 +363,8 @@ class Quran {
             haveFocus = true;
         }
         resumeOnFocus = false;
-        curReciter = Math.max(0, Math.min(REC_SERVER.length - 1, reciter));
-        curSurah = Math.max(1, Math.min(114, surah));
+        curReciter = idx(reciter);
+        curSurah = clampTrack(curReciter, surah);
         tries = 0;
         lastWhich = 0;
         pendingSeek = Math.max(0, startPos);
@@ -217,12 +372,21 @@ class Quran {
         open(0);
     }
 
-    /** URL del proveedor 0 (mp3quran) o 1 (quranicaudio); "" si ese recitador no está en el segundo. */
+    private static String altOf(String u) {
+        return u.startsWith(IA) ? IA2 + u.substring(IA.length()) : "";
+    }
+
+    /** URL del proveedor 0 (principal) o 1 (alterno); "" si no hay alterno. */
     private static String url(int which) {
-        String n = String.format(java.util.Locale.US, "%03d", curSurah) + ".mp3";
-        if (which == 0) return REC_SERVER[curReciter] + n;
-        String dir = REC_FALLBACK[curReciter];
-        return dir.length() == 0 ? "" : QDC + dir + n;
+        Rec x = RECS[curReciter];
+        if (x.tUrl != null) {
+            String u = x.tUrl[Math.max(0, Math.min(x.tUrl.length - 1, curSurah - 1))];
+            return which == 0 ? u : altOf(u);
+        }
+        String n = x.files != null && x.files[curSurah] != null
+                ? x.files[curSurah] : String.format(java.util.Locale.US, "%03d", curSurah) + ".mp3";
+        if (which == 0) return x.url + n;
+        return x.alt == null || x.alt.length() == 0 ? "" : x.alt + n;
     }
 
     /** Abre la sura en el proveedor indicado; si no responde en 15 s o da error, reintenta. */
@@ -267,7 +431,13 @@ class Quran {
                     return true;
                 }
             });
-            p.setDataSource(u);
+            if (u.startsWith("asset:")) {   // grabación incluida en la app (Ruqya de Abu Fawzi)
+                AssetFileDescriptor afd = app.getAssets().openFd(u.substring(6));
+                try { p.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength()); }
+                finally { afd.close(); }
+            } else {
+                p.setDataSource(u);
+            }
             p.prepareAsync();
         } catch (Throwable e) {
             retry();
@@ -277,7 +447,7 @@ class Quran {
             public void run() {
                 if (g == gen && state == LOADING) retry();
             }
-        }, PREPARE_TIMEOUT_MS);
+        }, u.contains("archive.org/") ? PREPARE_TIMEOUT_IA_MS : PREPARE_TIMEOUT_MS);
     }
 
     /**
@@ -286,7 +456,7 @@ class Quran {
      */
     private static void retry() {
         int cp = 0;
-        if (mp != null) {
+        if (mp != null && (state == PLAYING || state == PAUSED)) {   // en PREPARING, getCurrentPosition genera un MEDIA_ERROR falso
             try { cp = mp.getCurrentPosition(); } catch (Throwable ignored) { }
         }
         if (cp > 1500) pendingSeek = cp - 1500;
@@ -457,7 +627,9 @@ class Quran {
         try { if (lock != null && lock.isHeld()) lock.release(); } catch (Throwable ignored) { }
     }
 
+    /** Mientras carga (PREPARING) no se consulta MediaPlayer: Android emite un MEDIA_ERROR falso. */
     static int position() {
+        if (state != PLAYING && state != PAUSED) return 0;
         try { return mp != null ? mp.getCurrentPosition() : 0; } catch (Throwable e) { return 0; }
     }
 
@@ -467,6 +639,7 @@ class Quran {
     }
 
     static int duration() {
+        if (state != PLAYING && state != PAUSED) return 0;
         try { return mp != null ? mp.getDuration() : 0; } catch (Throwable e) { return 0; }
     }
 

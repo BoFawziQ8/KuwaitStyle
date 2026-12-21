@@ -2880,3 +2880,57 @@ Looking for the nearest mosque near the destination…	جارٍ البحث عن 
 No SIM	لا شريحة
 No service	لا خدمة
 Required update	تحديث إلزامي
+Theme colors	ألوان السمة
+OTIS's own colors, or built on the accent color from Appearance	ألوان أوتيس الخاصة، أو مبنية على لون التمييز من المظهر
+Drag the window onto another one to swap their places	اسحب النافذة فوق نافذة أخرى لتبديل مكانهما
+Window positions	مواضع النوافذ
+Long-press a window and drag it onto another to swap their places	اضغط مطولًا على نافذة واسحبها فوق أخرى لتبديل مكانهما
+Kuwait Finder map colors	ألوان خريطة كويت فايندر
+Look of the built-in Kuwait Finder map, for all themes. Theme default keeps each theme's own map colors	شكل خريطة كويت فايندر المدمجة لكل الثيمات. «حسب الثيم» يُبقي ألوان خريطة كل ثيم كما هي
+Theme default	حسب الثيم
+Official colors	الألوان الرسمية
+Blue night (OTIS)	أزرق ليلي (أوتيس)
+Emerald green	أخضر زمردي
+Golden sand	رملي ذهبي
+Purple night	بنفسجي ليلي
+Welcome to {}	أهلًا بك في {}
+Tap anywhere to continue	المس الشاشة للمتابعة
+Country welcome	ترحيب الدولة
+Full-screen welcome with the country's flag when you leave Kuwait	ترحيب على كامل الشاشة مع علم الدولة عند الخروج من الكويت
+Country flags	أعلام الدول
+Flagpedia.net (flagcdn.com) · public domain	Flagpedia.net (flagcdn.com) · ملكية عامة
+Country borders	حدود الدول
+Natural Earth · public domain	Natural Earth · ملكية عامة
+The flags shown in the country welcome come from Flagpedia.net, whose flag images are in the public domain: https://flagpedia.net/	الأعلام التي تظهر في ترحيب الدولة من موقع Flagpedia.net، وصور الأعلام فيه ملكية عامة: https://flagpedia.net/
+The outlines used to know which country you are in come from Natural Earth, public domain: https://www.naturalearthdata.com/	الحدود المستخدمة لمعرفة الدولة التي أنت فيها من Natural Earth، وهي ملكية عامة: https://www.naturalearthdata.com/
+Clock size	حجم الساعة
+Makes the clock and its date bigger at the top of the home screen	تكبير الساعة وتاريخها في أعلى شاشة البداية
+In {} the clock has its own design	في {} للساعة تصميمها الخاص
+Recitation cell	خانة التلاوة
+Recitation	تلاوة
+Tap to listen	اضغط للاستماع
+Auto hide	إخفاء تلقائي
+Hides the bar by itself after a few seconds and everything grows; the small button at the bottom brings it back	يختفي الشريط وحده بعد ثوانٍ وتتوسع النوافذ، وزر صغير في الأسفل يعيده
+Show bar	إظهار الشريط
+Track	المقطع
+Choose track	اختر المقطع
+Starts with this track; continues with the next one when it ends	يبدأ بهذا المقطع، ثم ينتقل إلى الذي يليه عند انتهائه
+End of the surahs available for this reciter	نهاية السور المتوفرة لهذا القارئ
+Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved	التلاوات من mp3quran.net وarchive.org. الرقية الشرعية بصوت أبوفوزي الكويتي محفوظة في الهاتف وتعمل بدون إنترنت؛ والباقي يُبثّ عبر الإنترنت ولا يُحفظ
+Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	تُبثّ التلاوات من mp3quran.net (شبكة توصيل) ومن archive.org (أرشيف الإنترنت)؛ وإذا لم يستجب خادم يُشغَّل من الخادم البديل (quranicaudio.com أو archive.org). لا تُحفظ على الجهاز وتبقى ما دام المقطع الحالي متوقفًا مؤقتًا. وتسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي محفوظان في التطبيق ويعملان بدون إنترنت
+Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	تُنزَّل كل سورة أو مقطع رقية أثناء تشغيله (نحو ٢ إلى ١٠ ميغابايت حسب المقطع). وبدون إنترنت ينبّه ولا يشغّل؛ أما الرقية الشرعية بصوت أبوفوزي الكويتي فتعمل بدون إنترنت
+Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet	تلاوات منشورة على mp3quran.net وquranicaudio.com وarchive.org للاستماع عبر الإنترنت؛ ولا يبيع KuwaitStyle الصوت. وتسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي مضمّنان في التطبيق من صاحبهما ليعملا بدون إنترنت
+Quran recitations	تلاوات القرآن
+mp3quran.net (CDN) · quranicaudio.com · archive.org	mp3quran.net (CDN) · quranicaudio.com · archive.org
+Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	تُبثّ التلاوات من mp3quran.net (شبكة توصيل)، ومن archive.org (أرشيف الإنترنت) وquranicaudio.com مصادرَ وبدائل. ولا يستضيف KuwaitStyle هذا الصوت ولا يبيعه.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
+Abu Fawzi Al-Kuwaiti ruqyah	الرقية الشرعية بصوت أبوفوزي الكويتي
+Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi	تسجيلان للرقية الشرعية محفوظان في التطبيق · soundcloud.com/bofawzi
+Ruqyah — Abu Fawzi Al-Kuwaiti	الرقية الشرعية بصوت أبوفوزي الكويتي
+The two Ruqyah Shariah recordings in the voice of Abu Fawzi Al-Kuwaiti are stored inside the app so they play without internet. His recordings are published at https://soundcloud.com/bofawzi	تسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي محفوظان داخل التطبيق ليعملا بدون إنترنت. وتسجيلاته منشورة على https://soundcloud.com/bofawzi
+Search by reciter name	ابحث باسم القارئ
+Search by surah name or number	ابحث باسم السورة أو رقمها
+Search by track name	ابحث باسم المقطع
+Kuwait Sky	سماء الكويت
+A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.	ثيم حيّ يتبع الطقس من أرصاد الكويت: السماء والشمس أو القمر والغيوم والمطر والغبار والرياح والرطوبة تتحرك وتتغير مع الجو الفعلي ومع الليل والنهار. وتأخذ الإطارات والأيقونات والأضواء لون السماء، وتترك البطاقات الزجاجية الأجواء تظهر من خلفها.
+Block ads in the YouTube web page	حجب الإعلانات في صفحة يوتيوب
+Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	يتخطى إعلانات الفيديو ويغلق الإعلانات الجانبية ويخفي البطاقات المموّلة في صفحة يوتيوب
