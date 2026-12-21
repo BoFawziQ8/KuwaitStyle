@@ -33,7 +33,7 @@ is.gd/KuwaitStyle
 - الطقس والتحذيرات الرسمية من إدارة الأرصاد الجوية.
 - راديو 51 (١٠ محطات) وقنوات تلفزيون الكويت (٨ قنوات) مباشرة داخل السيارة.
 - القرآن الكريم وYouTube داخل النافذة بلا حساب.
-- شاشة سكون تعرض الساعة والسرعة والمواقيت وما يعمل من صوتيات، مع ثيمات متعددة.
+- شاشة سكون تعرض الساعة والسرعة والمواقيت وما يعمل من صوتيات، مع ثيمات متعددة منها أوتيس ستايل 1 و2.
 
 يعمل من أندرويد 4.1 فأحدث، بلا حساب ولا اشتراك ولا إعلانات، ورخصته GPL-3.0 ومصدره البرمجي متاح للجميع.
 
@@ -56,7 +56,7 @@ KuwaitStyle is a free, open-source Android launcher for car screens that brings 
 - Official weather and warnings from the Meteorological Department.
 - Radio 51 (10 stations) and Kuwait TV (8 channels) live in the car.
 - The Holy Quran and YouTube in a window, with no account.
-- An idle screen with clock, speed, prayer times and what audio is playing, plus multiple themes.
+- An idle screen with clock, speed, prayer times and what audio is playing, plus multiple themes including OTIS Style 1 and 2.
 
 Runs on Android 4.1 and newer. No account, no subscription, no ads. GPL-3.0, source code open to everyone.
 
