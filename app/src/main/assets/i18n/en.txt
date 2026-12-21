@@ -2902,3 +2902,6 @@ Looks for it again now around the navigation destination and updates the iqama	L
 Searches OpenStreetMap again around the navigation destination and takes the nearest mosque	Searches OpenStreetMap again around the navigation destination and takes the nearest mosque
 OpenStreetMap (open data): the nearest mosque is taken from the navigation destination. Iqama times come only from Kuwait's official mosques	OpenStreetMap (open data): the nearest mosque is taken from the navigation destination. Iqama times come only from Kuwait's official mosques
 Looking for the nearest mosque near the destination…	Looking for the nearest mosque near the destination…
+No SIM	No SIM
+No service	No service
+Required update	Required update

@@ -2446,3 +2446,6 @@ Más de {}	Acima de {}
 StradaOS (original project)	StradaOS (projeto original)
 Clear sky	Céu limpo
 Mark as done	Já fiz
+No SIM	Sem SIM
+No service	Sem serviço
+Required update	Atualização obrigatória

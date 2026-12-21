@@ -2446,3 +2446,6 @@ Más de {}	Melebihi {}
 StradaOS (original project)	StradaOS (projek asal)
 Clear sky	Cerah
 Mark as done	Dah buat
+No SIM	Tiada SIM
+No service	Tiada perkhidmatan
+Required update	Kemas kini wajib

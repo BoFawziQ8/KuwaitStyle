@@ -2446,3 +2446,6 @@ Más de {}	Ponad {}
 StradaOS (original project)	StradaOS (projekt oryginalny)
 Clear sky	Bezchmurnie
 Mark as done	Zrobione
+No SIM	Brak karty SIM
+No service	Brak zasięgu
+Required update	Wymagana aktualizacja

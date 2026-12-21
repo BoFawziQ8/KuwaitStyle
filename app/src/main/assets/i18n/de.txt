@@ -2446,3 +2446,6 @@ Más de {}	Über {}
 StradaOS (original project)	StradaOS (Originalprojekt)
 Clear sky	Klar
 Mark as done	Erledigt
+No SIM	Keine SIM
+No service	Kein Netz
+Required update	Erforderliches Update

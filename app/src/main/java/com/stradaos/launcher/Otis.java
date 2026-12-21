@@ -277,7 +277,8 @@ final class Otis {
             c.drawLine(0, ly, w, ly, p);
             p.setShader(null);
             // resplandor bajo la pestaña
-            float topW = 344 * k, botW = 244 * k, hh = 64 * k;
+            float sc = Math.min(1f, w / (1024f * k) + 0.10f);
+            float topW = 344 * k * sc, botW = 244 * k * sc, hh = 64 * k;
             float rad = 11 * k;
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, ly + hh, 120 * k, new int[]{Aurora.a(GOLD_HI, light ? 0.22f : 0.34f), 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
@@ -333,7 +334,8 @@ final class Otis {
             p.setStrokeWidth(1.8f * k);
             c.drawLine(0, ly, w, ly, p);
             p.setShader(null);
-            float topW = 344 * k, botW = 244 * k, hh = (v() == 2 ? 54 : 62) * k, rad = 10 * k;
+            float sc = Math.min(1f, w / (1024f * k) + 0.10f);
+            float topW = 344 * k * sc, botW = 244 * k * sc, hh = (v() == 2 ? 54 : 62) * k, rad = 10 * k;
             p.setStyle(Paint.Style.FILL);
             p.setShader(new RadialGradient(cx, ly + hh, 120 * k, new int[]{Aurora.a(rd, light ? 0.10f : 0.22f), 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
             c.drawCircle(cx, ly + hh, 120 * k, p);
@@ -377,11 +379,17 @@ final class Otis {
         private final float k;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
+        private int level = 0;
 
         Signal(Context c, float scale) {
             super(c);
             k = scale;
             p.setColor(Main.TEXT);
+        }
+
+        void setLevel(int l) {
+            l = Math.max(0, Math.min(4, l));
+            if (l != level) { level = l; invalidate(); }
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -392,6 +400,8 @@ final class Otis {
                 float bh = h * (0.32f + 0.226f * i);
                 float x = i * (bw + gap);
                 r.set(x, h - bh, x + bw, h);
+                p.setColor(Main.TEXT);
+                p.setAlpha(i < level ? 255 : 70);
                 c.drawRoundRect(r, rad, rad, p);
             }
         }
@@ -703,40 +713,6 @@ final class Otis {
             c.drawArc(r, a0, a1 - a0, false, p);
         }
 
-        private void fuelIcon(Canvas c, float cx, float cy, float sz, int col) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeWidth(Math.max(1.3f * k, sz * 0.10f));
-            p.setColor(col);
-            r.set(cx - sz * 0.34f, cy - sz * 0.46f, cx + sz * 0.22f, cy + sz * 0.48f);
-            c.drawRoundRect(r, sz * 0.12f, sz * 0.12f, p);
-            r.set(cx - sz * 0.20f, cy - sz * 0.30f, cx + sz * 0.08f, cy - sz * 0.08f);
-            c.drawRect(r, p);
-            Path pth = new Path();
-            pth.moveTo(cx + sz * 0.22f, cy - sz * 0.18f);
-            pth.lineTo(cx + sz * 0.42f, cy - sz * 0.24f);
-            pth.lineTo(cx + sz * 0.42f, cy + sz * 0.20f);
-            pth.quadTo(cx + sz * 0.42f, cy + sz * 0.38f, cx + sz * 0.30f, cy + sz * 0.38f);
-            c.drawPath(pth, p);
-            c.drawLine(cx - sz * 0.34f, cy + sz * 0.26f, cx + sz * 0.22f, cy + sz * 0.26f, p);
-        }
-
-        private void batteryIcon(Canvas c, float cx, float cy, float sz, int col, float level) {
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setStrokeWidth(Math.max(1.3f * k, sz * 0.10f));
-            p.setColor(col);
-            r.set(cx - sz * 0.50f, cy - sz * 0.26f, cx + sz * 0.40f, cy + sz * 0.26f);
-            c.drawRoundRect(r, sz * 0.10f, sz * 0.10f, p);
-            p.setStyle(Paint.Style.FILL);
-            r.set(cx + sz * 0.42f, cy - sz * 0.11f, cx + sz * 0.53f, cy + sz * 0.11f);
-            c.drawRoundRect(r, sz * 0.05f, sz * 0.05f, p);
-            float w = (sz * 0.72f) * Math.max(0.15f, Math.min(1f, level));
-            r.set(cx - sz * 0.40f, cy - sz * 0.16f, cx - sz * 0.40f + w, cy + sz * 0.16f);
-            c.drawRoundRect(r, sz * 0.04f, sz * 0.04f, p);
-        }
-
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
@@ -827,20 +803,6 @@ final class Otis {
             tp.setTextSize(R * 0.105f);
             tp.setColor(light ? 0xFF41597C : 0xFFB6CCE8);
             c.drawText(mph ? "mph" : "km/h", cx, cy + R * 0.215f, tp);
-            // círculo de marcha
-            boolean moving = ok && val >= 2f;
-            float gy = cy + R * 0.43f, gr = R * 0.145f;
-            p.setStyle(Paint.Style.STROKE);
-            r.set(cx - gr, gy - gr, cx + gr, gy + gr);
-            p.setStrokeWidth(R * 0.055f);
-            p.setColor(Aurora.a(rd, 0.30f));
-            c.drawCircle(cx, gy, gr, p);
-            p.setStrokeWidth(R * 0.032f);
-            p.setColor(rd);
-            c.drawCircle(cx, gy, gr, p);
-            tp.setTextSize(R * 0.165f);
-            tp.setColor(rd);
-            c.drawText(moving ? "D" : "P", cx, gy - (tp.descent() + tp.ascent()) / 2f, tp);
             // SPORT
             float sy = cy + R * 0.665f, sw = R * 0.50f, sh = R * 0.155f;
             p.setStyle(Paint.Style.STROKE);
@@ -854,10 +816,6 @@ final class Otis {
             tp.setTextSize(R * 0.082f);
             tp.setColor(rd);
             c.drawText("SPORT", cx, sy - (tp.descent() + tp.ascent()) / 2f, tp);
-            // gasolina y batería
-            int icCol = light ? 0xFF41597C : 0xFF93AECF;
-            fuelIcon(c, cx - R * 0.60f, cy + R * 0.70f, R * 0.20f, icCol);
-            batteryIcon(c, cx + R * 0.60f, cy + R * 0.70f, R * 0.20f, icCol, 0.68f);
             // barra segmentada inferior (1 … 0)
             float byy = Math.min(h - 12 * k, cy + R * 1.105f);
             int segs = 8;
@@ -993,11 +951,6 @@ final class Otis {
             tp.setTextSize(R * 0.098f);
             tp.setColor(mutCol);
             c.drawText(mph ? "mph" : "km/h", cx, cy + R * 0.215f, tp);
-            // marcha (P/D) blanca
-            boolean moving = ok && val >= 2f;
-            tp.setTextSize(R * 0.15f);
-            tp.setColor(txtCol);
-            c.drawText(moving ? "D" : "P", cx, cy + R * 0.385f, tp);
             // SPORT (píldora roja)
             float sy = cy + R * 0.575f, sw = R * 0.50f, sh = R * 0.145f;
             p.setStyle(Paint.Style.STROKE);
@@ -1011,64 +964,6 @@ final class Otis {
             tp.setTextSize(R * 0.082f);
             tp.setColor(rd);
             c.drawText("SPORT", cx, sy - (tp.descent() + tp.ascent()) / 2f, tp);
-            // bomba de gasolina
-            int icCol = light ? 0xFF4A5260 : 0xFF9AA3B0;
-            if (vv == 1) fuelIcon(c, cx, cy + R * 0.875f, R * 0.18f, icCol);
-            else fuelIcon(c, cx + R * 0.55f, cy + R * 0.82f, R * 0.17f, icCol);
-            if (vv == 2) drawCarPill(c, w, h, R, cx, cy);
-        }
-
-        /** Style 2: píldora del coche bajo el tacómetro (avatar, nombre, batería verde y silueta). */
-        private void drawCarPill(Canvas c, float w, float h, float R, float cx, float cy) {
-            float y0 = cy + R * 1.10f, avH = h - y0 - 4 * k;
-            float ph = R * 0.40f;
-            if (avH < ph + 6 * k) return;
-            float pw = Math.min(w - 16 * k, R * 2.05f);
-            float px = cx - pw / 2, py = y0 + (avH - ph) / 2f;
-            r.set(px, py, px + pw, py + ph);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(light ? 0xFFF4F6F9 : 0xFF15181D);
-            c.drawRoundRect(r, ph / 2, ph / 2, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1.1f * k, ph * 0.035f));
-            p.setColor(frame(light));
-            c.drawRoundRect(r, ph / 2, ph / 2, p);
-            float ax = px + ph * 0.72f, ay = py + ph / 2f, ar = ph * 0.30f;
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(light ? 0xFFD5DAE2 : 0xFF2B3038);
-            c.drawCircle(ax, ay, ar, p);
-            p.setColor(light ? 0xFF6B7482 : 0xFF9AA3B0);
-            c.drawCircle(ax, ay - ar * 0.22f, ar * 0.34f, p);
-            r.set(ax - ar * 0.62f, ay + ar * 0.18f, ax + ar * 0.62f, ay + ar * 1.55f);
-            p.setStyle(Paint.Style.FILL);
-            c.drawRoundRect(r, ar * 0.5f, ar * 0.5f, p);
-            int mutCol = mut(light);
-            float tx = ax + ar + ph * 0.26f, tw = pw * 0.28f;
-            p.setColor(Aurora.a(mutCol, 0.85f));
-            r.set(tx, ay - ph * 0.20f, tx + tw, ay - ph * 0.08f);
-            c.drawRoundRect(r, ph * 0.06f, ph * 0.06f, p);
-            p.setColor(Aurora.a(mutCol, 0.45f));
-            r.set(tx, ay + ph * 0.06f, tx + tw * 0.72f, ay + ph * 0.18f);
-            c.drawRoundRect(r, ph * 0.06f, ph * 0.06f, p);
-            float bx = px + pw - ph * 1.42f;
-            p.setColor(light ? 0xFF1FA463 : 0xFF3DDC84);
-            r.set(bx - ph * 0.20f, ay - ph * 0.10f, bx + ph * 0.16f, ay + ph * 0.10f);
-            c.drawRoundRect(r, ph * 0.04f, ph * 0.04f, p);
-            r.set(bx + ph * 0.16f, ay - ph * 0.05f, bx + ph * 0.22f, ay + ph * 0.05f);
-            c.drawRoundRect(r, ph * 0.02f, ph * 0.02f, p);
-            p.setColor(Aurora.a(mutCol, 0.9f));
-            float kx = px + pw - ph * 0.66f, kw = ph * 0.68f, kh = ph * 0.30f;
-            Path car = new Path();
-            car.moveTo(kx - kw * 0.5f, ay + kh * 0.4f);
-            car.lineTo(kx - kw * 0.42f, ay - kh * 0.1f);
-            car.lineTo(kx - kw * 0.20f, ay - kh * 0.5f);
-            car.lineTo(kx + kw * 0.22f, ay - kh * 0.5f);
-            car.lineTo(kx + kw * 0.44f, ay - kh * 0.08f);
-            car.lineTo(kx + kw * 0.5f, ay + kh * 0.4f);
-            car.close();
-            c.drawPath(car, p);
-            c.drawCircle(kx - kw * 0.28f, ay + kh * 0.5f, kh * 0.26f, p);
-            c.drawCircle(kx + kw * 0.28f, ay + kh * 0.5f, kh * 0.26f, p);
         }
     }
 

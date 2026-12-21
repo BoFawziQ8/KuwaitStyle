@@ -2438,3 +2438,6 @@ Test song	Canción de prueba
 Custom theme styles build their own home screen; the extra window needs the Classic layout	Los estilos personalizados crean su propia pantalla de inicio; la ventana extra necesita el diseño Classic
 The extra window needs the Classic layout. Switch the theme style to Classic first	La ventana extra necesita el diseño Classic. Cambia primero el estilo del tema a Classic
 Classic only	Solo Classic
+No SIM	Sin SIM
+No service	Sin servicio
+Required update	Actualización obligatoria

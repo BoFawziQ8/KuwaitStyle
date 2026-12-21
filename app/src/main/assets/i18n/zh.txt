@@ -2446,3 +2446,6 @@ Más de {}	超过 {}
 StradaOS (original project)	StradaOS（原项目）
 Clear sky	晴
 Mark as done	已完成
+No SIM	无 SIM 卡
+No service	无服务
+Required update	必须更新

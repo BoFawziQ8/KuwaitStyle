@@ -132,6 +132,11 @@ public class Main extends Activity {
     private Gauge carGauge, mapGauge;
     private View mapGaugeBox;   // velocímetro del mapa en una esquina de abajo: baja junto con el panel
     private ImageView wifiIc, btIc;
+    private Otis.Signal otSig;
+    private TextView otNetTv;
+    private TextView otIqMosqueTv, otIqCountTv;
+    private RingView otIqRing;
+    private View tabsWx;
     /** Reproductor vertical (tarjeta alta, p. ej. con la barra lateral): carátula y botones más grandes. */
     private boolean tallPlayer;
     /** 1.0.15: ancho de la ventana extra junto al mapa (reproductor u oraciones) en el último armado. */
@@ -1945,6 +1950,8 @@ public class Main extends Activity {
                 : pt("No iqama data");
         if (prayerIqamaTv != null) prayerIqamaTv.setText(nextIq);
         if (prayerIqamaCountTv != null) prayerIqamaCountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
+        if (otIqCountTv != null && otIqCountTv != prayerIqamaCountTv) otIqCountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
+        if (otIqMosqueTv != null) otIqMosqueTv.setText(mlabel);
         if (ringIqama != null) {
             ringIqama.setCenter(ims >= 0 ? leftClock(ims) : "--:--:--");
             ringIqama.setProgress(iqamaProgress());
@@ -3244,6 +3251,7 @@ public class Main extends Activity {
 
     /** Android 6+: respuesta a la solicitud de permisos. */
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        if (req == REQ_PHONE_STATE) { updateStatusIcons(); return; }
         if (req == REQ_VOICE) {
             if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startVoiceSearch();
             else toast("Without microphone permission voice search can't listen");
@@ -4347,7 +4355,8 @@ public class Main extends Activity {
         ckClock = false; ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null;
         ckMapUi = null; ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
-        otClock = false; otGauge = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
+        otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
+        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
         if (liveMap != null) liveMap.clearHoleFocus();
         if (homeCustom()) {
             buildTop();
@@ -4516,7 +4525,7 @@ public class Main extends Activity {
         if (premiumActive()) quranPill.setBackground(glass(14));
         else quranPill.setBackground(round(CIRCLE, 14));
         int hpad = (int) ((compact ? 8f : 9f) * s);
-        quranPill.setPadding(hpad, (int) (3 * s), hpad, (int) (4 * s));
+        quranPill.setPadding(hpad, (int) ((compact ? 2 : 3) * s), hpad, (int) ((compact ? 2 : 4) * s));
         LinearLayout qrow = new LinearLayout(this);
         qrow.setGravity(Gravity.CENTER_VERTICAL);
         float isz = compact ? 15f : 17f;
@@ -4532,8 +4541,8 @@ public class Main extends Activity {
         quranPillBar = new QuranProgress(this);
         quranPillBar.setRtl(arabic());
         quranPillBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x40000000);
-        LinearLayout.LayoutParams qblp = new LinearLayout.LayoutParams((int) (60 * s), Math.max(2, (int) (3 * s)));
-        qblp.topMargin = (int) (2 * s);
+        LinearLayout.LayoutParams qblp = new LinearLayout.LayoutParams((int) (60 * s), Math.max(2, (int) ((compact ? 2 : 3) * s)));
+        qblp.topMargin = (int) ((compact ? 1 : 2) * s);
         quranPill.addView(quranPillBar, qblp);
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
         qlp.leftMargin = (int) (marginLeft * s);
@@ -4554,7 +4563,7 @@ public class Main extends Activity {
         if (premiumActive()) p.setBackground(glass(14));
         else p.setBackground(round(CIRCLE, 14));
         int hpad = (int) ((compact ? 8f : 9f) * s);
-        p.setPadding(hpad, (int) (4 * s), hpad, (int) (4 * s));
+        p.setPadding(hpad, (int) ((compact ? 3 : 4) * s), hpad, (int) ((compact ? 3 : 4) * s));
         float isz = compact ? 15f : 17f;
         ImageView ic = icon("splitscreen", isz);
         p.addView(ic, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
@@ -4786,6 +4795,7 @@ public class Main extends Activity {
     private void updateStatusIcons() {
         if (wifiIc != null) setStatusIcon(wifiIc, wifiState(), "wifi", "wifi_off", "wifi");
         if (btIc != null) setStatusIcon(btIc, btState(), "bluetooth", "bluetooth_disabled", "bluetooth_connected");
+        updateOtisCell();
     }
 
     private final Runnable statusRefresh = new Runnable() { public void run() { updateStatusIcons(); } };
@@ -9744,7 +9754,9 @@ public class Main extends Activity {
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
         mgGauge = null; mgWxIc = null; mgWxTv = null; mgMaintTv = null; mgStatusTv = null; mgMapCorners = null;
         mgWinCard = null; mgNavRow = null; mgWxDesc = null; mgWxHiLo = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
-        otClock = false; otGauge = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
+        otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
+        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
+        ringIqama = null; iqamaBar = null; prayerIqamaTv = null; prayerIqamaCountTv = null; prayerPager = null;
         // la velocidad va en el velocímetro; estos no se ven, pero showSpeed los actualiza
         speedTv = tv("0", 12, TEXT, true);
         gpsDot = new View(this);
@@ -9784,54 +9796,103 @@ public class Main extends Activity {
         otClock = true;
         int vv = Otis.v();
         if (vv > 0) {
-            float x0 = (noDock ? 8 : otRX + otRW + 6) + 2;
+            float railX = noDock ? 8 : otRX + otRW + 6;
+            float x0 = railX + 2;
+            // Corán y división de pantalla a la izquierda; en vertical la pestaña se angosta en Otis.Header
+            // para dejarles sitio. En vertical la hora y el clima pasan a la pestaña central.
+            LinearLayout left = new LinearLayout(this);
+            left.setGravity(Gravity.CENTER_VERTICAL);
+            if (!vertical) {
+                if (vv == 1) {
+                    LinearLayout wx = new LinearLayout(this);
+                    wx.setGravity(Gravity.CENTER_VERTICAL);
+                    otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                    LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                    wlp.rightMargin = (int) (4 * s);
+                    wx.addView(otWxIc, wlp);
+                    otCityTv = tv("", 11, Otis.mut(LIGHT), true);
+                    wx.addView(otCityTv);
+                    otWxTv = tv("--°", 11, Otis.mut(LIGHT), true);
+                    LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+                    tlp.leftMargin = (int) (6 * s);
+                    wx.addView(otWxTv, tlp);
+                    left.addView(wx);
+                    wx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+                } else {
+                    timeTv = tv("", 22, Otis.txt(LIGHT), true);
+                    left.addView(timeTv);
+                    otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                    LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                    wlp.leftMargin = (int) (10 * s);
+                    wlp.rightMargin = (int) (4 * s);
+                    left.addView(otWxIc, wlp);
+                    otCityTv = tv("", 11.5f, Otis.txt(LIGHT), true);
+                    left.addView(otCityTv);
+                    otWxTv = tv("--°", 11.5f, Otis.txt(LIGHT), true);
+                    LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+                    tlp.leftMargin = (int) (5 * s);
+                    left.addView(otWxTv, tlp);
+                    View.OnClickListener wc = new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } };
+                    otWxIc.setOnClickListener(wc);
+                    otCityTv.setOnClickListener(wc);
+                    otWxTv.setOnClickListener(wc);
+                }
+            }
+            addQuranPill(left, vertical ? 0 : 6, 80, true);
+            addSplitPill(left, 6, 88, true);
+            float lx = vertical ? 4 : x0;
+            float lw = vertical ? (W0 / 2f - 152 - 6) : (W0 / 2f - 100 - x0);
+            place(board, left, lx, 1, lw, 30);
+
             if (vv == 1) {
-                // pestaña central: fecha y hora separadas por una línea; el clima arriba a la izquierda
+                // pestaña central: fecha y hora separadas por una línea (en vertical, también el clima)
                 LinearLayout tab = new LinearLayout(this);
                 tab.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
                 dateTv = tv("", 12.5f, Otis.txt(LIGHT), true);
                 timeTv = tv("", 18, Otis.txt(LIGHT), true);
                 if (arabic()) { tab.addView(timeTv); tab.addView(otSep()); tab.addView(dateTv); }
                 else { tab.addView(dateTv); tab.addView(otSep()); tab.addView(timeTv); }
+                if (vertical) {
+                    tab.addView(otSep());
+                    otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                    LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                    wlp.leftMargin = (int) (4 * s); wlp.rightMargin = (int) (4 * s);
+                    tab.addView(otWxIc, wlp);
+                    otWxTv = tv("--°", 12.5f, Otis.txt(LIGHT), true);
+                    tab.addView(otWxTv);
+                    tabsWx = tab;
+                }
                 place(board, tab, W0 / 2f - 150, 40, 300, 42);
-                LinearLayout wx = new LinearLayout(this);
-                wx.setGravity(Gravity.CENTER_VERTICAL);
-                otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
-                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
-                wlp.rightMargin = (int) (4 * s);
-                wx.addView(otWxIc, wlp);
-                otCityTv = tv("", 11, Otis.mut(LIGHT), true);
-                wx.addView(otCityTv);
-                otWxTv = tv("--°", 11, Otis.mut(LIGHT), true);
-                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-                tlp.leftMargin = (int) (6 * s);
-                wx.addView(otWxTv, tlp);
-                place(board, wx, x0, 10, 230, 18);
-                wx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
             } else {
-                // Style 2: hora, clima y ciudad en una fila arriba a la izquierda
-                LinearLayout wx = new LinearLayout(this);
-                wx.setGravity(Gravity.CENTER_VERTICAL);
-                timeTv = tv("", 22, Otis.txt(LIGHT), true);
-                wx.addView(timeTv);
-                otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
-                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
-                wlp.leftMargin = (int) (10 * s);
-                wlp.rightMargin = (int) (4 * s);
-                wx.addView(otWxIc, wlp);
-                otCityTv = tv("", 11.5f, Otis.txt(LIGHT), true);
-                wx.addView(otCityTv);
-                otWxTv = tv("--°", 11.5f, Otis.txt(LIGHT), true);
-                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-                tlp.leftMargin = (int) (5 * s);
-                wx.addView(otWxTv, tlp);
-                place(board, wx, x0, 14, 280, 30);
-                wx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+                // Style 2: pestaña central con la hora (en vertical, la hora, el clima y la ciudad)
+                LinearLayout tab = new LinearLayout(this);
+                tab.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+                timeTv = tv("", vertical ? 21 : 22, Otis.txt(LIGHT), true);
+                tab.addView(timeTv);
+                if (vertical) {
+                    otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                    LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                    wlp.leftMargin = (int) (10 * s); wlp.rightMargin = (int) (4 * s);
+                    tab.addView(otWxIc, wlp);
+                    otCityTv = tv("", 11.5f, Otis.txt(LIGHT), true);
+                    tab.addView(otCityTv);
+                    otWxTv = tv("--°", 11.5f, Otis.txt(LIGHT), true);
+                    LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+                    tlp.leftMargin = (int) (5 * s);
+                    tab.addView(otWxTv, tlp);
+                    tabsWx = tab;
+                }
+                place(board, tab, W0 / 2f - 150, 38, 300, 40);
                 dateTv = tv("", 11, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
             }
             greetTv = tv("", 13, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
             return;
         }
+        LinearLayout left = new LinearLayout(this);
+        left.setGravity(Gravity.CENTER_VERTICAL);
+        addQuranPill(left, 0, 80, true);
+        addSplitPill(left, 6, 88, true);
+        place(board, left, 8, 1, 240, 30);
         timeTv = tv("", 30, Otis.txt(LIGHT), true);
         timeTv.setGravity(Gravity.CENTER);
         place(board, timeTv, W0 / 2f - 140, 35, 280, 40);
@@ -9857,18 +9918,19 @@ public class Main extends Activity {
         row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
         greetTv = tv("", 13, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
     }
+
     private void buildOtisStatus() {
         float W0 = premW();
         LinearLayout st = new LinearLayout(this);
         st.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         if (SDK >= 17) st.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        Otis.Signal sig = new Otis.Signal(this, s);
-        st.addView(sig, new LinearLayout.LayoutParams((int) (17 * s), (int) (15 * s)));
-        TextView g5 = tv("5G", 10.5f, Otis.txt(LIGHT), true);
-        LinearLayout.LayoutParams g5lp = new LinearLayout.LayoutParams(-2, -2);
-        g5lp.rightMargin = (int) (2 * s);
-        g5lp.leftMargin = (int) (7 * s);
-        st.addView(g5, g5lp);
+        otSig = new Otis.Signal(this, s);
+        st.addView(otSig, new LinearLayout.LayoutParams((int) (17 * s), (int) (15 * s)));
+        otNetTv = tv("", 10.5f, Otis.txt(LIGHT), true);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+        nlp.leftMargin = (int) (4 * s);
+        nlp.rightMargin = (int) (4 * s);
+        st.addView(otNetTv, nlp);
         wifiIc = null; btIc = null;
         if (prefs.getBoolean("status_icons", true)) {
             wifiIc = statusIcon(st, "wifi", new Runnable() { public void run() { toggleWifi(); } },
@@ -9876,7 +9938,139 @@ public class Main extends Activity {
             btIc = statusIcon(st, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
                 new Runnable() { public void run() { openSettingsPage(Settings.ACTION_BLUETOOTH_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
         }
-        place(board, st, W0 - 12 - 190, 4, 190, 26);
+        // engranaje: ajustes de KuwaitStyle (no los del sistema), para poder cambiar de tema
+        FrameLayout gear = new FrameLayout(this);
+        ImageView gi = icon("settings", 20);
+        gi.setColorFilter(Otis.soft(LIGHT));
+        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams((int) (20 * s), (int) (20 * s));
+        glp.gravity = Gravity.CENTER;
+        gear.addView(gi, glp);
+        gear.setContentDescription(I18n.t("Settings"));
+        st.addView(gear, new LinearLayout.LayoutParams((int) (34 * s), (int) (32 * s)));
+        gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
+        float sw = 220;
+        place(board, st, (vertical ? W0 - 8 : W0 - 10) - sw, 1, sw, 32);
+        maybeAskPhoneState();
+        updateOtisCell();
+    }
+
+    /** Pide READ_PHONE_STATE una sola vez (solo en los temas OTIS): hace falta para el tipo de red y la señal reales. */
+    private void maybeAskPhoneState() {
+        if (SDK < 23) return;
+        try {
+            if (checkSelfPermission(android.Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) return;
+            if (prefs.getBoolean("phone_state_asked", false)) return;
+            prefs.edit().putBoolean("phone_state_asked", true).apply();
+            requestPermissions(new String[]{android.Manifest.permission.READ_PHONE_STATE}, REQ_PHONE_STATE);
+        } catch (Throwable ignored) { }
+    }
+
+    private static final int REQ_PHONE_STATE = 96;
+    private Object legacyPhoneListener;
+
+    /** Estado real de la red celular: [visible(0/1), nivel de señal 0..4, texto] (5G/4G/3G/H+/E/G, sin SIM, sin servicio). */
+    private Object[] cellStatus() {
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm == null) return new Object[]{0, 0, ""};
+            if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_TELEPHONY)) return new Object[]{0, 0, ""};
+            int air = 0;
+            try { air = Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0); } catch (Throwable ignored) { }
+            if (air != 0) return new Object[]{0, 0, ""};
+            int sim = tm.getSimState();
+            if (sim != android.telephony.TelephonyManager.SIM_STATE_READY) return new Object[]{1, 0, pt("No SIM")};
+            if (SDK < 23) listenLegacyCell();
+            int type = -1;
+            try { if (SDK >= 24) type = tm.getDataNetworkType(); } catch (Throwable ignored) { }
+            if (type <= 0) { try { type = tm.getNetworkType(); } catch (Throwable ignored) { } }
+            String label = netLabel(type);
+            int level = cellLevel(tm);
+            if (type <= 0 || type == android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN) label = pt("No service");
+            return new Object[]{1, level, label};
+        } catch (Throwable e) {
+            return new Object[]{0, 0, ""};
+        }
+    }
+
+    private static String netLabel(int type) {
+        if (type <= 0) return "";
+        switch (type) {
+            case 20: return "5G";                                          // NETWORK_TYPE_NR
+            case 13: return "4G";                                          // NETWORK_TYPE_LTE
+            case 15: return "H+";                                          // NETWORK_TYPE_HSPAP
+            case 10: case 8: case 9: return "H";                           // HSPA, HSDPA, HSUPA
+            case 3: case 7: case 12: case 14: return "3G";                 // UMTS, 1xRTT, EVDO_B, eHRPD
+            case 2: return "E";                                            // EDGE
+            case 1: case 16: return "G";                                   // GPRS, GSM
+            case 4: case 5: case 6: case 11: return "2G";                  // CDMA, EVDO_0/A, IDEN
+            default: return "";
+        }
+    }
+
+    private int cellLevel(android.telephony.TelephonyManager tm) {
+        if (SDK >= 29) {
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                android.net.Network an = cm != null ? cm.getActiveNetwork() : null;
+                android.net.NetworkCapabilities nc = an != null ? cm.getNetworkCapabilities(an) : null;
+                if (nc != null && nc.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR)) {
+                    Object ss = nc.getClass().getMethod("getSignalStrength").invoke(nc);
+                    if (ss != null) return (Integer) ss.getClass().getMethod("getLevel").invoke(ss);
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (SDK >= 23) {
+            try {
+                android.telephony.SignalStrength ss = tm.getSignalStrength();
+                if (ss != null) return ss.getLevel();
+            } catch (Throwable ignored) { }
+        }
+        return cellLegacyLevel;
+    }
+
+    private int cellLegacyLevel;
+
+    /** Android 4.x–5.x: la señal llega por PhoneStateListener (sin SignalStrength.getLevel). */
+    private void listenLegacyCell() {
+        if (SDK >= 23 || legacyPhoneListener != null) return;
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
+            if (tm == null) return;
+            android.telephony.PhoneStateListener l = new android.telephony.PhoneStateListener() {
+                @Override public void onSignalStrengthsChanged(android.telephony.SignalStrength ss) {
+                    try {
+                        int lv;
+                        try { lv = (Integer) ss.getClass().getMethod("getLevel").invoke(ss); }
+                        catch (Throwable e) {
+                            int gsm = (Integer) ss.getClass().getMethod("getGsmLevel").invoke(ss);
+                            int cdma = 0;
+                            try { cdma = (Integer) ss.getClass().getMethod("getCdmaLevel").invoke(ss); } catch (Throwable ignored) { }
+                            lv = Math.max(gsm, cdma);
+                        }
+                        cellLegacyLevel = Math.max(0, Math.min(4, lv));
+                        h.post(new Runnable() { public void run() { updateStatusIcons(); } });
+                    } catch (Throwable ignored) { }
+                }
+            };
+            legacyPhoneListener = l;
+            tm.listen(l, android.telephony.PhoneStateListener.LISTEN_SIGNAL_STRENGTHS);
+        } catch (Throwable ignored) { }
+    }
+
+    private void updateOtisCell() {
+        if (otSig == null && otNetTv == null) return;
+        Object[] cs = cellStatus();
+        boolean vis = ((Integer) cs[0]) == 1;
+        int level = (Integer) cs[1];
+        String label = (String) cs[2];
+        if (otSig != null) {
+            otSig.setVisibility(vis ? View.VISIBLE : View.GONE);
+            otSig.setLevel(level);
+        }
+        if (otNetTv != null) {
+            otNetTv.setText(label);
+            otNetTv.setVisibility(vis && label.length() > 0 ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void buildOtisRail() {
@@ -9952,6 +10146,7 @@ public class Main extends Activity {
     }
 
     private void renderOtisWx() {
+        if (tabsWx != null) tabsWx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
         if (!(premium && Prem.otFam())) return;
         Weather.Now n = weatherNow;
         if (otWxTv != null) otWxTv.setText(n != null ? deg(n.temp) : "--°");
@@ -9960,7 +10155,8 @@ public class Main extends Activity {
     }
 
     private void buildOtisPrayer() {
-        FrameLayout card = otisCard(otPX, otPY, otPW, otPH, 16);
+        FrameLayout outer = otisCard(otPX, otPY, otPW, otPH, 16);
+        FrameLayout card = new FrameLayout(this);
         float w = otPW, hh = otPH, pad = 10;
         boolean rtl = SDK >= 17 && prayerArabic();
         Date now = new Date();
@@ -10055,6 +10251,7 @@ public class Main extends Activity {
                     }
                     row++;
                 }
+                attachOtisPager(outer, card, w, hh, pad);
                 return;
             }
             // Style 2: título centrado, «Next prayer: valor» en dorado, las cinco oraciones con la próxima
@@ -10130,6 +10327,7 @@ public class Main extends Activity {
                 }
                 row++;
             }
+            attachOtisPager(outer, card, w, hh, pad);
             return;
         }
         // título: «مواقيت الصلاة • <المكان>» (sin supportsRtl: el orden se arma a mano)
@@ -10218,7 +10416,120 @@ public class Main extends Activity {
             }
             row++;
         }
+        attachOtisPager(outer, card, w, hh, pad);
     }
+
+    /** 1.0.27: la tarjeta de oraciones de OTIS se voltea (deslizar o tocar) entre oraciones e iqama, como el resto. */
+    private void attachOtisPager(FrameLayout outer, FrameLayout page1, float w, float hh, float pad) {
+        FrameLayout page2 = new FrameLayout(this);
+        buildOtisIqamaPage(page2, w, hh, pad);
+        CenterPager pager = new CenterPager(this, s);
+        pager.setDotsBottom(4 * s);
+        pager.addPage(page1);
+        pager.addPage(page2);
+        pager.setListener(new CenterPager.Listener() {
+            public void onPage(int p) { prefs.edit().putInt("prayer_page", p).apply(); }
+        });
+        outer.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+        prayerPager = pager;
+        pager.setPage(prefs.getInt("prayer_page", 0) % 2);
+        updatePrayerLive();
+    }
+
+    /** Página de iqama de la tarjeta de oraciones OTIS: mezquita, contador (barra o anillo según el ajuste) y las iqamas del día. */
+    private void buildOtisIqamaPage(FrameLayout page, float w, float hh, float pad) {
+        boolean rtl = SDK >= 17 && prayerArabic();
+        boolean uiRtl = otRtl();
+        double[] iqToday = iqamaTimes(prayerTimes(new Date()));
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding((int) (pad * s), (int) (8 * s), (int) (pad * s), (int) (14 * s));
+        View.OnClickListener om = new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } };
+        // título «Iqama» y botón para volver a buscar la mezquita
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = tv(pt("Iqama"), 12.5f, Otis.gold(LIGHT), true);
+        FrameLayout rf = new FrameLayout(this);
+        ImageView rfi = icon("autorenew", 16);
+        rfi.setColorFilter(Otis.soft(LIGHT));
+        FrameLayout.LayoutParams rflp = new FrameLayout.LayoutParams((int) (16 * s), (int) (16 * s));
+        rflp.gravity = Gravity.CENTER;
+        rf.addView(rfi, rflp);
+        rf.setContentDescription(I18n.t("Iqama update"));
+        rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(); } });
+        if (uiRtl) {
+            head.addView(rf, new LinearLayout.LayoutParams((int) (26 * s), (int) (24 * s)));
+            head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            head.addView(title);
+        } else {
+            head.addView(title);
+            head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            head.addView(rf, new LinearLayout.LayoutParams((int) (26 * s), (int) (24 * s)));
+        }
+        col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        // mezquita más cercana (tocar abre el mapa)
+        otIqMosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), 11.5f, Otis.soft(LIGHT), true);
+        otIqMosqueTv.setSingleLine(true);
+        otIqMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout mrow = new LinearLayout(this);
+        mrow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView pin = icon("location_on", 14);
+        pin.setColorFilter(Otis.gold(LIGHT));
+        LinearLayout.LayoutParams mtlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        mtlp.leftMargin = (int) (5 * s); mtlp.rightMargin = (int) (5 * s);
+        if (rtl) {
+            otIqMosqueTv.setGravity(Gravity.RIGHT);
+            mrow.addView(otIqMosqueTv, mtlp);
+            mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
+        } else {
+            otIqMosqueTv.setGravity(Gravity.LEFT);
+            mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
+            mrow.addView(otIqMosqueTv, mtlp);
+        }
+        mrow.setOnClickListener(om);
+        otIqMosqueTv.setOnClickListener(om);
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, (int) (20 * s));
+        mlp.topMargin = (int) (2 * s);
+        col.addView(mrow, mlp);
+        // contador de la próxima iqama (misma forma que en Ajustes: barra o anillo)
+        float fs = Math.max(10.5f, Math.min(16f, w * 0.085f));
+        TextView p0Count = prayerIqamaCountTv;
+        LinearLayout ctr = iqamaCounter(fs, w - 2 * pad, hh * 0.42f, true, false);
+        otIqCountTv = prayerIqamaCountTv;
+        otIqRing = ringIqama;
+        prayerIqamaCountTv = p0Count;   // el contador de la página 1 sigue siendo el suyo
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+        clp.topMargin = (int) (5 * s);
+        col.addView(ctr, clp);
+        if (iqToday != null) {
+            TextView cap = tv(pt("Iqama times"), 10.5f, Otis.mut(LIGHT), true);
+            LinearLayout.LayoutParams caplp = new LinearLayout.LayoutParams(-1, -2);
+            caplp.topMargin = (int) (6 * s);
+            col.addView(cap, caplp);
+            float tlFs = Math.max(9.5f, Math.min(13f, w * 0.075f));
+            View tl = iqamaTimeline(tlFs, Otis.txt(LIGHT), Otis.mut(LIGHT), Otis.gold(LIGHT));
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            tlp.topMargin = (int) (2 * s);
+            col.addView(tl, tlp);
+        } else {
+            boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
+            boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
+            TextView hint = tv(!prefs.getBoolean("iqama_on", true) && mosqueChosen
+                    ? "Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here"
+                    : osmMosque
+                    ? "The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques"
+                    : "Choose a mosque in Settings → Prayer times to see its iqama here", 11f, Otis.mut(LIGHT), false);
+            hint.setSingleLine(false);
+            hint.setEllipsize(null);
+            hint.setMaxLines(4);
+            hint.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, 0, 1f);
+            hlp.topMargin = (int) (6 * s);
+            col.addView(hint, hlp);
+        }
+        page.addView(col, new FrameLayout.LayoutParams(-1, -1));
+    }
+
     private void buildOtisAudio() {
         FrameLayout card = otisCard(otAX, otAY, otAW, otAH, 16);
         float w = otAW, hh = otAH, pad = 10;
@@ -12650,9 +12961,16 @@ public class Main extends Activity {
         icons.addView(gear, new LinearLayout.LayoutParams((int) (36 * s), (int) (32 * s)));
         gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
         float iw = (prefs.getBoolean("status_icons", true) ? 72 : 0) + (noDock ? 34 : 0) + 36;
+        // Corán y división de pantalla arriba a la derecha, al lado de la hora (la hora se ajusta para no chocar)
+        LinearLayout pills = new LinearLayout(this);
+        pills.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        addQuranPill(pills, 0, 80, true);
+        addSplitPill(pills, 6, 88, true);
+        float px0 = w * 0.42f;
         // la hora tan grande como quepa (sin el tamaño de letra de Apariencia: ya llena la tarjeta)
         float dateH = 18, wxH = withWx ? 22 : 0;
         float em = Math.min((w - 2 * p) / (vertical ? 3.4f : 3.9f), (hh - 2 * p + 6 - dateH - 8 - (wxH > 0 ? wxH + 8 : 0)) / 1.0f);
+        em = Math.min(em, Math.max(30, Math.min(54, (px0 - p) / 2.6f)));
         em = Math.max(30, Math.min(withWx ? 54 : 64, em));
         timeTv = mgTv("", 1, false, false);
         timeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, em * s);
@@ -12660,6 +12978,7 @@ public class Main extends Activity {
         timeTv.setEllipsize(null);
         float block = em * 1.02f + 8 + dateH + (wxH > 0 ? wxH + 8 : 0), y0 = Math.max(12, (hh - block) / 2);
         place(card, timeTv, p - em * 0.04f, y0, w - 2 * p + em * 0.08f, em * 1.12f);
+        place(card, pills, px0, y0 + (em * 1.02f - 30) / 2f, w - 8 - px0, 30);
         dateTv = mgTv("", 15, true, false);
         place(card, dateTv, p, y0 + em * 1.02f + 8, w - 2 * p - iw, dateH);
         // Wi-Fi, Bluetooth y Ajustes a la derecha de la fecha (así nunca chocan con la hora grande)
@@ -22601,7 +22920,10 @@ public class Main extends Activity {
         // 1.0.16: al encender el equipo se consulta en cuanto abre el inicio, aunque la última búsqueda sea reciente
         boolean boot = prefs.getBoolean("upd_boot", false)
                 || (SystemClock.elapsedRealtime() < 180000L && now - prefs.getLong("upd_last", 0) > 60000L);
-        if (auto && (boot || now - prefs.getLong("upd_last", 0) > 20L * 3600 * 1000)) { checkUpdates(false); return; }
+        // 1.0.27: si la versión detectada es obligatoria se vuelve a ofrecer cada 30 s hasta instalar
+        boolean mandDue = Updates.compare(prefs.getString("upd_mandatory", ""), Updates.currentVersion(this)) > 0;
+        if (auto && (boot || (mandDue && now - prefs.getLong("upd_last", 0) > 30000L)
+                || now - prefs.getLong("upd_last", 0) > 20L * 3600 * 1000)) { checkUpdates(false); return; }
         // recuadro tipo SimpMusic: tras 5 días de uso y 15 aperturas, y luego cada 45 días si eligió «Más tarde»
         int opens = prefs.getInt("opens", 0) + 1;
         long first = prefs.getLong("first_use", 0);
@@ -22633,7 +22955,9 @@ public class Main extends Activity {
                     }
                     if (settingsView != null && settingsCat == C_ABOUT) showSettings(C_ABOUT);
                     if (r != null) {
-                        if (manual || !r.version.equals(prefs.getString("upd_skip", ""))) updateDialog(r);
+                        boolean mand = Updates.mandatory(r.notes);
+                        if (mand) prefs.edit().putString("upd_mandatory", r.version).apply();
+                        if (manual || mand || !r.version.equals(prefs.getString("upd_skip", ""))) updateDialog(r);
                     } else if (manual) {
                         if (err != null) linkDialog("Couldn't check", "Esta pantalla no logró conectarse con GitHub (" + shortNetErr(err) + "). Puedes revisar las versiones desde tu celular:", Updates.RELEASES_URL);
                         else new TB(Main.this, dlg()).setTitle("Tienes la última versión (" + Updates.currentVersion(Main.this) + ")")
@@ -22681,6 +23005,19 @@ public class Main extends Activity {
              .setNeutralButton("View on GitHub", new DialogInterface.OnClickListener() {
                  public void onClick(DialogInterface d, int w) { linkDialog("StradaOS " + r.version, "Download from GitHub:", r.pageUrl); } })
              .show();
+            return;
+        }
+        if (Updates.mandatory(r.notes)) {
+            // 1.0.27: actualización obligatoria: sin «Omitir» ni «Más tarde» y no se cierra
+            v.setText("Tienes la " + Updates.currentVersion(this) + " · nueva: " + r.version + "\n" + I18n.t("Required update"));
+            b.setCancelable(false)
+             .setPositiveButton(r.apkUrl != null ? "Download and install" : "View on GitHub", new DialogInterface.OnClickListener() {
+                 public void onClick(DialogInterface d, int w) {
+                     if (r.apkUrl != null) downloadUpdate(r); else linkDialog("StradaOS " + r.version, "Download the new version from:", r.pageUrl);
+                 }
+             });
+            android.app.AlertDialog ad = b.show();
+            ad.setCanceledOnTouchOutside(false);
             return;
         }
         b

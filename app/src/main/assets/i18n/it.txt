@@ -2446,3 +2446,6 @@ Más de {}	Oltre {}
 StradaOS (original project)	StradaOS (progetto originale)
 Clear sky	Sereno
 Mark as done	Fatto
+No SIM	Nessuna SIM
+No service	Nessun servizio
+Required update	Aggiornamento obbligatorio

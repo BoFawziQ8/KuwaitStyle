@@ -36,6 +36,19 @@ public class Updates {
     public static boolean scamNotice(String notes) {
         return false;
     }
+
+    /**
+     * 1.0.27: actualización obligatoria. Las notas que traigan una línea «[](#mandatory)» (en update.json o en el
+     * Release) muestran el aviso sin «Más tarde» ni «Omitir» y sin poder cerrarlo. Las versiones anteriores
+     * convierten esa línea en una línea en blanco.
+     */
+    public static boolean mandatory(String notes) {
+        if (notes == null) return false;
+        for (String line : notes.replace("\r", "").split("\n")) {
+            if (line.trim().equals("[](#mandatory)")) return true;
+        }
+        return false;
+    }
     public static final String ISSUES_URL = REPO_URL + "/issues";
     public static final String DONATE_DEFAULT = REPO_URL + "#-apoya-el-proyecto";
     /** Único lugar del que se descarga el APK (los Releases del repositorio). */

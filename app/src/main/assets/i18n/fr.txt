@@ -2446,3 +2446,6 @@ Más de {}	Plus de {}
 StradaOS (original project)	StradaOS (projet original)
 Clear sky	Dégagé
 Mark as done	C'est fait
+No SIM	Pas de SIM
+No service	Pas de service
+Required update	Mise à jour obligatoire

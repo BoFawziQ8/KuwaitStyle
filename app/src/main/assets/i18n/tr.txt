@@ -2446,3 +2446,6 @@ Más de {}	{} üstü
 StradaOS (original project)	StradaOS (orijinal proje)
 Clear sky	Açık
 Mark as done	Yaptım
+No SIM	SIM yok
+No service	Servis yok
+Required update	Zorunlu güncelleme

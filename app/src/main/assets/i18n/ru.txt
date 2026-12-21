@@ -2446,3 +2446,6 @@ Más de {}	Больше {}
 StradaOS (original project)	StradaOS (оригинальный проект)
 Clear sky	Ясно
 Mark as done	Сделано
+No SIM	Нет SIM
+No service	Нет сети
+Required update	Обязательное обновление

@@ -2446,3 +2446,6 @@ Más de {}	{} felett
 StradaOS (original project)	StradaOS (eredeti projekt)
 Clear sky	Derült
 Mark as done	Kész
+No SIM	Nincs SIM
+No service	Nincs szolgáltatás
+Required update	Kötelező frissítés
