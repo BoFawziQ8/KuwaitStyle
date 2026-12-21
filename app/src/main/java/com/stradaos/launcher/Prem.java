@@ -51,7 +51,7 @@ final class Prem {
         if (Otis.ID.equals(id))
             return "Deep night blue with gold trim: a golden line and a glass tab with the clock, date and weather on top. On the side, a slim app rail; the map framed in gold with the destination search and the compass; the prayer card with the golden mosque, the next prayer, the iqama countdown and the five prayers with their icons; the player with cover art, a glowing waveform, the title, the progress and its controls; the neon speedometer; and the oil box with its bar. Light mode turns everything pearl white with gold borders.";
         if (Mirage.ID.equals(id))
-            return "Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.";
+            return "Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.";
         if (Cockpit.ID.equals(id))
             return "A pill-shaped dashboard with your accent color: the sporty speedometer and the map in circles with the logo in the middle, plus the time, weather and date on its tab. Swipe the pill to enlarge the map or watch a video. Below, the player with round cover art and your upcoming maintenance (swap their sides). The app bar goes on one side or at the bottom.";
         if (Cards.ID.equals(id))

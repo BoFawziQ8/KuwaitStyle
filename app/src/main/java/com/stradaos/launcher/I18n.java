@@ -153,12 +153,9 @@ public class I18n {
                 || s.startsWith("KuwaitStyle is a fork of StradaOS") || s.startsWith("StradaOS (original project");
     }
 
-    /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork (StradaOS Link no). */
+    /** KuwaitStyle: el texto heredado dice «StradaOS»; se muestra la marca del fork. */
     private static String brand(String s) {
-        if (s.indexOf("StradaOS") < 0) return s;
-        s = s.replace("StradaOS Link", "\u0000LINK\u0000");
-        s = s.replace("StradaOS", "KuwaitStyle");
-        return s.replace("\u0000LINK\u0000", "StradaOS Link");
+        return s.indexOf("StradaOS") < 0 ? s : s.replace("StradaOS", "KuwaitStyle");
     }
 
     /** Is there a translation for this text in the current language? */

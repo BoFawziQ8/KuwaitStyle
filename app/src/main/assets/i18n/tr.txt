@@ -1384,7 +1384,6 @@ recommended	önerilen
 Type another…	Başka yaz…
 Asking about sample code P0711…	Örnek kod P0711 soruluyor…
 The AI works · sample P0711	Yapay zekâ çalışıyor · örnek P0711
-Back	Geri
 Choose the AI model in the settings	Yapay zekâ modelini ayarlardan seçin
 Enter the API address in the settings	API adresini ayarlara yazın
 Scanning	Taranıyor
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	3D (eğik) harita ve sokak adı
 street name from the offline map	çevrimdışı haritadan sokak adı
 street name online (Photon)	internetten sokak adı (Photon)
-Phone screen	Telefon ekranı
-Enlarge	Büyüt
-Phone screen settings	Telefon ekranı ayarları
-Off in Settings → Connection	Ayarlar → Bağlantı'da kapalı
-Looking for phones on the network…	Ağda telefon aranıyor…
-This screen: %s	Bu ekran: %s
-See and use your phone here: maps, music or any app you like	Telefonunu burada gör ve kullan: harita, müzik ya da istediğin uygulama
-No network: connect the screen to Wi-Fi	Ağ yok: ekranı Wi-Fi'ye bağla
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone: şimdilik hayır. iPhone ile CarPlay (adaptör) kullan; Android ile Android Auto da kullanabilirsin.
-Install StradaOS Link	StradaOS Link'i yükle
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	Android telefonunda (5 veya daha yeni): kodu tara ya da StradaOS sayfasına gir.
-Connect both to the same network	İkisini aynı ağa bağla
-Easiest: the screen connects to the phone's hotspot.	En kolayı: ekran telefonun erişim noktasına (hotspot) bağlanır.
-Tap “Cast” on the phone	Telefonda «Yansıt»a dokun
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Android her seferinde izin ister. Ses arabanın Bluetooth'undan gelmeye devam eder.
-Different StradaOS Link version: update both apps	Farklı StradaOS Link sürümü: iki uygulamayı da güncelle
-That app is not the official StradaOS Link	Bu uygulama resmi StradaOS Link değil
-See your Android phone here with the StradaOS Link app, over Wi-Fi	Android telefonunu burada StradaOS Link uygulamasıyla Wi-Fi üzerinden gör
-Open the phone panel	Telefon panelini aç
-Also with the edge tab or a “Phone” button on the bar	Kenardaki sekmeyle ya da çubuktaki «Telefon» düğmesiyle de olur
-On the side opposite the vehicle panel	Araç panelinin karşı tarafında
-This screen's address	Bu ekranın adresi
-In case the phone doesn't find it by itself: type it in StradaOS Link	Telefon kendi bulamazsa: StradaOS Link'e yaz
 No network	Ağ yok
-Download StradaOS Link	StradaOS Link'i indir
-The free app for your phone (Android 5 or newer)	Telefon için ücretsiz uygulama (Android 5 veya daha yeni)
-Install StradaOS Link on your Android phone to see its screen here.	Ekranını burada görmek için Android telefonuna StradaOS Link'i yükle.
-Phone connected: open it with the edge tab	Telefon bağlandı: kenar sekmesiyle aç
-Turn on “Phone screen” to use StradaOS Link	StradaOS Link'i kullanmak için «Telefon ekranı»nı aç
-Cards next to the phone	Telefonun yanında kartlar
-Weather, speed and shortcuts next to the video	Videonun yanında hava durumu, hız ve kısayollar
-Switch sound to Bluetooth	Sesi Bluetooth'a geçir
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	Telefon bağlanınca sesin arabadan çıkması için «Bluetooth Ses» kısa süre açılır
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	Araç kullanırken telefon ekranını yalnızca harita, müzik ve aramalar için kullanın. Video izlemeyin ve oyun oynamayın: tehlikelidir ve birçok ülkede yasaktır.
-Recents	Son uygulamalar
-Update StradaOS Link to control your phone from here	Telefonu buradan kontrol etmek için StradaOS Link'i güncelleyin
-Your phone needs Android 7 or newer to be controlled from here	Telefonun buradan kontrol edilebilmesi için Android 7 veya daha yenisi gerekir
-To control your phone from here, turn on touch control in StradaOS Link	Telefonu buradan kontrol etmek için StradaOS Link'te dokunmatik kontrolü açın
-Rotate phone	Telefonu döndür
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	Telefonu buradan döndürmek için StradaOS Link'te «Diğer uygulamaların üzerinde göster» iznini verin
-Phone in landscape: apps that only work in portrait may look odd	Telefon yatay: yalnızca dikey çalışan uygulamalar tuhaf görünebilir
-Phone back to normal	Telefon eski hâlinde
-No phone	Telefon yok
 Mirage Glass wallpaper	Mirage Glass duvar kâğıdı
 It shows behind the glass. Pick one of ours or your own image.	Camın arkasında görünür. Hazır olanlardan birini ya da kendi resmini seç.
 Liquid	Sıvı
@@ -2027,10 +1984,10 @@ Darken the wallpaper	Arka planı karart
 A little	Biraz
 Wallpaper	Duvar kâğıdı
 Behind the glass. Also by long-pressing an empty spot on the home screen	Camın arkasında. Ana ekranda boş bir yere uzun basarak da
-Phone window	Telefon penceresi
-With no phone connected it shows the live map	Bağlı telefon yokken canlı haritayı gösterir
-In {} the window shows the map or your phone	{} temasında pencere haritayı veya telefonunu gösterir
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Seçtiğin duvar kâğıdının üzerinde cam kartlar (9 hazır ya da kendi resmin). StradaOS Link telefon penceresi bir yanda durur ve telefon yokken canlı haritayı gösterir. Saat, hava durumu, üç stilde hız göstergesi ve camın arkasında kapak resmiyle oynatıcı. Değiştirmek için duvar kâğıdında boş bir yere uzun bas.
+Map window	Harita penceresi
+Where the live map window sits	Canlı harita penceresinin konumu
+In {} the window shows the live map	{} temasında pencere canlı haritayı gösterir
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Seçtiğin duvar kağıdı üzerinde cam kartlar (9 dahil veya kendi resmin). Canlı harita bir tarafta cam pencerede durur. Saat, hava durumu, üç stilinde hız göstergesi ve albüm kapağıyla camın arkasında oynatıcı. Değiştirmek için duvar kağıdının boş bir yerine uzun bas.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Aurora ve Cobalto ücretsizdir. Diğerleri Google Play'den tek seferlik satın alınır. StradaOS'un tüm özellikleri ücretsiz kalır.
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS ücretsizdir. Yalnızca Google Play, GitHub veya web sitemizden indir
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	StradaOS'un tek resmi kaynakları Google Play, GitHub (github.com/lordnordic-debug/StradaOS) ve web sitemizdir. Google Play'deki StradaOS:
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	Bu tema henüz Goo
 No connection to Google Play. Check the internet and try again.	Google Play bağlantısı yok. İnterneti kontrol edip tekrar deneyin.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	Google Play bu cihazda veya hesapta kullanılamıyor. Play Store'u açın, oturum açın ve tekrar deneyin.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	Google Play satın alımı tamamlayamadı. Tekrar deneyin; sizden ücret alınmadı.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	Android telefonunda (5 veya daha yeni): kodu tara ya da Google Play'de ara.
 Remove a folder…	Klasörü kaldır…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	StradaOS bu klasördeki videoları artık görmeyecek. Videolar silinmez.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	Bu ekranda yerleşik Android Auto yok.\n\n«Open Headunit» uygulamasını kurun: Google Play'de ve GitHub sayfasında ücretsiz olarak da var. Ardından telefonu USB kablosuyla bağlayın.
@@ -2428,7 +2384,6 @@ La barra de {} no tiene espacio para los nombres	{} çubuğunda adlar için yer 
 Tema en uso: {}	Kullanılan tema: {}
 Con {}, Muy grande y Enorme se ven como Grande	{} temasında Çok büyük ve Devasa, Büyük gibi görünür
 Ajustes de {}	{} ayarları
-Con {} la ventana muestra el mapa o tu celular	{} temasında pencere haritayı veya telefonunu gösterir
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	Yüklemek için «{}» dosyasını ekranın dosya yöneticisiyle aç.
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	{} temasını Google Play ile bir kez satın alın. Google hesabınızla tüm ekranlarda ve telefonlarda sonsuza dek sizindir.
 Comprar · {}	Satın al · {}

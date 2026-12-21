@@ -28,13 +28,13 @@ import java.util.List;
 /**
  * Tema premium «Mirage Glass» (Bloque 32, 2.46): tarjetas de vidrio (liquid glass) flotando sobre un fondo de pantalla
  * que el usuario elige (9 incluidos, hechos para StradaOS, o una imagen suya de la memoria o una USB). A la izquierda (o
- * a la derecha) va la ventana del celular de StradaOS Link; sin celular conectado muestra el mapa en vivo.
+ * a la derecha) va la ventana del mapa en vivo.
  *
  * Android 4.1 no tiene desenfoque en vivo, así que el vidrio se arma así: el fondo se desenfoca UNA vez al elegirlo
  * (en una copia chica, con un desenfoque de caja propio) y cada tarjeta pinta su pedazo de esa copia (se ubica con la
  * posición de la tarjeta en la ventana), encima un velo con degradado y un borde de luz. No cuesta nada por cuadro. Las
  * sombras también se calculan una vez (una imagen chica desenfocada debajo de todas las tarjetas). clipPath no funciona
- * con la GPU antes de 4.3: las esquinas redondas del mapa y del video se tapan con el mismo vidrio ({@link Corners}).
+ * con la GPU antes de 4.3: las esquinas redondas del mapa se tapan con el mismo vidrio ({@link Corners}).
  *
  * El reproductor lleva la carátula entera detrás y un vidrio que se funde con ella hacia abajo (la carátula también se
  * desenfoca una vez por canción, en {@link Cover}).
@@ -66,7 +66,7 @@ final class Mirage {
     static int glassLevel() { return prefs != null ? Math.max(0, Math.min(2, prefs.getInt("mg_glass", 1))) : 1; }
     /** Oscurecer el fondo: 0 no, 1 un poco, 2 más. */
     static int dimLevel() { return prefs != null ? Math.max(0, Math.min(2, prefs.getInt("mg_dim", 1))) : 1; }
-    /** La ventana del celular a la izquierda (de fábrica) o a la derecha. */
+    /** La ventana del mapa a la izquierda (de fábrica) o a la derecha. */
     static boolean windowLeft() { return prefs == null || !"right".equals(prefs.getString("mg_win", "left")); }
 
     static File ownFile() { return new File(app.getFilesDir(), "mirage_fondo.jpg"); }
@@ -320,7 +320,7 @@ final class Mirage {
     }
 
     /**
-     * Esquinas redondas para lo que va dentro de una tarjeta de vidrio (el mapa o el video del celular): pinta el vidrio
+     * Esquinas redondas para lo que va dentro de una tarjeta de vidrio (el mapa): pinta el vidrio
      * de esa tarjeta solo en las cuatro esquinas, por fuera de un rectángulo redondeado. No recibe toques.
      */
     static final class Corners extends View {
@@ -660,35 +660,9 @@ final class Mirage {
         }
     }
 
-    /** Ícono de dos flechas opuestas (⇄): pasa la ventana del celular al otro lado. */
-    static final class Swap extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path path = new Path();
-
-        Swap(Context c, int color) {
-            super(c);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeCap(Paint.Cap.ROUND);
-            p.setStrokeJoin(Paint.Join.ROUND);
-            p.setColor(color);
-        }
-
-        @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), u = Math.min(w, h), cx = w / 2, cy = h / 2;
-            float l = cx - u * 0.26f, r = cx + u * 0.26f, a = u * 0.1f, y1 = cy - u * 0.11f, y2 = cy + u * 0.11f;
-            p.setStrokeWidth(Math.max(1.5f, u * 0.065f));
-            path.reset();
-            path.moveTo(l, y1); path.lineTo(r, y1);
-            path.moveTo(r - a, y1 - a); path.lineTo(r, y1); path.lineTo(r - a, y1 + a);
-            path.moveTo(r, y2); path.lineTo(l, y2);
-            path.moveTo(l + a, y2 - a); path.lineTo(l, y2); path.lineTo(l + a, y2 + a);
-            c.drawPath(path, p);
-        }
-    }
-
     // ── miniatura para la galería de temas ──
 
-    /** Miniatura con el fondo de verdad, la ventana del celular (con el mapa) y las tarjetas de vidrio. */
+    /** Miniatura con el fondo de verdad, la ventana (con el mapa) y las tarjetas de vidrio. */
     static final class Thumb extends View {
         final boolean portrait, light;
         boolean selected;

@@ -1331,7 +1331,6 @@ recommended	recomendado
 Type another…	Escribir otro…
 Asking about sample code P0711…	Preguntando por el código de ejemplo P0711…
 The AI works · sample P0711	La IA funciona · P0711 de ejemplo
-Back	Volver
 Choose the AI model in the settings	Elige el modelo de la IA en los ajustes
 Enter the API address in the settings	Escribe la dirección de la API en los ajustes
 Scanning	Escaneando
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	Mapa en 3D (inclinado) y nombre de la calle
 street name from the offline map	nombre de la calle desde el mapa sin conexión
 street name online (Photon)	nombre de la calle por internet (Photon)
-Phone screen	Pantalla del celular
-Enlarge	Ampliar
-Phone screen settings	Ajustes de la pantalla del celular
-Off in Settings → Connection	Apagada en Ajustes → Conexión
-Looking for phones on the network…	Buscando celulares en la red…
-This screen: %s	Esta pantalla: %s
-See and use your phone here: maps, music or any app you like	Mira y usa tu celular aquí: mapas, música o la app que quieras
-No network: connect the screen to Wi-Fi	Sin red: conecta la pantalla al Wi-Fi
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone: por ahora no. Con iPhone usa CarPlay (adaptador); con Android también puedes usar Android Auto.
-Install StradaOS Link	Instala StradaOS Link
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	En tu celular Android (5 o más nuevo): escanea el código o entra a la página de StradaOS.
-Connect both to the same network	Conecta los dos a la misma red
-Easiest: the screen connects to the phone's hotspot.	Lo más fácil: la pantalla se conecta al punto de acceso (hotspot) del celular.
-Tap “Cast” on the phone	Toca «Transmitir» en el celular
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Android te pide permiso cada vez. El sonido sigue por el Bluetooth del carro.
-Different StradaOS Link version: update both apps	Versión de StradaOS Link distinta: actualiza las dos apps
-That app is not the official StradaOS Link	Esa app no es StradaOS Link oficial
-See your Android phone here with the StradaOS Link app, over Wi-Fi	Mira tu celular Android aquí con la app StradaOS Link, por Wi-Fi
-Open the phone panel	Abrir el panel del celular
-Also with the edge tab or a “Phone” button on the bar	También con la pestaña del borde o un botón «Celular» en la barra
-On the side opposite the vehicle panel	Del lado contrario al panel del vehículo
-This screen's address	Dirección de esta pantalla
-In case the phone doesn't find it by itself: type it in StradaOS Link	Por si el celular no la encuentra solo: escríbela en StradaOS Link
 No network	Sin red
-Download StradaOS Link	Descargar StradaOS Link
-The free app for your phone (Android 5 or newer)	La app gratis para el celular (Android 5 o más nuevo)
-Install StradaOS Link on your Android phone to see its screen here.	Instala StradaOS Link en tu celular Android para ver su pantalla aquí.
-Phone connected: open it with the edge tab	Celular conectado: ábrelo con la pestaña del borde
-Turn on “Phone screen” to use StradaOS Link	Enciende «Pantalla del celular» para usar StradaOS Link
-Cards next to the phone	Tarjetas junto al celular
-Weather, speed and shortcuts next to the video	Clima, velocidad y accesos directos al lado del video
-Switch sound to Bluetooth	Pasar el sonido al Bluetooth
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	Al conectar el celular abre un momento «Audio Bluetooth» para que el sonido salga por el carro
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	Mientras manejas, usa la pantalla del celular solo para mapas, música y llamadas. No veas videos ni juegues: es peligroso y en muchos países está prohibido.
-Recents	Recientes
-Update StradaOS Link to control your phone from here	Actualiza StradaOS Link para tocar el celular desde aquí
-Your phone needs Android 7 or newer to be controlled from here	Tu celular necesita Android 7 o más nuevo para tocarlo desde aquí
-To control your phone from here, turn on touch control in StradaOS Link	Para tocar el celular desde aquí, activa el control táctil en StradaOS Link
-Rotate phone	Girar el celular
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	Para girar el celular desde aquí, permite «Mostrar sobre otras apps» en StradaOS Link
-Phone in landscape: apps that only work in portrait may look odd	Celular en horizontal: las apps que solo funcionan en vertical pueden verse raras
-Phone back to normal	Celular como estaba
-No phone	Sin celular
 Mirage Glass wallpaper	Fondo de Mirage Glass
 It shows behind the glass. Pick one of ours or your own image.	Se ve detrás del vidrio. Elige uno incluido o una imagen tuya.
 Liquid	Líquido
@@ -2027,10 +1984,10 @@ Darken the wallpaper	Oscurecer el fondo
 A little	Un poco
 Wallpaper	Fondo
 Behind the glass. Also by long-pressing an empty spot on the home screen	Detrás del vidrio. También tocando sostenido un espacio libre del inicio
-Phone window	Ventana del celular
-With no phone connected it shows the live map	Sin celular conectado muestra el mapa en vivo
-In {} the window shows the map or your phone	Con {} la ventana muestra el mapa o tu celular
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Tarjetas de vidrio sobre el fondo de pantalla que elijas (9 incluidos o una imagen tuya). La ventana del celular de StradaOS Link va a un costado y, sin celular, muestra el mapa en vivo. La hora, el clima, el velocímetro en sus tres estilos y el reproductor con la carátula detrás del vidrio. Toca sostenido un espacio libre del fondo para cambiarlo.
+Map window	Ventana del mapa
+Where the live map window sits	Dónde aparece la ventana del mapa en vivo
+In {} the window shows the live map	Con {} la ventana muestra el mapa en vivo
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Tarjetas de vidrio sobre el fondo que elijas (9 incluidos o tu propia imagen). El mapa en vivo va en una ventana de vidrio a un lado. La hora, el clima, el velocímetro en sus tres estilos y el reproductor con la carátula detrás del vidrio. Mantén pulsado un espacio libre del fondo para cambiarlo.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Aurora y Cobalto son gratis. Los demás se compran una sola vez en Google Play. Todas las funciones de StradaOS siguen siendo gratis.
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS es gratis. Descárgalo solo desde Google Play, GitHub o nuestra página
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	Las únicas fuentes oficiales de StradaOS son Google Play, GitHub (github.com/lordnordic-debug/StradaOS) y nuestra página. Esta es StradaOS en Google Play:
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	Este tema todavía
 No connection to Google Play. Check the internet and try again.	No hay conexión con Google Play. Revisa el internet e inténtalo de nuevo.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	Google Play no está disponible en este dispositivo o en esta cuenta. Abre Play Store, inicia sesión y vuelve a intentarlo.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	Google Play no pudo completar la compra. Inténtalo de nuevo; no se te cobró nada.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	En tu celular Android (5 o más nuevo): escanea el código o búscala en Google Play.
 Remove a folder…	Quitar una carpeta…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	StradaOS dejará de ver los videos de esta carpeta. Los videos no se borran.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	Esta pantalla no trae Android Auto integrado.\n\nInstala la app «Open Headunit»: está en Google Play y también gratis en su página de GitHub. Luego conecta el celular por cable USB.

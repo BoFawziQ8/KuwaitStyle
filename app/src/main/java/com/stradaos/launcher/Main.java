@@ -611,7 +611,6 @@ public class Main extends Activity {
         releaseYouTubePane();
         try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
         carMediaSession = null;
-        try { LinkServer.stop(); } catch (Throwable ignored) { }
         Guard.stopWatchdog();
         super.onDestroy();
     }
@@ -667,17 +666,6 @@ public class Main extends Activity {
         applyAaNotif(NotifArt.lastArt, NotifArt.lastTexts);
         hideIdle();
         idleReset();
-        syncLink();
-        if (pendingPhoneOpen) {
-            pendingPhoneOpen = false;
-            LinkServer srv = LinkServer.get();
-            if (srv != null && srv.state == LinkServer.CONNECTED) h.postDelayed(new Runnable() { public void run() {
-                if (!resumed) return;
-                if (linkBtAudio()) { pendingPhoneOpen = true; return; }
-                if (premium && Prem.mirage()) { renderMirageLink(); linkWarn(); return; }   // Mirage Glass: ya se ve en su ventana
-                openPhonePanel();
-            } }, 400);
-        }
     }
 
     // ───────────────────────── pantalla en reposo (2.22, #27 / #28) ─────────────────────────
@@ -3373,9 +3361,8 @@ public class Main extends Activity {
         }
         // 2.49 (#125): el botón Inicio de la pantalla (con StradaOS ya delante) vuelve al tablero: cierra Ajustes y paneles
         if (i != null && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_HOME)
-                && !i.getBooleanExtra("vehiculo", false) && !i.getBooleanExtra("celular", false) && i.getStringExtra("prueba") == null) goDashboard();
+                && !i.getBooleanExtra("vehiculo", false) && i.getStringExtra("prueba") == null) goDashboard();
         if (i != null && i.getBooleanExtra("vehiculo", false)) h.post(new Runnable() { public void run() { openVehiclePanel(); } });
-        if (i != null && i.getBooleanExtra("celular", false)) h.post(new Runnable() { public void run() { openPhonePanel(); } });
         testHook(i);
     }
 
@@ -3499,38 +3486,18 @@ public class Main extends Activity {
                     else toggleMapFullscreen();
                 }
                 else if ("obd-panel".equals(v)) openVehiclePanel();
-                // 2.44: pantalla del celular (StradaOS Link)
-                else if ("celular-panel".equals(v)) openPhonePanel();
-                else if ("celular-cerrar".equals(v)) { if (ppanel != null) ppanel.closeNow(); }
-                else if (v.startsWith("celular-ampliar:")) { if (ppanel != null) ppanel.setExpanded(v.endsWith("1")); }
-                else if ("celular-ajustes".equals(v)) showSettings(C_CONN);
-                else if ("celular-lento".equals(v)) { LinkServer ls = LinkServer.get(); if (ls != null) ls.debugSlower(); }
-                // 2.45: control táctil: toque o arrastre sobre el video (fracciones 0-1) y botones Atrás/Inicio/Recientes (0-2)
-                else if (v.startsWith("celular-tocar:")) {
-                    String[] xy = v.substring(14).split(",");
-                    float x = Float.parseFloat(xy[0]), y = Float.parseFloat(xy[1]);
-                    if (ppanel != null) ppanel.debugTouch(x, y, x, y);
-                }
-                else if (v.startsWith("celular-arrastrar:")) {
-                    String[] q = v.substring(18).split(",");
-                    if (ppanel != null) ppanel.debugTouch(Float.parseFloat(q[0]), Float.parseFloat(q[1]), Float.parseFloat(q[2]), Float.parseFloat(q[3]));
-                }
-                else if (v.startsWith("celular-tecla:")) { if (ppanel != null) ppanel.debugNav(Integer.parseInt(v.substring(14))); }
                 else if (v.startsWith("fondo-raiz:")) {          // diagnóstico: quita/pone el fondo del tema premium
                     if (premBgHolder != null) {
                         if (v.endsWith("0")) premBgHolder.setBackgroundColor(BG);
                         else if (premBg != null) premBgHolder.setBackground(new android.graphics.drawable.BitmapDrawable(getResources(), premBg));
                     }
                 }
-                else if (v.startsWith("celular-fondo:")) { if (ppanel != null) ppanel.debugBackdrop(v.endsWith("1")); }
                 else if (v.startsWith("tablero:")) { if (board != null) board.setVisibility(v.endsWith("1") ? View.VISIBLE : View.INVISIBLE); }
                 // diagnóstico: qué vistas visibles hay en un punto de la pantalla (px), al logcat «StradaVistas»
                 else if (v.startsWith("vistas-en:")) {
                     String[] xy = v.substring(10).split(",");
                     dumpViewsAt(getWindow().getDecorView(), Integer.parseInt(xy[0]), Integer.parseInt(xy[1]), 0);
                 }
-                else if (v.startsWith("celular-acceso:")) phost.pickSlot(Integer.parseInt(v.substring(15)));
-                else if (v.startsWith("celular-acceso-menu:")) phost.slotMenu(Integer.parseInt(v.substring(20)));
                 else if (v.startsWith("obd-ajustes:")) { settingsSub = v.substring(12); showSettings(C_VEHICLE); }
                 else if ("ocultas".equals(v)) manageHidden(null);
                 else if ("salir-fabrica".equals(v)) openFactoryLauncher();
@@ -3621,14 +3588,8 @@ public class Main extends Activity {
                     int n = Integer.parseInt(v.substring(12)) - 1;
                     if (n >= 0 && n < FREE_THEMES.length) applyFreeTheme(FREE_THEMES[n]);
                 }
-                // 2.46: Mirage Glass. mirage-fondo abre la ventana del fondo; mirage-tocar:x,y toca el video de su ventana;
-                // mirage-ampliar abre el panel ampliado (le presta el video) y celular-cerrar lo devuelve
+                // 2.46: Mirage Glass. mirage-fondo abre la ventana del fondo
                 else if ("mirage-fondo".equals(v)) mirageWallDialog();
-                else if (v.startsWith("mirage-tocar:")) {
-                    String[] a = v.substring(13).split(",");
-                    if (mgLink != null) mgLink.debugTouch(Float.parseFloat(a[0]), Float.parseFloat(a[1]), Float.parseFloat(a[0]), Float.parseFloat(a[1]));
-                }
-                else if ("mirage-ampliar".equals(v)) mirageExpand();
                 else if (v.startsWith("tema-premium:")) {
                     // tema-premium:aurora lo aplica; «tema-premium:» lo quita
                     applyPremium(v.length() > 13 ? v.substring(13) : null);
@@ -3706,7 +3667,6 @@ public class Main extends Activity {
                     else e.putString(k, val);
                     e.apply();
                     if (k.startsWith("fyt_data") || "hw".equals(k)) { stopFyt(); startFyt(); }
-                    if (k.startsWith("link_")) syncLink();
                     applyThemeNow(); applyAccent(); rebuild();
                 }
                 else if (v.startsWith("diseno:")) {
@@ -4007,7 +3967,6 @@ public class Main extends Activity {
             if (videoBig != null && videoCard != null) videoMode(videoCard, 0);
             if (liveMap != null && liveMap.isExploring()) liveMap.follow();
             if (vpanel != null && vpanel.isOpen()) vpanel.close();
-            if (ppanel != null && ppanel.isOpen()) ppanel.close();
             if (settingsView != null) closeSettings();
             closeDrawer();
         } catch (Throwable e) { android.util.Log.w("KuwaitStyle", "Inicio: " + e); }
@@ -4032,7 +3991,6 @@ public class Main extends Activity {
         if (videoBig != null && videoCard != null) { videoMode(videoCard, 0); return; }
         if (liveMap != null && liveMap.isExploring()) { liveMap.follow(); return; }
         if (vpanel != null && vpanel.isOpen()) { vpanel.close(); return; }
-        if (ppanel != null && ppanel.isOpen()) { if (ppanel.isExpanded()) ppanel.setExpanded(false); else ppanel.close(); return; }
         if (settingsView != null) {
             if (settingsSub != null && settingsCat == C_VEHICLE) { settingsBack(); return; }
             closeSettings(); return;
@@ -4224,7 +4182,6 @@ public class Main extends Activity {
         try {
             build0(W, H);
             attachVehicle();
-            attachPhone();
         } finally { building = false; }
         if (pendingMapsLink != null) {
             h.removeCallbacks(linkRun);
@@ -4380,9 +4337,8 @@ public class Main extends Activity {
         cardsClock = false; cdMaintBox = null; cdPlayerOuter = null; cdPlayerTab = null; cdPosTv = null; cdDurTv = null;
         cdVolTv = null; cdCityTv = null; cdTopWxTv = null; cdWxIc = null; cdMapShadow = null;
         if (cdAnim != null) { cdAnim.cancel(); cdAnim = null; }
-        mgClock = false; mgGauge = null; mgStatusTv = null; mgMapCorners = null; mgWinCard = null; mgNavRow = null; mgWxIc = null; mgWxTv = null;
+        mgClock = false; mgGauge = null; mgMapCorners = null; mgWinCard = null; mgWxIc = null; mgWxTv = null;
         mgWxDesc = null; mgWxHiLo = null; mgMaintTv = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
-        if (mgLink != null) { mgLink.removeSurface(); mgLink = null; }
         ckClock = false; ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null;
         ckMapUi = null; ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
@@ -7311,7 +7267,7 @@ public class Main extends Activity {
         mapCardView = card;
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
         // navegación); la del video, solo el video (sin el mapa de adorno: alrededor se ve el fondo del tema).
-        // Mirage Glass: la ventana muestra el mapa o el celular (sin el carrusel de video)
+        // Mirage Glass: la ventana muestra el mapa (sin el carrusel de video)
         final boolean carousel = !(premium && (Prem.mirage() || Prem.otFam())) && "both".equals(prefs.getString("center_card", "map"));
         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
         final boolean ckPager = premium && Prem.cockpit();
@@ -9116,7 +9072,7 @@ public class Main extends Activity {
         {"music", "Audio", "volume_up"}, {"nav", "Navigation", "map"}, {"aa", "Android Auto", "navigation"},
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Web browser", "public"}, {"files", "Files", "folder"},
         {"nav_home", "Navigate Home", "location_on"}, {"nav_work", "Navigate Work", "directions_car"},
-        {"obd", "Vehicle (OBD-II)", "car_repair"}, {"phone", "Phone", "phone_android"},
+        {"obd", "Vehicle (OBD-II)", "car_repair"},
         {"split", "One-button split", "splitscreen"},
         {"settings", "Settings", "settings"}, {"apps", "Apps", "apps"},
     };
@@ -9788,8 +9744,8 @@ public class Main extends Activity {
         ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null; ckMapUi = null;
         ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
-        mgGauge = null; mgWxIc = null; mgWxTv = null; mgMaintTv = null; mgStatusTv = null; mgMapCorners = null;
-        mgWinCard = null; mgNavRow = null; mgWxDesc = null; mgWxHiLo = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
+        mgGauge = null; mgWxIc = null; mgWxTv = null; mgMaintTv = null; mgMapCorners = null;
+        mgWinCard = null; mgWxDesc = null; mgWxHiLo = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
         otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
         otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
         ringIqama = null; iqamaBar = null; prayerIqamaTv = null; prayerIqamaCountTv = null; prayerPager = null;
@@ -12774,75 +12730,41 @@ public class Main extends Activity {
     }
 
     // ───────────────────────── tema premium «Mirage Glass» (2.46, Bloque 32) ─────────────────────────
-    // Tarjetas de vidrio sobre el fondo de pantalla elegido. La ventana del celular (StradaOS Link) va a la izquierda de
-    // fábrica (o a la derecha) y sin celular muestra el mapa en vivo. Celular en vertical o sin celular: la ventana alta
-    // y, al lado, hora + clima arriba, velocímetro + reproductor en el medio y la barra de apps abajo. Celular en
-    // horizontal: la ventana se ensancha arriba y el reproductor y las apps pasan a una fila abajo. Cuando el celular
-    // gira o se conecta/desconecta, el inicio se rearma con la forma nueva (onLinkChanged).
+    // Tarjetas de vidrio sobre el fondo de pantalla elegido. La ventana del mapa en vivo va a la izquierda de fábrica
+    // (o a la derecha) y, al lado, hora + clima arriba, velocímetro + reproductor en el medio y la barra de apps abajo.
 
     private boolean mgClock;
     private Mirage.Speed mgGauge;
-    private LinkView mgLink;
     private Mirage.Card mgWinCard;
     private Mirage.Corners mgMapCorners;
-    private TextView mgStatusTv, mgSpeedHead, mgWxTv, mgWxDesc, mgWxHiLo, mgMaintTv, mgMaintLeftTv;
+    private TextView mgSpeedHead, mgWxTv, mgWxDesc, mgWxHiLo, mgMaintTv, mgMaintLeftTv;
     private Faro.Icon mgWxIc;
     private ImageView mgMaintIc;
-    private LinearLayout mgNavRow;
-    /** Forma con la que se armó el inicio: «i» sin celular, «v» celular en vertical, «h» en horizontal. */
-    private String mgShape = "";
     private float mgWinX, mgWinY, mgWinW, mgWinH, mgColX, mgColW, mgTopH, mgMidY, mgMidH, mgDockH, mgBotY, mgBotH;
     private float mgClkX, mgClkY, mgClkW, mgClkH, mgWxX, mgWxY, mgWxW, mgWxH, mgSpX, mgSpY, mgSpW, mgSpH;
-    private float mgPlX, mgPlY, mgPlW, mgPlH, mgDkX, mgDkY, mgDkW, mgDkH, mgGrX, mgGrY, mgGrW, mgGrH;
-    private static final float MG_M = 16, MG_GAP = 16, MG_PAD = 10, MG_NAV = 36, MG_NAVGAP = 8, MG_R = 28;
-
-    private String mirageShape() {
-        LinkServer srv = LinkServer.get();
-        if (srv == null || srv.state != LinkServer.CONNECTED) return "i";
-        return srv.videoH > 0 && srv.videoW > srv.videoH ? "h" : "v";
-    }
-
-    /** La ventana del celular está mostrando el video (para el aviso de manejo). */
-    private boolean mirageShowsPhone() { return mgLink != null && mgLink.getVisibility() == View.VISIBLE; }
+    private float mgPlX, mgPlY, mgPlW, mgPlH, mgDkX, mgDkY, mgDkW, mgDkH;
+    private static final float MG_M = 16, MG_GAP = 16, MG_PAD = 10, MG_R = 28;
 
     private void mirageMetrics() {
         float W0 = premW(), H = boardH;
         boolean left = Mirage.windowLeft();
-        mgShape = mirageShape();
         premHeadH = 0;
         premWide = false;
         premPillH = 0;
         dockTop = H;
-        LinkServer srv = LinkServer.get();
-        float a = srv != null && srv.videoW > 0 && srv.videoH > 0 ? srv.videoW / (float) srv.videoH : 9 / 19.5f;
         mgDockH = noDock ? 0 : vertical ? 84 : 78;
         if (vertical) {
             // pantalla vertical: la ventana a lo ancho arriba; debajo hora y clima, velocímetro y reproductor, y la barra
             mgWinX = MG_M; mgWinY = MG_M; mgWinW = W0 - 2 * MG_M;
-            float maxH = H * 0.44f;
-            mgWinH = "h".equals(mgShape) ? Math.min(maxH, (mgWinW - 2 * MG_PAD) / a + 2 * MG_PAD + MG_NAVGAP + MG_NAV) : maxH;
+            mgWinH = H * 0.44f;
             mgColX = MG_M; mgColW = W0 - 2 * MG_M;
             mgTopH = shortVertical ? 136 : 156;
             mgMidY = mgWinY + mgWinH + MG_GAP + mgTopH + MG_GAP;
             mgMidH = H - MG_M - (mgDockH > 0 ? mgDockH + MG_GAP : 0) - mgMidY;
             mgBotY = 0; mgBotH = 0;
-        } else if ("h".equals(mgShape)) {
-            // celular en horizontal: la ventana ancha arriba (del lado elegido) y una fila abajo
-            mgBotH = 116;
-            mgColW = 312 + Math.min(80, ex * 0.3f);
-            mgWinW = W0 - 2 * MG_M - MG_GAP - mgColW;
-            mgWinH = H - 2 * MG_M - MG_GAP - mgBotH;
-            mgWinX = left ? MG_M : W0 - MG_M - mgWinW;
-            mgWinY = MG_M;
-            mgColX = left ? mgWinX + mgWinW + MG_GAP : MG_M;
-            mgTopH = 150;
-            mgMidY = MG_M + mgTopH + MG_GAP;
-            mgMidH = mgWinY + mgWinH - mgMidY;
-            mgBotY = H - MG_M - mgBotH;
         } else {
-            // sin celular o celular en vertical: la ventana alta (con la forma del celular) y las tarjetas al lado
-            float vh = H - 2 * MG_M - 2 * MG_PAD - MG_NAV - MG_NAVGAP;
-            mgWinW = "v".equals(mgShape) ? Math.max(250, Math.min(330, vh * a + 2 * MG_PAD)) : 282;
+            // la ventana alta con el mapa en vivo (del lado elegido) y las tarjetas al lado
+            mgWinW = 282;
             mgWinH = H - 2 * MG_M;
             mgWinX = left ? MG_M : W0 - MG_M - mgWinW;
             mgWinY = MG_M;
@@ -12854,11 +12776,10 @@ public class Main extends Activity {
             mgBotY = 0; mgBotH = 0;
         }
         boolean wxOn = prefs.getBoolean("weather_on", true);
-        mgWxW = 0; mgWxH = 0; mgPlW = 0; mgPlH = 0; mgDkH = 0; mgGrW = 0; mgGrH = 0;
+        mgWxW = 0; mgWxH = 0; mgPlW = 0; mgPlH = 0; mgDkH = 0;
         mgWxX = mgWxY = mgWxW = mgWxH = 0;
         mgPlX = mgPlY = mgPlW = mgPlH = 0;
         mgDkX = mgDkY = mgDkW = mgDkH = 0;
-        mgGrX = mgGrY = mgGrW = mgGrH = 0;
         if (vertical) {
             float y = mgWinY + mgWinH + MG_GAP, cw = wxOn ? (mgColW - MG_GAP) * 0.56f : mgColW;
             mgClkX = mgColX; mgClkY = y; mgClkW = cw; mgClkH = mgTopH;
@@ -12867,14 +12788,6 @@ public class Main extends Activity {
             mgSpX = mgColX; mgSpY = mgMidY; mgSpW = sw; mgSpH = mgMidH;
             if (showPlayer) { mgPlX = mgColX + sw + MG_GAP; mgPlY = mgMidY; mgPlW = mgColW - sw - MG_GAP; mgPlH = mgMidH; }
             if (mgDockH > 0) { mgDkX = mgColX; mgDkY = H - MG_M - mgDockH; mgDkW = mgColW; mgDkH = mgDockH; }
-        } else if ("h".equals(mgShape)) {
-            mgClkX = mgColX; mgClkY = MG_M; mgClkW = mgColW; mgClkH = mgTopH;
-            mgSpX = mgColX; mgSpY = mgMidY; mgSpW = mgColW; mgSpH = mgMidH;
-            boolean grid = mgDockH > 0;
-            float pw = grid ? mgWinW : W0 - 2 * MG_M;
-            float px = grid ? mgWinX : MG_M;
-            if (showPlayer) { mgPlX = px; mgPlY = mgBotY; mgPlW = pw; mgPlH = mgBotH; }
-            if (grid) { mgGrX = mgColX; mgGrY = mgBotY; mgGrW = mgColW; mgGrH = mgBotH; }
         } else {
             float cw = wxOn ? (mgColW - MG_GAP) * 1.35f / 2.35f : mgColW;
             mgClkX = mgColX; mgClkY = MG_M; mgClkW = cw; mgClkH = mgTopH;
@@ -12888,20 +12801,19 @@ public class Main extends Activity {
             float[][] r = {
                 {mgWinX, mgWinY, mgWinW, mgWinH}, {mgClkX, mgClkY, mgClkW, mgClkH}, {mgWxX, mgWxY, mgWxW, mgWxH},
                 {mgSpX, mgSpY, mgSpW, mgSpH}, {mgPlX, mgPlY, mgPlW, mgPlH},
-                {mgDkX, mgDkY, mgDkW, mgDkH}, {mgGrX, mgGrY, mgGrW, mgGrH}
+                {mgDkX, mgDkY, mgDkW, mgDkH}
             };
-            rzRun("mg" + (vertical ? "v" : "h") + mgShape + (left ? "l" : "r"), r, new float[]{0, 0, 0, 110, 110, 56, 110});
+            rzRun("mg" + (vertical ? "v" : "h") + (left ? "l" : "r"), r, new float[]{0, 0, 0, 110, 110, 56});
             mgWinX = r[0][0]; mgWinY = r[0][1]; mgWinW = r[0][2]; mgWinH = r[0][3];
             mgClkX = r[1][0]; mgClkY = r[1][1]; mgClkW = r[1][2]; mgClkH = r[1][3];
             mgWxX = r[2][0]; mgWxY = r[2][1]; mgWxW = r[2][2]; mgWxH = r[2][3];
             mgSpX = r[3][0]; mgSpY = r[3][1]; mgSpW = r[3][2]; mgSpH = r[3][3];
             mgPlX = r[4][0]; mgPlY = r[4][1]; mgPlW = r[4][2]; mgPlH = r[4][3];
             mgDkX = r[5][0]; mgDkY = r[5][1]; mgDkW = r[5][2]; mgDkH = r[5][3];
-            mgGrX = r[6][0]; mgGrY = r[6][1]; mgGrW = r[6][2]; mgGrH = r[6][3];
         }
-        // el mapa (y el video) van dentro de la ventana, arriba de la fila de estado
+        // el mapa va dentro de la ventana
         mapX = mgWinX + MG_PAD; mapY = mgWinY + MG_PAD;
-        mapW = mgWinW - 2 * MG_PAD; mapH = mgWinH - 2 * MG_PAD - MG_NAVGAP - MG_NAV;
+        mapW = mgWinW - 2 * MG_PAD; mapH = mgWinH - 2 * MG_PAD;
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
     }
@@ -12946,40 +12858,18 @@ public class Main extends Activity {
         float W0 = premW(), H = boardH;
         Mirage.Shadows sh = new Mirage.Shadows(this, s, LIGHT);
         place(board, sh, 0, 0, W0, H);
-        // ── la ventana del celular: el mapa en vivo sin celular; con celular, su pantalla encima ──
+        // ── la ventana: el mapa en vivo ──
         mgWinCard = mgCard(sh, mgWinX, mgWinY, mgWinW, mgWinH, 30);
         buildAaCard();
-        mgLink = new LinkView(this, s);
-        mgLink.setOverlay(new Mirage.Corners(this, mgWinCard, 22 * s));   // esquinas redondas del video
-        place(board, mgLink, mapX, mapY, mapW, mapH);
         mgMapCorners = new Mirage.Corners(this, mgWinCard, 22 * s);       // esquinas redondas del mapa
         place(board, mgMapCorners, mapX, mapY, mapW, mapH);
-        mgNavRow = new LinearLayout(this);
-        mgNavRow.setGravity(Gravity.CENTER_VERTICAL);
-        place(board, mgNavRow, mgWinX + MG_PAD + 4, mgWinY + mgWinH - MG_PAD - MG_NAV, mgWinW - 2 * MG_PAD - 8, MG_NAV);
-        renderMirageLink();
         // ── tarjetas ──
-        if (vertical) {
-            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, false);
-            if (mgWxW > 0) buildMirageWeather(sh, mgWxX, mgWxY, mgWxW, mgWxH);
-            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
-            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, false);
-            else clearPlayerViews();
-            if (mgDkH > 0) buildMirageDock(sh, mgDkX, mgDkY, mgDkW, mgDkH);
-        } else if ("h".equals(mgShape)) {
-            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, true);
-            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
-            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, true);
-            else clearPlayerViews();
-            if (mgGrW > 0) buildMirageGrid(sh, mgGrX, mgGrY, mgGrW, mgGrH);
-        } else {
-            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, false);
-            if (mgWxW > 0) buildMirageWeather(sh, mgWxX, mgWxY, mgWxW, mgWxH);
-            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
-            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, false);
-            else clearPlayerViews();
-            if (mgDkH > 0) buildMirageDock(sh, mgDkX, mgDkY, mgDkW, mgDkH);
-        }
+        buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, false);
+        if (mgWxW > 0) buildMirageWeather(sh, mgWxX, mgWxY, mgWxW, mgWxH);
+        buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
+        if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, false);
+        else clearPlayerViews();
+        if (mgDkH > 0) buildMirageDock(sh, mgDkX, mgDkY, mgDkW, mgDkH);
         // tocar sostenido un espacio libre del fondo abre la ventana del fondo
         board.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { mirageWallDialog(); return true; } });
         updateOilBadge();
@@ -12987,144 +12877,6 @@ public class Main extends Activity {
     }
 
     private void clearPlayerViews() { trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null; }
-
-    /** La fila de abajo de la ventana: el estado y, con el celular conectado, Atrás · Inicio · Recientes (· Girar) y Ampliar. */
-    private void renderMirageLink() {
-        if (mgNavRow == null) return;
-        if (mgLink != null) mgLink.refresh();
-        // con el celular conectado el mapa se esconde (alrededor del video se ve el vidrio de la ventana)
-        boolean video = mgLink != null && mgLink.getVisibility() != View.GONE;
-        if (mapCardView != null) mapCardView.setVisibility(video ? View.INVISIBLE : View.VISIBLE);
-        if (mgMapCorners != null) mgMapCorners.setVisibility(video ? View.INVISIBLE : View.VISIBLE);
-        LinkServer srv = LinkServer.get();
-        boolean conn = srv != null && srv.state == LinkServer.CONNECTED;
-        String key = (conn ? "c" + srv.touchCapable + srv.rotateCapable : "i") + phoneOn();
-        if (key.equals(mgNavRow.getTag())) {
-            if (conn) {
-                float a = srv.canTouch() ? 1f : 0.45f;
-                for (int i = 1; i < mgNavRow.getChildCount(); i++) {
-                    View b = mgNavRow.getChildAt(i);
-                    Object t = b.getTag();
-                    if ("rot".equals(t)) b.setAlpha(srv.canRotate() ? 1f : 0.45f);
-                    else if ("key".equals(t)) b.setAlpha(a);
-                }
-            }
-            return;
-        }
-        mgNavRow.setTag(key);
-        mgNavRow.removeAllViews();
-        mgStatusTv = mgTv("", 13, !conn, true);
-        // en la ventana angosta (celular en vertical) los botones ocupan la fila: solo el punto verde
-        boolean narrowWin = mgWinW - 2 * MG_PAD < 400;
-        mgStatusTv.setText(conn ? (narrowWin ? "●" : "● " + I18n.t("Connected")) : "○ " + I18n.t("No phone"));
-        if (conn) mgStatusTv.setTextColor(LIGHT ? 0xFF1E8A4E : 0xFF7CF0AE);
-        mgNavRow.addView(mgStatusTv, new LinearLayout.LayoutParams(0, -2, 1f));
-        int ic = Mirage.text(LIGHT), bg = LIGHT ? 0x33FFFFFF : 0x29FFFFFF;
-        float b = 34;
-        if (conn) {
-            int[] types = {PhonePanel.Glyph.BACK, PhonePanel.Glyph.HOME, PhonePanel.Glyph.RECENTS};
-            final int[] keys = {Link.K_BACK, Link.K_HOME, Link.K_RECENTS};
-            String[] names = {"Back", "Home", "Recents"};
-            for (int i = 0; srv.touchCapable && i < 3; i++) {
-                final int k = keys[i];
-                PhonePanel.Glyph g = new PhonePanel.Glyph(this, types[i], ic);
-                g.setBackground(round(bg, b / 2));
-                g.setContentDescription(I18n.t(names[i]));
-                g.setTag("key");
-                g.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mirageKey(k); } });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (b * s), (int) (b * s));
-                lp.leftMargin = (int) (6 * s);
-                mgNavRow.addView(g, lp);
-            }
-            if (srv.rotateCapable) {
-                PhonePanel.Glyph g = new PhonePanel.Glyph(this, PhonePanel.Glyph.ROTATE, ic);
-                g.setBackground(round(bg, b / 2));
-                g.setContentDescription(I18n.t("Rotate phone"));
-                g.setTag("rot");
-                g.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mirageRotate(); } });
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (b * s), (int) (b * s));
-                lp.leftMargin = (int) (6 * s);
-                mgNavRow.addView(g, lp);
-            }
-            if (!narrowWin) mgNavRow.addView(mirageSwapBtn(ic, bg, b), mirageSwapLp(b));   // en la ventana ancha cabe
-            PhonePanel.Glyph ex = new PhonePanel.Glyph(this, PhonePanel.Glyph.EXPAND, ic);
-            ex.setBackground(round(bg, b / 2));
-            ex.setContentDescription(I18n.t("Enlarge"));
-            ex.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mirageExpand(); } });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (b * s), (int) (b * s));
-            lp.leftMargin = (int) (6 * s);
-            mgNavRow.addView(ex, lp);
-            renderMirageLink();   // atenúa los botones según el control táctil
-        } else {
-            // sin celular: un botón para conectarlo (abre el panel con los pasos y el código QR, o Ajustes si está apagado)
-            LinearLayout go = new LinearLayout(this);
-            go.setGravity(Gravity.CENTER_VERTICAL);
-            go.setBackground(round(bg, b / 2));
-            go.setPadding((int) (10 * s), 0, (int) (12 * s), 0);
-            PhonePanel.Glyph g = new PhonePanel.Glyph(this, PhonePanel.Glyph.PHONE, ic);
-            go.addView(g, new LinearLayout.LayoutParams((int) (20 * s), (int) (20 * s)));
-            TextView t = mgTv("Connect", 13, false, true);
-            t.setPadding((int) (6 * s), 0, 0, 0);
-            go.addView(t);
-            go.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openPhonePanel(); } });
-            mgNavRow.addView(go, new LinearLayout.LayoutParams(-2, (int) (b * s)));
-            mgNavRow.addView(mirageSwapBtn(ic, bg, b), mirageSwapLp(b));
-        }
-    }
-
-    /**
-     * 2.46 r4: ⇄ pasa la ventana del celular al otro lado (lo mismo que Ajustes → Personalización → Ajustes de Mirage
-     * Glass → Ventana del celular); sirve igual con el celular en vertical u horizontal. En pantallas verticales la
-     * ventana va a lo ancho y no se muestra.
-     */
-    private View mirageSwapBtn(int ic, int bg, float b) {
-        FrameLayout f = new FrameLayout(this);
-        f.setBackground(round(bg, b / 2));
-        f.setContentDescription(I18n.t("Phone window"));
-        Mirage.Swap sw = new Mirage.Swap(this, ic);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (22 * s), (int) (22 * s));
-        lp.gravity = Gravity.CENTER;
-        f.addView(sw, lp);
-        if (vertical) f.setVisibility(View.GONE);
-        f.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            prefs.edit().putString("mg_win", Mirage.windowLeft() ? "right" : "left").apply();
-            rebuild();
-        }});
-        return f;
-    }
-
-    private LinearLayout.LayoutParams mirageSwapLp(float b) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams((int) (b * s), (int) (b * s));
-        lp.leftMargin = (int) (6 * s);
-        return lp;
-    }
-
-    private void mirageKey(int key) {
-        LinkServer srv = LinkServer.get();
-        if (srv == null || srv.state != LinkServer.CONNECTED) return;
-        if (!srv.canTouch()) { if (mgLink != null) mgLink.showHint(LinkView.touchHint(srv)); return; }
-        srv.key(key);
-    }
-
-    private void mirageRotate() {
-        LinkServer srv = LinkServer.get();
-        if (srv == null || srv.state != LinkServer.CONNECTED || mgLink == null) return;
-        if (!srv.canRotate()) {
-            mgLink.showHint(I18n.t("To rotate your phone from here, allow “Display over other apps” in StradaOS Link"));
-            return;
-        }
-        boolean land = !srv.landscape();
-        srv.rotate(land);
-        mgLink.showHint(I18n.t(land ? "Phone in landscape: apps that only work in portrait may look odd" : "Phone back to normal"));
-    }
-
-    /** «Ampliar»: el panel del celular a toda la pantalla (la ventana le presta el video mientras está abierto). */
-    private void mirageExpand() {
-        if (mgLink != null) mgLink.setActive(false);
-        openPhonePanel();
-        if (ppanel != null && ppanel.isOpen()) ppanel.setExpanded(true);
-        else if (mgLink != null) mgLink.setActive(true);
-    }
 
     /** La hora en grande con la fecha (y el clima en una línea en la vista horizontal); Wi-Fi, Bluetooth y Ajustes arriba a la derecha. */
     private void buildMirageClock(Mirage.Shadows sh, float x, float y, float w, float hh, boolean withWx) {
@@ -13437,49 +13189,6 @@ public class Main extends Activity {
         b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { runDock(i); } });
         b.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { dockMenu(i, null); return true; } });
         return b;
-    }
-
-    /** Vista horizontal: las apps en una cuadrícula de 3×2 (con más de 6, la sexta abre el cajón). */
-    private void buildMirageGrid(Mirage.Shadows sh, float x, float y, float w, float hh) {
-        Mirage.Card card = mgCard(sh, x, y, w, hh, MG_R);
-        int n = Math.min(6, dockCount);
-        float cw = (w - 16) / 3f, ch = (hh - 12) / 2f, t = Math.min(46, Math.min(cw, ch) - 8);
-        int col = Mirage.text(LIGHT);
-        for (int k = 0; k < n; k++) {
-            final int i = k;
-            final boolean drawer = k == 5 && dockCount > 6;
-            FrameLayout cell = new FrameLayout(this);
-            FrameLayout tile = new FrameLayout(this);
-            tile.setBackground(round(LIGHT ? 0x4DFFFFFF : 0x29FFFFFF, 14));
-            View ic;
-            String tg = dockTarget(i);
-            boolean appStyle = "apps".equals(prefs.getString("dock_style", "circle"));
-            Drawable appIc = drawer ? null : tg.startsWith("app:") ? appIcon(tg.substring(4)) : appStyle ? fnAppIcon(tg.substring(3)) : null;
-            float is;
-            if (appIc != null) {
-                ImageView iv = new ImageView(this);
-                iv.setImageDrawable(appIc);
-                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                ic = iv;
-                is = t * 0.78f;
-                tile.setBackground(null);
-            } else {
-                String id = drawer ? "apps" : tg.startsWith("fn:") ? tg.substring(3) : dockDefault(i);
-                if ("apps".equals(id)) { Faro.Icon fi = new Faro.Icon(this, Faro.I_APPS, col); fi.setStroke(2f); ic = fi; }
-                else { ImageView iv = icon(dockFn(id)[2], t * 0.5f); iv.setColorFilter(col); ic = iv; }
-                is = t * 0.5f;
-            }
-            FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams((int) (is * s), (int) (is * s));
-            ilp.gravity = Gravity.CENTER;
-            tile.addView(ic, ilp);
-            FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams((int) (t * s), (int) (t * s));
-            tlp.gravity = Gravity.CENTER;
-            cell.addView(tile, tlp);
-            cell.setContentDescription(drawer ? I18n.t("Apps") : dockName(i));
-            place(card, cell, 8 + cw * (k % 3), 6 + ch * (k / 3), cw, ch);
-            cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (drawer) openDrawer(); else runDock(i); } });
-            if (!drawer) cell.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { dockMenu(i, null); return true; } });
-        }
     }
 
     // ── ventana «Fondo de Mirage Glass» ──
@@ -15923,7 +15632,6 @@ public class Main extends Activity {
         else if ("nav_home".equals(id)) navigateSavedSlot("nav_home", "Home");
         else if ("nav_work".equals(id)) navigateSavedSlot("nav_work", "Work");
         else if ("obd".equals(id)) openVehiclePanel();
-        else if ("phone".equals(id)) openPhonePanel();
         else if ("split".equals(id)) openSplitScreen();
         else openDrawer();
     }
@@ -17583,7 +17291,6 @@ public class Main extends Activity {
             if (idleSpeedTv != null) idleSpeedTv.setText(ok ? String.valueOf(Math.round(kmh < 2 ? 0 : iv)) : "--");
             if (idleGauge != null) idleGauge.setSpeed(kmh < 2 ? 0 : iv, ok);
         }
-        if (ppanel != null) ppanel.setSpeed(kmh < 2 ? 0 : conv, ok);
         try { speedWarn(ok && kmh >= 2 ? conv : 0); } catch (Throwable ignored) { }
         try { limitCheck(ok && kmh >= 2 ? conv : 0); } catch (Throwable ignored) { }
         if (speedTv == null) return;
@@ -18862,7 +18569,6 @@ public class Main extends Activity {
         if (onExtraPage()) return false;
         if (youtubePane != null || cellYtFullPane != null) return false;
         if (homeCustom() && (videoBig != null || videoCard != null)) return false;
-        if (ppanel != null && ppanel.isOpen()) return false;
         return true;
     }
 
@@ -19963,7 +19669,6 @@ public class Main extends Activity {
 
     private void showWeather() {
         showPanelWeather();
-        if (ppanel != null) ppanel.refreshCards();
         if (weatherBox == null) return;
         if (!prefs.getBoolean("weather_on", true) || weatherNow == null) { weatherBox.setVisibility(View.GONE); return; }
         weatherBox.setVisibility(View.VISIBLE);
@@ -20651,7 +20356,7 @@ public class Main extends Activity {
             else if ("map_gauge".equals(opt)) r = "{} has its own speedometer";
             else if ("nav_btn".equals(opt)) r = "In {} you navigate with “Go to…” on the map";
             else if ("oil_home".equals(opt)) r = "{} has its own maintenance card";
-            else if ("center_card".equals(opt)) r = "In {} the window shows the map or your phone";
+            else if ("center_card".equals(opt)) r = "In {} the window shows the live map";
             return r == null ? null : r.replace("{}", Prem.name(id));
         }
         if ("player_side".equals(opt)) r = cb ? "In {} the player sits on the map" : au || cob || fa ? "In {} the cards have a fixed place" : null;
@@ -21260,7 +20965,7 @@ public class Main extends Activity {
             LinearLayout pn = section(body, "Ajustes de " + Prem.name(pid));
             row(pn, "Wallpaper", "Behind the glass. Also by long-pressing an empty spot on the home screen", I18n.t(Mirage.wallName(Mirage.wall())),
                 new Runnable() { public void run() { mirageWallDialog(); } });
-            segmented(pn, "Phone window", "With no phone connected it shows the live map", new String[]{"Left", "Right"},
+            segmented(pn, "Map window", "Where the live map window sits", new String[]{"Left", "Right"},
                 Mirage.windowLeft() ? 0 : 1, new IntCb() { public void on(int i) {
                     prefs.edit().putString("mg_win", i == 1 ? "right" : "left").apply(); rebuild(); showSettings(settingsCat);
                 }});
@@ -21300,30 +21005,6 @@ public class Main extends Activity {
             new Runnable() { public void run() { pickFor("aa", "Android Auto"); } });
         row(c, "CarPlay app", "Needs a screen with CarPlay or an adapter", appLabel("carplay", carPlayApp() != null ? labelOf(carPlayApp()) : "None"),
             new Runnable() { public void run() { pickFor("carplay", "CarPlay"); } });
-        // 2.44: la pantalla del celular por Wi-Fi con StradaOS Link (gratis, sobre cualquier tema)
-        LinearLayout ph = section(body, "Phone screen");
-        toggle(ph, "Phone screen", "See your Android phone here with the StradaOS Link app, over Wi-Fi", phoneOn(), new IntCb() { public void on(int i) {
-            prefs.edit().putBoolean("link_on", i == 1).apply(); syncLink(); attachPhone(); showSettings(C_CONN);
-        }});
-        if (phoneOn()) {
-            row(ph, "Open the phone panel", "Also with the edge tab or a “Phone” button on the bar", null,
-                new Runnable() { public void run() { openPhonePanel(); } });
-            toggle(ph, "Edge tab", "On the side opposite the vehicle panel", prefs.getBoolean("link_handle", true), new IntCb() { public void on(int i) {
-                prefs.edit().putBoolean("link_handle", i == 1).apply(); attachPhone(); showSettings(C_CONN);
-            }});
-            toggle(ph, "Cards next to the phone", "Weather, speed and shortcuts next to the video", prefs.getBoolean("link_cards", true), new IntCb() { public void on(int i) {
-                prefs.edit().putBoolean("link_cards", i == 1).apply(); attachPhone(); showSettings(C_CONN);
-            }});
-            if (clwBt || btMusicApp() != null)
-                toggle(ph, "Switch sound to Bluetooth", "When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car", linkBtOn(), new IntCb() { public void on(int i) {
-                    prefs.edit().putBoolean("link_bt_audio", i == 1).apply(); showSettings(C_CONN);
-                }});
-            java.util.List<String> ips = Link.localIps();
-            row(ph, "This screen's address", "In case the phone doesn't find it by itself: type it in StradaOS Link",
-                ips.isEmpty() ? I18n.t("No network") : TextUtils.join(", ", ips), null);
-        }
-        row(ph, "Download StradaOS Link", "The free app for your phone (Android 5 or newer)", null,
-            new Runnable() { public void run() { linkDialog("StradaOS Link", I18n.t("Install StradaOS Link on your Android phone to see its screen here."), PhonePanel.DOWNLOAD_URL); } });
         LinearLayout hl = section(body, "Help");
         row(hl, "The phone says “No installed apps work…”", "How to stop EasyConnection from grabbing the USB", null,
             new Runnable() { public void run() { usbHelp(); } });
@@ -24694,175 +24375,11 @@ public class Main extends Activity {
         if (open) openDrawer();
     }
 
-    // ───────────────────────── Pantalla del celular (2.44, StradaOS Link) ─────────────────────────
-    // El receptor (LinkServer) corre solo con el ajuste encendido. El panel (PhonePanel) va encima de cualquier tema,
-    // del lado contrario al del vehículo, con su pestaña en el borde.
-
-    private PhonePanel ppanel;
     /** StradaOS está a la vista (entre onResume y onPause). */
     private boolean resumed;
     /** 2.49: ¿StradaOS está delante? (para FytMusicService). */
     static volatile boolean front;
     static boolean isFront() { return front; }
-    /** Un celular se conectó con StradaOS detrás: el panel se abre al volver al frente. */
-    private boolean pendingPhoneOpen;
-    private PhonePanel.Handle phandle;
-
-    private boolean phoneOn() { return prefs.getBoolean("link_on", false); }
-
-    private String linkName() {
-        String car = prefs.getString("car_name", "");
-        return car == null || car.trim().length() == 0 || "My vehicle".equals(car) ? "KuwaitStyle" : "KuwaitStyle · " + car.trim();
-    }
-
-    /** Enciende, apaga o renombra el receptor según el ajuste. */
-    private void syncLink() {
-        try {
-            if (phoneOn()) LinkServer.start(this, linkName(), linkListener, getPackageName().endsWith(".debug"));
-            else LinkServer.stop();
-        } catch (Throwable e) { Guard.log("Link: " + e); }
-    }
-
-    private final LinkServer.Listener linkListener = new LinkServer.Listener() {
-        public void onLinkChanged() {
-            if (ppanel != null) ppanel.refresh();
-            LinkServer srv = LinkServer.get();
-            boolean conn = srv != null && srv.state == LinkServer.CONNECTED;
-            if (phandle != null) phandle.setConnected(conn);
-            if (!conn) linkBtTried = false;
-            else if (ppanel != null && ppanel.isOpen()) linkWarn();
-            // Mirage Glass (2.46): la ventana muestra el celular; si cambió de forma (se conectó, se fue o giró), el
-            // inicio se rearma (no con Ajustes o el panel abiertos: se hace en el próximo aviso, llegan cada ~2 s)
-            if (premium && Prem.mirage() && board != null && !isFinishing()) {
-                boolean busy = settingsView != null || (ppanel != null && ppanel.isOpen()) || mirageWallOpen();
-                if (!mirageShape().equals(mgShape) && !busy) rebuild();
-                else renderMirageLink();
-                if (conn && resumed && !busy && mirageShowsPhone()) linkWarn();
-            }
-        }
-        public void onLinkConnected() {
-            if (isFinishing()) return;
-            if (!resumed) {
-                // StradaOS estaba detrás (otra app abierta): se trae adelante (permiso REORDER_TASKS, como la vuelta del
-                // Bluetooth de la 2.30) y el panel se abre al volver. En Android 10+ el sistema no deja traerla: queda la
-                // pestaña en verde.
-                pendingPhoneOpen = true;
-                try { ((android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE)).moveTaskToFront(getTaskId(), 0); }
-                catch (Throwable e) { Guard.log("Link: moveTaskToFront " + e); }
-                return;
-            }
-            if (premium && Prem.mirage()) { linkBtAudio(); return; }   // Mirage Glass: se ve solo en su ventana (onLinkChanged)
-            if (settingsView != null) { toast(I18n.t("Phone connected: open it with the edge tab")); return; }
-            if (linkBtAudio()) { pendingPhoneOpen = true; return; }   // el panel se abre al volver de la app Bluetooth
-            openPhonePanel();
-        }
-    };
-
-    /** Ya se intentó pasar el sonido a Bluetooth en esta conexión del celular. */
-    private boolean linkBtTried;
-
-    /**
-     * «Pasar el sonido al Bluetooth»: apagado de fábrica (r3). En el Picanto el sonido no salía porque el celular no estaba
-     * conectado por Bluetooth (Andrés tiene apagada la conexión automática), no por la fuente de audio; abrir la app un
-     * instante no conecta nada. Queda para quien lo necesite; «Pasar a Bluetooth al dar play» ya cubre la fuente.
-     */
-    private boolean linkBtOn() { return prefs.getBoolean("link_bt_audio", false); }
-
-    /**
-     * 2.44 r2: al conectarse el celular, el sonido sale por el Bluetooth del carro solo si la app «Audio Bluetooth» de la
-     * pantalla tomó la fuente de audio (en el Picanto había que abrirla a mano). Se abre un instante, como al empezar a
-     * sonar por Bluetooth (2.9), y StradaOS vuelve con el panel. Una vez por conexión; true si la abrió.
-     */
-    private boolean linkBtAudio() {
-        if (linkBtTried || !linkBtOn()) return false;
-        linkBtTried = true;
-        if (clwBt) {
-            trackSource();
-            if (btRouted) { BtBridge.log("Link: el sonido ya es Bluetooth"); return false; }
-        } else if (btMusicApp() == null) return false;
-        if ("Android Auto".equals(curSource) && aaRunning()) { BtBridge.log("Link: Android Auto tiene el sonido"); return false; }
-        BtBridge.log("Link: celular conectado, se pasa el sonido a Bluetooth");
-        return openBtAudioApp(false);
-    }
-
-    private final PhonePanel.Host phost = new PhonePanel.Host() {
-        public View backdrop() { return root; }
-        public void openSettings() { showSettings(C_CONN); }
-        public Bitmap qr(String text, int size) { return qrBitmap(text, size); }
-        public void onClosed() {
-            // Mirage Glass: la ventana vuelve a tomar el video que le prestó al panel ampliado
-            if (mgLink != null) { mgLink.setActive(true); renderMirageLink(); }
-        }
-        public void cover(boolean covered) {
-            if (board == null) return;
-            if (covered) board.setVisibility(View.INVISIBLE);
-            else if (settingsView == null) board.setVisibility(View.VISIBLE);
-        }
-        public boolean cardsOn() { return prefs.getBoolean("link_cards", true); }
-        public Weather.Now weather() { return prefs.getBoolean("weather_on", true) ? weatherNow : null; }
-        public boolean mph() { return useMph(); }
-        public void openWeather() { showWeatherDetail(); }
-        public Drawable slotIcon(int slot) {
-            String comp = prefs.getString("link_app_" + slot, null);
-            if (comp == null) return null;
-            ComponentName cn = ComponentName.unflattenFromString(comp);
-            return cn != null && installed(cn.getPackageName()) ? appIcon(comp) : null;
-        }
-        public void openSlot(int slot) {
-            String comp = prefs.getString("link_app_" + slot, null);
-            if (comp == null) return;
-            if (ppanel != null) ppanel.closeNow();
-            launchComponent(comp);
-        }
-        public void pickSlot(final int slot) {
-            pickApp(I18n.t("Shortcut"), null, null, true, new TargetCb() { public void on(String target) {
-                if (target == null || !target.startsWith("app:")) return;
-                prefs.edit().putString("link_app_" + slot, target.substring(4)).apply();
-                if (ppanel != null) ppanel.refreshCards();
-            }});
-        }
-        public void slotMenu(final int slot) {
-            new TB(Main.this, dlg())
-                .setTitle(labelOf(prefs.getString("link_app_" + slot, "")))
-                .setItems(new CharSequence[]{"Change app", "Remove shortcut"}, new DialogInterface.OnClickListener() {
-                    public void onClick(DialogInterface d, int w) {
-                        if (w == 0) pickSlot(slot);
-                        else { prefs.edit().remove("link_app_" + slot).apply(); if (ppanel != null) ppanel.refreshCards(); }
-                    }
-                })
-                .show();
-        }
-        public boolean testBuild() { return getPackageName().endsWith(".debug"); }
-    };
-
-    /** Lado del panel del celular: el contrario al del vehículo (así nunca se cruzan). */
-    private boolean phoneLeft() { return !vehicleLeft(); }
-
-    /** Pone (o quita) el panel y la pestaña del celular; van encima del tema y debajo de Ajustes. */
-    private void attachPhone() {
-        if (root == null) return;
-        boolean wasOpen = ppanel != null && ppanel.isOpen(), wasBig = wasOpen && ppanel.isExpanded();
-        if (phandle != null) { root.removeView(phandle); phandle = null; }
-        if (ppanel != null) { ppanel.closeNow(); root.removeView(ppanel); ppanel = null; }
-        if (!phoneOn() || root.getWidth() <= 0 || s <= 0) return;
-        boolean left = phoneLeft();
-        ppanel = new PhonePanel(this, s, root.getWidth() / s, root.getHeight() / s, left, phost);
-        int at = settingsView != null && settingsView.getParent() == root ? root.indexOfChild(settingsView) : -1;
-        if (at >= 0) root.addView(ppanel, at, new FrameLayout.LayoutParams(-1, -1));
-        else root.addView(ppanel, new FrameLayout.LayoutParams(-1, -1));
-        // Mirage Glass: el celular ya tiene su ventana en el inicio (la pestaña sobraría encima de ella)
-        if (prefs.getBoolean("link_handle", true) && !(premium && Prem.mirage())) {
-            phandle = new PhonePanel.Handle(this, s, left, new Runnable() { public void run() { openPhonePanel(); } });
-            LinkServer srv = LinkServer.get();
-            phandle.setConnected(srv != null && srv.state == LinkServer.CONNECTED);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (26 * s), (int) (120 * s));
-            lp.gravity = (left ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL;
-            at = settingsView != null && settingsView.getParent() == root ? root.indexOfChild(settingsView) : -1;
-            if (at >= 0) root.addView(phandle, at, lp);
-            else root.addView(phandle, lp);
-        }
-        if (wasOpen) { ppanel.open(); if (wasBig) ppanel.setExpanded(true); }
-    }
 
     private void dumpViewsAt(View v, int x, int y, int depth) {
         if (v.getVisibility() != View.VISIBLE) return;
@@ -24904,37 +24421,6 @@ public class Main extends Activity {
             }
         }
         return null;
-    }
-
-    /** Abre el panel del celular; con el ajuste apagado lleva a Ajustes → Conexión. */
-    private void openPhonePanel() {
-        if (!phoneOn()) { showSettings(C_CONN); toast(I18n.t("Turn on “Phone screen” to use StradaOS Link")); return; }
-        if (settingsView != null) closeSettings();
-        closeDrawer();
-        if (vpanel != null && vpanel.isOpen()) vpanel.closeNow();
-        syncLink();
-        if (ppanel == null) attachPhone();
-        if (ppanel != null) ppanel.open();
-        LinkServer srv = LinkServer.get();
-        if (srv != null && srv.state == LinkServer.CONNECTED) linkWarn();
-    }
-
-    /** El aviso de manejo ya salió desde que se abrió StradaOS. */
-    private static boolean linkWarned;
-
-    /**
-     * 2.44 r10: la fase 1 no tapa video ni juegos en movimiento (llega con la fase 2), así que la primera vez que se ve un
-     * celular conectado desde que se abrió StradaOS sale un aviso de manejo (Andrés, 2 dic.). Una vez por arranque.
-     */
-    private void linkWarn() {
-        if (linkWarned) return;
-        linkWarned = true;
-        h.postDelayed(new Runnable() { public void run() {
-            if (isFinishing() || ((ppanel == null || !ppanel.isOpen()) && !mirageShowsPhone())) { linkWarned = false; return; }
-            new TB(Main.this, dlg()).setTitle("Careful while driving")
-                .setMessage("While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.")
-                .setPositiveButton("Got it", null).show();
-        } }, 600);
     }
 
     // ───────────────────────── Escáner OBD-II (2.26) ─────────────────────────
@@ -25010,7 +24496,6 @@ public class Main extends Activity {
         if (settingsView != null) closeSettings();
         closeDrawer();
         if (vpanel == null) attachVehicle();
-        if (ppanel != null && ppanel.isOpen()) ppanel.closeNow();
         if (vpanel != null) vpanel.open();
     }
 
@@ -25276,7 +24761,7 @@ public class Main extends Activity {
             final String[] sides = {"auto", "left", "right"};
             segmented(pn, "Panel side", "Automatic: on the player's side (the driver's side)", new String[]{"Automatic", "Left", "Right"},
                 Math.max(0, java.util.Arrays.asList(sides).indexOf(prefs.getString("obd_panel_side", "auto"))), new IntCb() { public void on(int i) {
-                    prefs.edit().putString("obd_panel_side", sides[i]).apply(); attachVehicle(); attachPhone(); showSettings(C_VEHICLE); }});
+                    prefs.edit().putString("obd_panel_side", sides[i]).apply(); attachVehicle(); showSettings(C_VEHICLE); }});
             toggle(pn, "Edge tab", "Tap or swipe the tab to open the panel. Without it, open it with a bar button",
                 prefs.getBoolean("obd_handle", true), new IntCb() { public void on(int i) {
                     prefs.edit().putBoolean("obd_handle", i == 1).apply(); attachVehicle(); showSettings(C_VEHICLE); }});

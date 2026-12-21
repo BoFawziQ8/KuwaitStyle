@@ -1384,7 +1384,6 @@ recommended	推荐
 Type another…	输入其他…
 Asking about sample code P0711…	正在询问示例故障码 P0711…
 The AI works · sample P0711	AI 工作正常 · 示例 P0711
-Back	返回
 Choose the AI model in the settings	请在设置中选择 AI 模型
 Enter the API address in the settings	请在设置中填写 API 地址
 Scanning	正在扫描
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	3D（倾斜）地图和街道名称
 street name from the offline map	街道名称来自离线地图
 street name online (Photon)	街道名称通过网络查询（Photon）
-Phone screen	手机屏幕
-Enlarge	放大
-Phone screen settings	手机屏幕设置
-Off in Settings → Connection	已在 设置 → 连接 中关闭
-Looking for phones on the network…	正在网络中查找手机…
-This screen: %s	本屏幕：%s
-See and use your phone here: maps, music or any app you like	在这里查看并使用手机：地图、音乐或任何应用
-No network: connect the screen to Wi-Fi	无网络：请将屏幕连接到 Wi-Fi
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone：暂不支持。iPhone 请使用 CarPlay（适配器）；Android 也可以使用 Android Auto。
-Install StradaOS Link	安装 StradaOS Link
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	在你的 Android 手机上（5 或更新）：扫描二维码或访问 StradaOS 网页。
-Connect both to the same network	将两者连接到同一网络
-Easiest: the screen connects to the phone's hotspot.	最简单：让屏幕连接手机的热点。
-Tap “Cast” on the phone	在手机上点击“投屏”
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Android 每次都会请求权限。声音仍通过车载蓝牙播放。
-Different StradaOS Link version: update both apps	StradaOS Link 版本不同：请更新两个应用
-That app is not the official StradaOS Link	该应用不是官方 StradaOS Link
-See your Android phone here with the StradaOS Link app, over Wi-Fi	通过 Wi-Fi 和 StradaOS Link 应用在这里查看你的 Android 手机
-Open the phone panel	打开手机面板
-Also with the edge tab or a “Phone” button on the bar	也可以用边缘的标签或底栏的“手机”按钮
-On the side opposite the vehicle panel	在车辆面板的另一侧
-This screen's address	本屏幕的地址
-In case the phone doesn't find it by itself: type it in StradaOS Link	如果手机找不到：在 StradaOS Link 中输入
 No network	无网络
-Download StradaOS Link	下载 StradaOS Link
-The free app for your phone (Android 5 or newer)	免费的手机应用（Android 5 或更新）
-Install StradaOS Link on your Android phone to see its screen here.	在 Android 手机上安装 StradaOS Link，即可在这里看到它的屏幕。
-Phone connected: open it with the edge tab	手机已连接：用边缘标签打开
-Turn on “Phone screen” to use StradaOS Link	打开“手机屏幕”以使用 StradaOS Link
-Cards next to the phone	手机旁的卡片
-Weather, speed and shortcuts next to the video	在视频旁显示天气、车速和快捷方式
-Switch sound to Bluetooth	把声音切换到蓝牙
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	手机连接时短暂打开“蓝牙音频”，让声音从车上播放
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	驾驶时，手机画面只用于地图、音乐和通话。请勿观看视频或玩游戏：这很危险，而且在许多国家是违法的。
-Recents	最近
-Update StradaOS Link to control your phone from here	请更新 StradaOS Link 以便在这里操作手机
-Your phone needs Android 7 or newer to be controlled from here	手机需要 Android 7 或更高版本才能在这里操作
-To control your phone from here, turn on touch control in StradaOS Link	要在这里操作手机，请在 StradaOS Link 中开启触控
-Rotate phone	旋转手机
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	要在这里旋转手机，请在 StradaOS Link 中允许“显示在其他应用上层”
-Phone in landscape: apps that only work in portrait may look odd	手机已横屏：只支持竖屏的应用可能显示异常
-Phone back to normal	手机已恢复原样
-No phone	未连接手机
 Mirage Glass wallpaper	Mirage Glass 壁纸
 It shows behind the glass. Pick one of ours or your own image.	显示在玻璃后面。可选择内置壁纸或你自己的图片。
 Liquid	流体
@@ -2027,10 +1984,10 @@ Darken the wallpaper	调暗壁纸
 A little	一点
 Wallpaper	壁纸
 Behind the glass. Also by long-pressing an empty spot on the home screen	在玻璃后面。也可以长按主屏幕的空白处
-Phone window	手机窗口
-With no phone connected it shows the live map	未连接手机时显示实时地图
-In {} the window shows the map or your phone	在 {} 中，窗口显示地图或你的手机
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	玻璃卡片悬浮在你选择的壁纸上（9 张内置或你自己的图片）。StradaOS Link 的手机窗口在一侧，未连接手机时显示实时地图。时间、天气、三种样式的速度表，以及玻璃后面带专辑封面的播放器。长按壁纸的空白处即可更换。
+Map window	地图窗口
+Where the live map window sits	实时地图窗口的位置
+In {} the window shows the live map	在 {} 中，窗口显示实时地图
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	所选壁纸上的玻璃卡片（内置 9 张或使用你自己的图片）。实时地图位于一侧的玻璃窗口中。时间、天气、三种样式的速度表和带专辑封面的播放器都在玻璃后面。长按壁纸空白处即可更改。
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Aurora 和 Cobalto 免费。其他主题在 Google Play 一次性购买。StradaOS 的所有功能仍然免费。
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS 是免费的。请只从 Google Play、GitHub 或我们的网站下载
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	StradaOS 的官方来源只有 Google Play、GitHub（github.com/lordnordic-debug/StradaOS）和我们的网站。这是 Google Play 上的 StradaOS：
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	此主题尚未在
 No connection to Google Play. Check the internet and try again.	无法连接 Google Play。请检查网络后重试。
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	此设备或账号无法使用 Google Play。请打开 Play 商店，登录后重试。
 Google Play couldn't complete the purchase. Try again; you weren't charged.	Google Play 未能完成购买。请重试；没有扣费。
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	在你的 Android 手机上（5 或更新）：扫描二维码或在 Google Play 搜索。
 Remove a folder…	移除文件夹…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	StradaOS 将不再看到此文件夹中的视频。视频不会被删除。
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	本车机没有内置 Android Auto。\n\n请安装“Open Headunit”应用：Google Play 上有，也可以在它的 GitHub 页面免费下载。然后用 USB 线连接手机。
@@ -2428,7 +2384,6 @@ La barra de {} no tiene espacio para los nombres	{} 的栏没有空间显示名�
 Tema en uso: {}	当前主题：{}
 Con {}, Muy grande y Enorme se ven como Grande	在 {} 中，“特大”和“巨大”显示为“大”
 Ajustes de {}	{} 设置
-Con {} la ventana muestra el mapa o tu celular	在 {} 中，窗口显示地图或你的手机
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	要安装，请用屏幕的文件管理器打开“{}”。
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	通过 Google Play 一次性购买 {}。使用你的 Google 账号，在所有屏幕和手机上永久可用。
 Comprar · {}	购买 · {}

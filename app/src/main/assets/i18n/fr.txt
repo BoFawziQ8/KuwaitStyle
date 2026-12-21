@@ -1384,7 +1384,6 @@ recommended	recommandé
 Type another…	En saisir un autre…
 Asking about sample code P0711…	Question sur le code d'exemple P0711…
 The AI works · sample P0711	L'IA fonctionne · exemple P0711
-Back	Retour
 Choose the AI model in the settings	Choisissez le modèle d'IA dans les réglages
 Enter the API address in the settings	Saisissez l'adresse de l'API dans les réglages
 Scanning	Analyse
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	Carte en 3D (inclinée) et nom de la rue
 street name from the offline map	nom de la rue depuis la carte hors ligne
 street name online (Photon)	nom de la rue par internet (Photon)
-Phone screen	Écran du téléphone
-Enlarge	Agrandir
-Phone screen settings	Réglages de l'écran du téléphone
-Off in Settings → Connection	Désactivé dans Réglages → Connexion
-Looking for phones on the network…	Recherche de téléphones sur le réseau…
-This screen: %s	Cet écran : %s
-See and use your phone here: maps, music or any app you like	Voyez et utilisez votre téléphone ici : cartes, musique ou l'appli de votre choix
-No network: connect the screen to Wi-Fi	Pas de réseau : connectez l'écran au Wi-Fi
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone : pas pour l'instant. Avec un iPhone, utilisez CarPlay (adaptateur) ; avec Android, vous pouvez aussi utiliser Android Auto.
-Install StradaOS Link	Installez StradaOS Link
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	Sur votre téléphone Android (5 ou plus récent) : scannez le code ou allez sur la page de StradaOS.
-Connect both to the same network	Connectez les deux au même réseau
-Easiest: the screen connects to the phone's hotspot.	Le plus simple : l'écran se connecte au point d'accès (hotspot) du téléphone.
-Tap “Cast” on the phone	Touchez « Diffuser » sur le téléphone
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Android demande l'autorisation à chaque fois. Le son passe toujours par le Bluetooth de la voiture.
-Different StradaOS Link version: update both apps	Version de StradaOS Link différente : mettez à jour les deux applis
-That app is not the official StradaOS Link	Cette appli n'est pas le StradaOS Link officiel
-See your Android phone here with the StradaOS Link app, over Wi-Fi	Voyez votre téléphone Android ici avec l'appli StradaOS Link, en Wi-Fi
-Open the phone panel	Ouvrir le panneau du téléphone
-Also with the edge tab or a “Phone” button on the bar	Aussi avec l'onglet du bord ou un bouton « Téléphone » dans la barre
-On the side opposite the vehicle panel	Du côté opposé au panneau du véhicule
-This screen's address	Adresse de cet écran
-In case the phone doesn't find it by itself: type it in StradaOS Link	Si le téléphone ne le trouve pas seul : saisissez-la dans StradaOS Link
 No network	Pas de réseau
-Download StradaOS Link	Télécharger StradaOS Link
-The free app for your phone (Android 5 or newer)	L'appli gratuite pour le téléphone (Android 5 ou plus récent)
-Install StradaOS Link on your Android phone to see its screen here.	Installez StradaOS Link sur votre téléphone Android pour voir son écran ici.
-Phone connected: open it with the edge tab	Téléphone connecté : ouvrez-le avec l'onglet du bord
-Turn on “Phone screen” to use StradaOS Link	Activez « Écran du téléphone » pour utiliser StradaOS Link
-Cards next to the phone	Cartes à côté du téléphone
-Weather, speed and shortcuts next to the video	Météo, vitesse et raccourcis à côté de la vidéo
-Switch sound to Bluetooth	Passer le son en Bluetooth
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	Quand le téléphone se connecte, ouvre un instant « Audio Bluetooth » pour que le son sorte par la voiture
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	En conduisant, utilisez l'écran du téléphone uniquement pour les cartes, la musique et les appels. Ne regardez pas de vidéos et ne jouez pas : c'est dangereux et interdit dans de nombreux pays.
-Recents	Récents
-Update StradaOS Link to control your phone from here	Mettez à jour StradaOS Link pour contrôler le téléphone d'ici
-Your phone needs Android 7 or newer to be controlled from here	Votre téléphone doit avoir Android 7 ou plus récent pour être contrôlé d'ici
-To control your phone from here, turn on touch control in StradaOS Link	Pour contrôler le téléphone d'ici, activez le contrôle tactile dans StradaOS Link
-Rotate phone	Faire pivoter le téléphone
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	Pour faire pivoter le téléphone d'ici, autorisez « Superposition sur d'autres applis » dans StradaOS Link
-Phone in landscape: apps that only work in portrait may look odd	Téléphone en paysage : les applis qui ne fonctionnent qu'en portrait peuvent sembler étranges
-Phone back to normal	Téléphone comme avant
-No phone	Pas de téléphone
 Mirage Glass wallpaper	Fond d’écran de Mirage Glass
 It shows behind the glass. Pick one of ours or your own image.	Il s’affiche derrière le verre. Choisissez-en un inclus ou votre propre image.
 Liquid	Liquide
@@ -2027,10 +1984,10 @@ Darken the wallpaper	Assombrir le fond
 A little	Un peu
 Wallpaper	Fond d’écran
 Behind the glass. Also by long-pressing an empty spot on the home screen	Derrière le verre. Aussi par un appui long sur un espace libre de l’accueil
-Phone window	Fenêtre du téléphone
-With no phone connected it shows the live map	Sans téléphone connecté, elle affiche la carte en direct
-In {} the window shows the map or your phone	Avec {} la fenêtre affiche la carte ou votre téléphone
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Des cartes en verre sur le fond d’écran de votre choix (9 inclus ou votre propre image). La fenêtre du téléphone de StradaOS Link est sur un côté et, sans téléphone, affiche la carte en direct. L’heure, la météo, le compteur dans ses trois styles et le lecteur avec la pochette derrière le verre. Appuyez longuement sur un espace libre du fond pour le changer.
+Map window	Fenêtre de la carte
+Where the live map window sits	Où se place la fenêtre de la carte en direct
+In {} the window shows the live map	Avec {} la fenêtre affiche la carte en direct
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Cartes en verre sur le fond d'écran de votre choix (9 inclus ou votre propre image). La carte en direct se trouve dans une fenêtre en verre sur un côté. L'heure, la météo, le compteur de vitesse dans ses trois styles et le lecteur avec la pochette derrière le verre. Appui long sur un espace vide du fond pour le changer.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Aurora et Cobalto sont gratuits. Les autres s'achètent une seule fois sur Google Play. Toutes les fonctions de StradaOS restent gratuites.
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS est gratuit. Télécharge-le uniquement depuis Google Play, GitHub ou notre site
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	Les seules sources officielles de StradaOS sont Google Play, GitHub (github.com/lordnordic-debug/StradaOS) et notre site. Voici StradaOS sur Google Play :
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	Ce thème n'est pa
 No connection to Google Play. Check the internet and try again.	Pas de connexion à Google Play. Vérifiez Internet et réessayez.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	Google Play n'est pas disponible sur cet appareil ou ce compte. Ouvrez le Play Store, connectez-vous et réessayez.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	Google Play n'a pas pu terminer l'achat. Réessayez ; vous n'avez pas été débité.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	Sur votre téléphone Android (5 ou plus récent) : scannez le code ou cherchez l'app sur Google Play.
 Remove a folder…	Retirer un dossier…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	StradaOS ne verra plus les vidéos de ce dossier. Les vidéos ne sont pas supprimées.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	Cet écran n'intègre pas Android Auto.\n\nInstallez l'appli « Open Headunit » : elle est sur Google Play et aussi gratuite sur sa page GitHub. Branchez ensuite le téléphone avec un câble USB.
@@ -2428,7 +2384,6 @@ La barra de {} no tiene espacio para los nombres	La barre de {} n'a pas de place
 Tema en uso: {}	Thème utilisé : {}
 Con {}, Muy grande y Enorme se ven como Grande	Avec {}, Très grande et Énorme s'affichent comme Grande
 Ajustes de {}	Réglages de {}
-Con {} la ventana muestra el mapa o tu celular	Avec {} la fenêtre affiche la carte ou votre téléphone
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	Pour l'installer, ouvre « {} » avec le gestionnaire de fichiers de l'écran.
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	Achetez {} une seule fois avec Google Play. Il est à vous pour toujours sur tous les écrans et téléphones avec votre compte Google.
 Comprar · {}	Acheter · {}

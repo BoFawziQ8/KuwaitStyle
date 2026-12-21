@@ -1384,7 +1384,6 @@ recommended	ajánlott
 Type another…	Másik megadása…
 Asking about sample code P0711…	Kérdés a P0711 példakódról…
 The AI works · sample P0711	Az MI működik · P0711 példa
-Back	Vissza
 Choose the AI model in the settings	Válaszd ki az MI-modellt a beállításokban
 Enter the API address in the settings	Add meg az API-címet a beállításokban
 Scanning	Vizsgálat
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	3D (döntött) térkép és utcanév
 street name from the offline map	utcanév az offline térképből
 street name online (Photon)	utcanév interneten (Photon)
-Phone screen	Telefon képernyője
-Enlarge	Nagyítás
-Phone screen settings	Telefon képernyő beállításai
-Off in Settings → Connection	Kikapcsolva: Beállítások → Kapcsolat
-Looking for phones on the network…	Telefonok keresése a hálózaton…
-This screen: %s	Ez a képernyő: %s
-See and use your phone here: maps, music or any app you like	Lásd és használd itt a telefonodat: térkép, zene vagy bármely alkalmazás
-No network: connect the screen to Wi-Fi	Nincs hálózat: csatlakoztasd a képernyőt Wi-Fi-hez
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone: egyelőre nem. iPhone-nal használd a CarPlayt (adapter); Androiddal az Android Auto is jó.
-Install StradaOS Link	Telepítsd a StradaOS Linket
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	Android telefonodon (5 vagy újabb): olvasd be a kódot, vagy nyisd meg a StradaOS oldalát.
-Connect both to the same network	Csatlakoztasd mindkettőt ugyanahhoz a hálózathoz
-Easiest: the screen connects to the phone's hotspot.	A legegyszerűbb: a képernyő a telefon hotspotjára csatlakozik.
-Tap “Cast” on the phone	Koppints a telefonon a „Küldés” gombra
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Az Android minden alkalommal engedélyt kér. A hang továbbra is az autó Bluetooth-án szól.
-Different StradaOS Link version: update both apps	Eltérő StradaOS Link-verzió: frissítsd mindkét alkalmazást
-That app is not the official StradaOS Link	Ez az alkalmazás nem a hivatalos StradaOS Link
-See your Android phone here with the StradaOS Link app, over Wi-Fi	Lásd itt Android telefonodat a StradaOS Link alkalmazással, Wi-Fin keresztül
-Open the phone panel	Telefonpanel megnyitása
-Also with the edge tab or a “Phone” button on the bar	A szélen lévő füllel vagy a sáv „Telefon” gombjával is
-On the side opposite the vehicle panel	A jármű panellel ellentétes oldalon
-This screen's address	A képernyő címe
-In case the phone doesn't find it by itself: type it in StradaOS Link	Ha a telefon nem találja meg magától: írd be a StradaOS Linkben
 No network	Nincs hálózat
-Download StradaOS Link	StradaOS Link letöltése
-The free app for your phone (Android 5 or newer)	Ingyenes alkalmazás a telefonra (Android 5 vagy újabb)
-Install StradaOS Link on your Android phone to see its screen here.	Telepítsd a StradaOS Linket Android telefonodra, hogy itt lásd a képernyőjét.
-Phone connected: open it with the edge tab	Telefon csatlakoztatva: nyisd meg a széli füllel
-Turn on “Phone screen” to use StradaOS Link	Kapcsold be a „Telefon képernyője” opciót a StradaOS Linkhez
-Cards next to the phone	Kártyák a telefon mellett
-Weather, speed and shortcuts next to the video	Időjárás, sebesség és parancsikonok a videó mellett
-Switch sound to Bluetooth	Hang átváltása Bluetoothra
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	A telefon csatlakozásakor rövid időre megnyitja a „Bluetooth audio” alkalmazást, hogy a hang az autóból szóljon
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	Vezetés közben a telefon képernyőjét csak térképhez, zenéhez és hívásokhoz használd. Ne nézz videót és ne játssz: veszélyes, és sok országban tilos.
-Recents	Legutóbbiak
-Update StradaOS Link to control your phone from here	Frissítsd a StradaOS Linket, hogy innen vezérelhesd a telefont
-Your phone needs Android 7 or newer to be controlled from here	A telefonnak Android 7 vagy újabb kell ahhoz, hogy innen vezérelhető legyen
-To control your phone from here, turn on touch control in StradaOS Link	Ha innen szeretnéd vezérelni a telefont, kapcsold be az érintéses vezérlést a StradaOS Linkben
-Rotate phone	Telefon elforgatása
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	Ha innen szeretnéd elforgatni a telefont, engedélyezd a StradaOS Linkben a „Megjelenítés más alkalmazások felett” lehetőséget
-Phone in landscape: apps that only work in portrait may look odd	Fekvő telefon: a csak álló módban működő appok furcsán nézhetnek ki
-Phone back to normal	Telefon az eredeti állásban
-No phone	Nincs telefon
 Mirage Glass wallpaper	Mirage Glass háttérkép
 It shows behind the glass. Pick one of ours or your own image.	Az üveg mögött látszik. Válassz egy beépítettet vagy saját képet.
 Liquid	Folyékony
@@ -2027,10 +1984,10 @@ Darken the wallpaper	Háttér sötétítése
 A little	Kicsit
 Wallpaper	Háttérkép
 Behind the glass. Also by long-pressing an empty spot on the home screen	Az üveg mögött. Hosszan nyomva a kezdőképernyő egy üres részét is
-Phone window	Telefon ablaka
-With no phone connected it shows the live map	Csatlakoztatott telefon nélkül az élő térképet mutatja
-In {} the window shows the map or your phone	A(z) {} ablaka a térképet vagy a telefonodat mutatja
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Üvegkártyák a választott háttérképen (9 beépített vagy saját kép). A StradaOS Link telefonablaka oldalt van, telefon nélkül az élő térképet mutatja. Az idő, az időjárás, a sebességmérő három stílusban és a lejátszó a borítóval az üveg mögött. Hosszan nyomd meg a háttér egy üres részét a cseréjéhez.
+Map window	Térkép ablaka
+Where the live map window sits	Hol legyen az élő térkép ablaka
+In {} the window shows the live map	A(z) {} ablaka az élő térképet mutatja
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Üvegkártyák az általad választott háttérképen (9 beépített vagy a saját képed). Az élő térkép egy üvegablakban van az egyik oldalon. Az óra, az időjárás, a sebességmérő három stílusban és a lejátszó az albumborítóval az üveg mögött. Tartsd lenyomva a háttér egy üres részét a módosításhoz.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Az Aurora és a Cobalto ingyenes. A többit egyszer kell megvenni a Google Playen. A StradaOS minden funkciója ingyenes marad.
 StradaOS is free. Download it only from Google Play, GitHub or our website	A StradaOS ingyenes. Csak a Google Playről, a GitHubról vagy a weboldalunkról töltsd le
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	A StradaOS egyetlen hivatalos forrásai a Google Play, a GitHub (github.com/lordnordic-debug/StradaOS) és a weboldalunk. Ez a StradaOS a Google Playen:
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	Ez a téma még ne
 No connection to Google Play. Check the internet and try again.	Nincs kapcsolat a Google Playjel. Ellenőrizd az internetet, és próbáld újra.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	A Google Play nem érhető el ezen az eszközön vagy fiókban. Nyisd meg a Play Áruházat, jelentkezz be, és próbáld újra.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	A Google Play nem tudta befejezni a vásárlást. Próbáld újra; nem lett terhelés.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	Android telefonodon (5 vagy újabb): olvasd be a kódot, vagy keresd meg a Google Playen.
 Remove a folder…	Mappa eltávolítása…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	A StradaOS nem látja többé a mappában lévő videókat. A videók nem törlődnek.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	Ennek a kijelzőnek nincs beépített Android Autója.\n\nTelepítsd az „Open Headunit” alkalmazást: megtalálod a Google Playen, és ingyen a GitHub-oldalán is. Utána csatlakoztasd a telefont USB-kábellel.
@@ -2428,7 +2384,6 @@ La barra de {} no tiene espacio para los nombres	A(z) {} sávjában nincs hely a
 Tema en uso: {}	Használt téma: {}
 Con {}, Muy grande y Enorme se ven como Grande	A(z) {} témában a Nagyon nagy és az Óriási úgy néz ki, mint a Nagy
 Ajustes de {}	{} beállításai
-Con {} la ventana muestra el mapa o tu celular	A(z) {} ablaka a térképet vagy a telefonodat mutatja
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	A telepítéshez nyisd meg a(z) „{}” fájlt a kijelző fájlkezelőjével.
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	Vásárold meg egyszer a(z) {} témát a Google Playen. Örökre a tiéd minden kijelzőn és telefonon a Google-fiókoddal.
 Comprar · {}	Vásárlás · {}

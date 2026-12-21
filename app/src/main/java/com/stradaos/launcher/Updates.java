@@ -23,8 +23,6 @@ public class Updates {
     public static final String SITE_URL = REPO_URL;
     /** Ficha de StradaOS en Google Play (mismo paquete que la de GitHub). */
     public static final String PLAY_URL = REPO_URL;
-    /** Ficha de StradaOS Link en Google Play (P5): la versión de Play manda ahí el código QR del panel del celular. */
-    public static final String LINK_PLAY_URL = REPO_URL;
 
     /**
      * 2.41: aviso contra estafas en la ventana de «Nueva versión» (stradaos.com se hizo pasar por el sitio oficial y

@@ -2,6 +2,10 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.32
+- **StradaOS Link removed completely**: the «Phone screen» feature is gone from the app — Settings → Connection no longer has the Phone screen section or the StradaOS Link download row, the phone panel and its edge tab are removed, and the «Phone» option is gone from the dock button function picker. The StradaOS Link app, its local-network permission, its settings texts and its privacy note were removed as well.
+- **Mirage Glass map window**: the side window in the Mirage Glass theme now always shows the live map (left or right), with no phone window. Its setting is now called «Map window» with «Where the live map window sits», and the theme description was updated to match.
+
 ## KuwaitStyle 1.0.31
 - **«Audio» instead of «Music», with a generic speaker icon**: the app's own audio player is now called Audio (صوتيات) everywhere — the settings sidebar and its section title, the dock button and its function picker, the player cards and the empty-player screen in every theme, and the theme names and descriptions — and the music-note icon was replaced everywhere by a speaker icon. References to external music apps (Music app, Bluetooth music, YouTube Music…) are unchanged.
 

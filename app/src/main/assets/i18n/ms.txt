@@ -1384,7 +1384,6 @@ recommended	disyorkan
 Type another…	Tulis yang lain…
 Asking about sample code P0711…	Bertanya tentang kod contoh P0711…
 The AI works · sample P0711	AI berfungsi · contoh P0711
-Back	Kembali
 Choose the AI model in the settings	Pilih model AI dalam tetapan
 Enter the API address in the settings	Tulis alamat API dalam tetapan
 Scanning	Mengimbas
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	Peta 3D (condong) dan nama jalan
 street name from the offline map	nama jalan daripada peta luar talian
 street name online (Photon)	nama jalan melalui internet (Photon)
-Phone screen	Skrin telefon
-Enlarge	Besarkan
-Phone screen settings	Tetapan skrin telefon
-Off in Settings → Connection	Dimatikan dalam Tetapan → Sambungan
-Looking for phones on the network…	Mencari telefon dalam rangkaian…
-This screen: %s	Skrin ini: %s
-See and use your phone here: maps, music or any app you like	Lihat dan guna telefon anda di sini: peta, muzik atau apa-apa aplikasi
-No network: connect the screen to Wi-Fi	Tiada rangkaian: sambungkan skrin ke Wi-Fi
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone: belum lagi. Dengan iPhone guna CarPlay (penyesuai); dengan Android anda juga boleh guna Android Auto.
-Install StradaOS Link	Pasang StradaOS Link
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	Pada telefon Android anda (5 atau lebih baharu): imbas kod atau layari laman StradaOS.
-Connect both to the same network	Sambungkan kedua-duanya ke rangkaian yang sama
-Easiest: the screen connects to the phone's hotspot.	Paling mudah: skrin disambungkan ke titik panas (hotspot) telefon.
-Tap “Cast” on the phone	Ketik «Pancar» pada telefon
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	Android meminta kebenaran setiap kali. Bunyi tetap melalui Bluetooth kereta.
-Different StradaOS Link version: update both apps	Versi StradaOS Link berbeza: kemas kini kedua-dua aplikasi
-That app is not the official StradaOS Link	Aplikasi itu bukan StradaOS Link rasmi
-See your Android phone here with the StradaOS Link app, over Wi-Fi	Lihat telefon Android anda di sini dengan aplikasi StradaOS Link, melalui Wi-Fi
-Open the phone panel	Buka panel telefon
-Also with the edge tab or a “Phone” button on the bar	Juga dengan tab di tepi atau butang «Telefon» pada bar
-On the side opposite the vehicle panel	Di sisi bertentangan panel kenderaan
-This screen's address	Alamat skrin ini
-In case the phone doesn't find it by itself: type it in StradaOS Link	Jika telefon tidak menemuinya sendiri: taipkan dalam StradaOS Link
 No network	Tiada rangkaian
-Download StradaOS Link	Muat turun StradaOS Link
-The free app for your phone (Android 5 or newer)	Aplikasi percuma untuk telefon (Android 5 atau lebih baharu)
-Install StradaOS Link on your Android phone to see its screen here.	Pasang StradaOS Link pada telefon Android anda untuk melihat skrinnya di sini.
-Phone connected: open it with the edge tab	Telefon disambungkan: buka dengan tab di tepi
-Turn on “Phone screen” to use StradaOS Link	Hidupkan «Skrin telefon» untuk menggunakan StradaOS Link
-Cards next to the phone	Kad di sebelah telefon
-Weather, speed and shortcuts next to the video	Cuaca, kelajuan dan pintasan di sebelah video
-Switch sound to Bluetooth	Tukar bunyi ke Bluetooth
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	Apabila telefon bersambung, buka «Audio Bluetooth» sebentar supaya bunyi keluar melalui kereta
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	Semasa memandu, gunakan skrin telefon hanya untuk peta, muzik dan panggilan. Jangan tonton video atau bermain permainan: ia berbahaya dan dilarang di banyak negara.
-Recents	Terkini
-Update StradaOS Link to control your phone from here	Kemas kini StradaOS Link untuk mengawal telefon dari sini
-Your phone needs Android 7 or newer to be controlled from here	Telefon anda perlu Android 7 atau lebih baharu untuk dikawal dari sini
-To control your phone from here, turn on touch control in StradaOS Link	Untuk mengawal telefon dari sini, hidupkan kawalan sentuh dalam StradaOS Link
-Rotate phone	Putar telefon
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	Untuk memutar telefon dari sini, benarkan «Papar di atas apl lain» dalam StradaOS Link
-Phone in landscape: apps that only work in portrait may look odd	Telefon dalam landskap: apl yang hanya berfungsi dalam potret mungkin kelihatan pelik
-Phone back to normal	Telefon seperti tadi
-No phone	Tiada telefon
 Mirage Glass wallpaper	Kertas dinding Mirage Glass
 It shows behind the glass. Pick one of ours or your own image.	Ia kelihatan di sebalik kaca. Pilih yang disertakan atau imej anda sendiri.
 Liquid	Cecair
@@ -2027,10 +1984,10 @@ Darken the wallpaper	Gelapkan latar
 A little	Sedikit
 Wallpaper	Kertas dinding
 Behind the glass. Also by long-pressing an empty spot on the home screen	Di sebalik kaca. Juga dengan menekan lama ruang kosong di skrin utama
-Phone window	Tetingkap telefon
-With no phone connected it shows the live map	Tanpa telefon disambung ia menunjukkan peta langsung
-In {} the window shows the map or your phone	Dalam {} tetingkap menunjukkan peta atau telefon anda
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Kad kaca di atas kertas dinding pilihan anda (9 disertakan atau imej anda sendiri). Tetingkap telefon StradaOS Link berada di satu sisi dan, tanpa telefon, menunjukkan peta langsung. Masa, cuaca, meter kelajuan dalam tiga gaya dan pemain dengan kulit album di sebalik kaca. Tekan lama ruang kosong pada kertas dinding untuk menukarnya.
+Map window	Tetingkap peta
+Where the live map window sits	Di mana tetingkap peta langsung berada
+In {} the window shows the live map	Dalam {} tetingkap menunjukkan peta langsung
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	Kad kaca di atas kertas hias yang anda pilih (9 disertakan atau imej anda sendiri). Peta langsung berada dalam tetingkap kaca di satu sisi. Masa, cuaca, spedometer dalam tiga gayanya dan pemain dengan karya album di belakang kaca. Tekan lama ruang kosong kertas hias untuk menukarnya.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	Aurora dan Cobalto percuma. Yang lain dibeli sekali sahaja di Google Play. Semua ciri StradaOS kekal percuma.
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS adalah percuma. Muat turun hanya dari Google Play, GitHub atau laman web kami
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	Sumber rasmi StradaOS hanyalah Google Play, GitHub (github.com/lordnordic-debug/StradaOS) dan laman web kami. Ini StradaOS di Google Play:
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	Tema ini belum dij
 No connection to Google Play. Check the internet and try again.	Tiada sambungan ke Google Play. Semak internet dan cuba lagi.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	Google Play tidak tersedia pada peranti atau akaun ini. Buka Play Store, log masuk dan cuba lagi.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	Google Play tidak dapat melengkapkan pembelian. Cuba lagi; anda tidak dicaj.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	Pada telefon Android anda (5 atau lebih baharu): imbas kod atau cari di Google Play.
 Remove a folder…	Buang folder…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	StradaOS tidak akan melihat video dalam folder ini lagi. Video tidak dipadam.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	Skrin ini tiada Android Auto terbina dalam.\n\nPasang aplikasi «Open Headunit»: ada di Google Play dan juga percuma di halaman GitHubnya. Kemudian sambungkan telefon dengan kabel USB.
@@ -2428,7 +2384,6 @@ La barra de {} no tiene espacio para los nombres	Bar {} tiada ruang untuk nama
 Tema en uso: {}	Tema digunakan: {}
 Con {}, Muy grande y Enorme se ven como Grande	Dalam {}, Sangat besar dan Gergasi kelihatan seperti Besar
 Ajustes de {}	Tetapan {}
-Con {} la ventana muestra el mapa o tu celular	Dalam {} tetingkap menunjukkan peta atau telefon anda
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	Untuk memasangnya, buka «{}» dengan pengurus fail skrin.
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	Beli {} sekali sahaja dengan Google Play. Ia milik anda selamanya di semua skrin dan telefon dengan akaun Google anda.
 Comprar · {}	Beli · {}

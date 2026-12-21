@@ -1384,7 +1384,6 @@ recommended	موصى به
 Type another…	اكتب غيره…
 Asking about sample code P0711…	جارٍ السؤال عن الرمز المثال P0711…
 The AI works · sample P0711	الذكاء الاصطناعي يعمل · مثال P0711
-Back	رجوع
 Choose the AI model in the settings	اختر نموذج الذكاء الاصطناعي في الإعدادات
 Enter the API address in the settings	اكتب عنوان API في الإعدادات
 Scanning	جارٍ الفحص
@@ -1966,49 +1965,7 @@ Below the car, like in Waze. With the offline map it comes from the .map file; o
 3D (tilted) map and street name	خريطة ثلاثية الأبعاد (مائلة) واسم الشارع
 street name from the offline map	اسم الشارع من الخريطة بلا اتصال
 street name online (Photon)	اسم الشارع عبر الإنترنت (Photon)
-Phone screen	شاشة الهاتف
-Enlarge	تكبير
-Phone screen settings	إعدادات شاشة الهاتف
-Off in Settings → Connection	متوقفة في الإعدادات ← الاتصال
-Looking for phones on the network…	جارٍ البحث عن هواتف في الشبكة…
-This screen: %s	هذه الشاشة: %s
-See and use your phone here: maps, music or any app you like	شاهد هاتفك واستخدمه هنا: الخرائط أو الموسيقى أو أي تطبيق تريده
-No network: connect the screen to Wi-Fi	لا توجد شبكة: وصّل الشاشة بشبكة Wi-Fi
-iPhone: not for now. With iPhone use CarPlay (adapter); with Android you can also use Android Auto.	iPhone: ليس الآن. مع iPhone استخدم CarPlay (محوّل)؛ ومع Android يمكنك أيضًا استخدام Android Auto.
-Install StradaOS Link	ثبّت StradaOS Link
-On your Android phone (5 or newer): scan the code or go to the StradaOS website.	على هاتف Android لديك (الإصدار 5 أو أحدث): امسح الرمز أو ادخل إلى صفحة StradaOS.
-Connect both to the same network	وصّل الجهازين بالشبكة نفسها
-Easiest: the screen connects to the phone's hotspot.	الأسهل: تتصل الشاشة بنقطة الاتصال (hotspot) في الهاتف.
-Tap “Cast” on the phone	اضغط «بث» على الهاتف
-Android asks for permission every time. Sound keeps going through the car's Bluetooth.	يطلب Android الإذن في كل مرة. ويستمر الصوت عبر بلوتوث السيارة.
-Different StradaOS Link version: update both apps	إصدار StradaOS Link مختلف: حدّث التطبيقين
-That app is not the official StradaOS Link	هذا التطبيق ليس StradaOS Link الرسمي
-See your Android phone here with the StradaOS Link app, over Wi-Fi	شاهد هاتف Android هنا عبر تطبيق StradaOS Link، عبر Wi-Fi
-Open the phone panel	فتح لوحة الهاتف
-Also with the edge tab or a “Phone” button on the bar	أيضًا من اللسان على الحافة أو زر «الهاتف» في الشريط
-On the side opposite the vehicle panel	في الجهة المقابلة للوحة المركبة
-This screen's address	عنوان هذه الشاشة
-In case the phone doesn't find it by itself: type it in StradaOS Link	إذا لم يجدها الهاتف تلقائيًا: اكتبها في StradaOS Link
 No network	لا توجد شبكة
-Download StradaOS Link	تنزيل StradaOS Link
-The free app for your phone (Android 5 or newer)	التطبيق المجاني للهاتف (Android 5 أو أحدث)
-Install StradaOS Link on your Android phone to see its screen here.	ثبّت StradaOS Link على هاتف Android لترى شاشته هنا.
-Phone connected: open it with the edge tab	الهاتف متصل: افتحه من اللسان على الحافة
-Turn on “Phone screen” to use StradaOS Link	شغّل «شاشة الهاتف» لاستخدام StradaOS Link
-Cards next to the phone	بطاقات بجانب الهاتف
-Weather, speed and shortcuts next to the video	الطقس والسرعة والاختصارات بجانب الفيديو
-Switch sound to Bluetooth	تحويل الصوت إلى البلوتوث
-When the phone connects, briefly opens “Bluetooth Audio” so the sound plays through the car	عند توصيل الهاتف يفتح «صوت البلوتوث» لحظة ليخرج الصوت من السيارة
-While driving, use the phone screen only for maps, music and calls. Don't watch videos or play games: it's dangerous and illegal in many countries.	أثناء القيادة، استخدم شاشة الهاتف للخرائط والموسيقى والمكالمات فقط. لا تشاهد مقاطع الفيديو ولا تلعب الألعاب: فهذا خطير وممنوع في كثير من الدول.
-Recents	الحديثة
-Update StradaOS Link to control your phone from here	حدّث StradaOS Link للتحكم في الهاتف من هنا
-Your phone needs Android 7 or newer to be controlled from here	يحتاج هاتفك إلى Android 7 أو أحدث للتحكم فيه من هنا
-To control your phone from here, turn on touch control in StradaOS Link	للتحكم في الهاتف من هنا، فعّل التحكم باللمس في StradaOS Link
-Rotate phone	تدوير الهاتف
-To rotate your phone from here, allow “Display over other apps” in StradaOS Link	لتدوير الهاتف من هنا، اسمح بـ«الظهور فوق التطبيقات الأخرى» في StradaOS Link
-Phone in landscape: apps that only work in portrait may look odd	الهاتف بالوضع الأفقي: التطبيقات التي تعمل بالوضع العمودي فقط قد تبدو غريبة
-Phone back to normal	الهاتف كما كان
-No phone	لا يوجد هاتف
 Mirage Glass wallpaper	خلفية Mirage Glass
 It shows behind the glass. Pick one of ours or your own image.	تظهر خلف الزجاج. اختر واحدة مضمّنة أو صورة خاصة بك.
 Liquid	سائل
@@ -2027,10 +1984,10 @@ Darken the wallpaper	تعتيم الخلفية
 A little	قليلًا
 Wallpaper	الخلفية
 Behind the glass. Also by long-pressing an empty spot on the home screen	خلف الزجاج. أيضًا بالضغط المطوّل على مساحة فارغة في الشاشة الرئيسية
-Phone window	نافذة الهاتف
-With no phone connected it shows the live map	بدون هاتف متصل تعرض الخريطة المباشرة
-In {} the window shows the map or your phone	في {} تعرض النافذة الخريطة أو هاتفك
-Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	بطاقات زجاجية فوق الخلفية التي تختارها (9 مضمّنة أو صورتك الخاصة). نافذة هاتف StradaOS Link على أحد الجانبين، وبدون هاتف تعرض الخريطة المباشرة. الساعة والطقس وعدّاد السرعة بأنماطه الثلاثة والمشغّل مع غلاف الألبوم خلف الزجاج. اضغط مطوّلًا على مساحة فارغة من الخلفية لتغييرها.
+Map window	نافذة الخريطة
+Where the live map window sits	أين تظهر نافذة الخريطة المباشرة
+In {} the window shows the live map	في {} تعرض النافذة الخريطة المباشرة
+Glass cards over the wallpaper you choose (9 included or your own image). The live map sits on one side in a glass window. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.	بطاقات زجاجية فوق الخلفية التي تختارها (9 مضمّنة أو صورتك الخاصة). الخريطة المباشرة في نافذة زجاجية على أحد الجانبين. الساعة والطقس وعدّاد السرعة بأنماطه الثلاثة والمشغّل مع غلاف الألبوم خلف الزجاج. اضغط مطوّلاً على مساحة فارغة من الخلفية لتغييرها.
 Aurora and Cobalto are free. The others are a one-time purchase on Google Play. All StradaOS features stay free.	أورورا وكوبالتو مجانيان. أما الباقي فيُشترى مرة واحدة من Google Play. تبقى كل ميزات StradaOS مجانية.
 StradaOS is free. Download it only from Google Play, GitHub or our website	StradaOS مجاني. نزّله فقط من Google Play أو GitHub أو موقعنا
 The only official sources of StradaOS are Google Play, GitHub (github.com/lordnordic-debug/StradaOS) and our website. This is StradaOS on Google Play:	المصادر الرسمية الوحيدة لـ StradaOS هي Google Play وGitHub (github.com/lordnordic-debug/StradaOS) وموقعنا. هذا StradaOS على Google Play:
@@ -2059,7 +2016,6 @@ This theme isn't on sale on Google Play yet. Try again later.	هذه السمة 
 No connection to Google Play. Check the internet and try again.	لا يوجد اتصال بـ Google Play. تحقق من الإنترنت وحاول مرة أخرى.
 Google Play isn't available on this device or account. Open Play Store, sign in and try again.	Google Play غير متاح على هذا الجهاز أو الحساب. افتح متجر Play وسجّل الدخول ثم حاول مرة أخرى.
 Google Play couldn't complete the purchase. Try again; you weren't charged.	تعذّر على Google Play إتمام الشراء. حاول مرة أخرى؛ لم يتم خصم أي مبلغ.
-On your Android phone (5 or newer): scan the code or search for it on Google Play.	على هاتف Android لديك (الإصدار 5 أو أحدث): امسح الرمز أو ابحث عنه في Google Play.
 Remove a folder…	إزالة مجلد…
 StradaOS will stop seeing the videos in this folder. The videos are not deleted.	سيتوقف StradaOS عن رؤية الفيديوهات في هذا المجلد. لن تُحذف الفيديوهات.
 This screen doesn't have built-in Android Auto.\n\nInstall the “Open Headunit” app: it's on Google Play and also free on its GitHub page. Then connect your phone with a USB cable.	هذه الشاشة لا تتضمن Android Auto مدمجاً.\n\nثبّت تطبيق «Open Headunit»: متوفر على Google Play ومجاناً أيضاً في صفحته على GitHub. ثم وصّل الهاتف بكابل USB.
@@ -2627,7 +2583,6 @@ La barra de {} no tiene espacio para los nombres	شريط {} لا يتسع لل�
 Tema en uso: {}	السمة المستخدمة: {}
 Con {}, Muy grande y Enorme se ven como Grande	في {}، يبدو «كبير جدًا» و«ضخم» مثل «كبير»
 Ajustes de {}	إعدادات {}
-Con {} la ventana muestra el mapa o tu celular	في {} تعرض النافذة الخريطة أو هاتفك
 Para instalarlo, abre «{}» con el administrador de archivos de la pantalla.	لتثبيته، افتح «{}» بمدير الملفات في الشاشة.
 Compra {} una sola vez con Google Play. Es tuyo para siempre en todas las pantallas y celulares con tu cuenta de Google.	اشترِ {} مرة واحدة عبر Google Play. ستكون لك إلى الأبد على كل الشاشات والهواتف بحساب Google الخاص بك.
 Comprar · {}	شراء · {}
