@@ -56,6 +56,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -157,6 +158,10 @@ public class Main extends Activity {
     /** Inicio desde cero: celdas con ventana, widget o app y editor en vivo (Ajustes → Inicio). */
     private boolean homeEdit;
     private final ArrayList<YouTubePane> homeYtCells = new ArrayList<>();
+    private final ArrayList<Integer> homeYtCellIdx = new ArrayList<>();
+    /** Paneles de YouTube de celdas que se conservan durante el redimensionado en vivo (no se recrean en cada tick). */
+    private final LinkedHashMap<Integer, YouTubePane> rzYtStash = new LinkedHashMap<Integer, YouTubePane>();
+    private boolean rzKeepYt;
     /** El inicio personalizado ya tiene una celda de oración: la ventana de YouTube no repite la barra. */
     private boolean homePrayerCellShown;
     /** Arrastrar celdas del inicio personalizado tras la pulsación larga: se reordenan y las demás se corren. */
@@ -321,6 +326,7 @@ public class Main extends Activity {
         loadApps();
         startOdo();
         if (navInternal() && Nav.restore(this)) LiveMapView.headingUp = true;
+        else forgetNavDest();
         // mapa sin conexión: aviso al terminar la descarga y, si quedó a medias (se apagó el carro), continuarla
         MapDownload.onFinish = new Runnable() { public void run() { onMapDownloadFinished(); } };
         if (MapDownload.paused(this) && !prefs.getBoolean("map_dl_user_paused", false)) {
@@ -628,6 +634,9 @@ public class Main extends Activity {
         refreshStates();
         startGps();
         h.postDelayed(ticker, 1000);
+        // 1.0.26: el día de las oraciones solo lo marca prayerAutoRefresh; así el cambio de día no se pierde si
+        // se reconstruye la pantalla justo después de medianoche, y la mezquita más cercana se renueva ese día
+        if (prayerDayKey == 0) prayerDayKey = prayerDayKeyNow();
         h.removeCallbacks(prayerRealTick);
         h.postDelayed(prayerRealTick, 1000);
         h.removeCallbacks(progressTick);
@@ -710,6 +719,25 @@ public class Main extends Activity {
             idleReset();
             if (lpArmed || cellDragging) resetCellDrag(false);
             lpDownRawX = e.getRawX(); lpDownRawY = e.getRawY();
+            rzCancelPending();
+            if (rzDragging) rzDragEnd(true);
+            rzTryStart(lpDownRawX, lpDownRawY);
+            return super.dispatchTouchEvent(e);
+        }
+        if (rzDragging) {
+            if (act == MotionEvent.ACTION_MOVE) { rzDragMove(e.getRawX(), e.getRawY()); return true; }
+            if (act == MotionEvent.ACTION_UP) { rzDragEnd(false); return true; }
+            if (act == MotionEvent.ACTION_CANCEL) { rzDragEnd(true); return true; }
+            return true;
+        }
+        if (rzCandidate) {
+            if (act == MotionEvent.ACTION_MOVE) {
+                float dx = e.getRawX() - rzDownRawX, dy = e.getRawY() - rzDownRawY;
+                int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+                if (Math.abs(dx) > slop || Math.abs(dy) > slop) rzCancelPending();
+            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                rzCancelPending();
+            }
         }
         if (lpArmed || cellDragging) {
             if (act == MotionEvent.ACTION_MOVE) {
@@ -733,7 +761,6 @@ public class Main extends Activity {
         }
         return super.dispatchTouchEvent(e);
     }
-
     private int idleColor() {
         int c = IDLE_COLORS[Math.max(0, Math.min(IDLE_COLORS.length - 1, prefs.getInt("idle_color", 0)))];
         return c == 0 ? RED : c;
@@ -868,7 +895,6 @@ public class Main extends Activity {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         Date now = new Date();
-        prayerDayKey = prayerDayKeyNow();
         double[] t = prayerTimes(now);
         int nx = Prayer.next(t, now, prayerOffset());
         boolean h24 = hour24();
@@ -982,8 +1008,11 @@ public class Main extends Activity {
         if (newDay) {
             // 1.0.9: la mezquita se pone al día con la tabla de oraciones, no horas o días después
             prefs.edit().remove("mosque_refresh_at").remove("mosque_try_at").apply();
-            if (prefs.getString("mosque_id", "").length() == 0)
+            if (prefs.getString("mosque_id", "").length() == 0 || prefs.getBoolean("mosque_pick_auto", true)) {
+                // 1.0.26: la más cercana se vuelve a buscar con la referencia de ahora (coche o destino) y su iqama del día
                 prefs.edit().remove("mosque_auto_at").remove("mosque_auto_try").apply();
+                mosqueForce = true;
+            }
             maybeAutoMosque();
             maybeRefreshMosque();
             rebuild();
@@ -1896,8 +1925,9 @@ public class Main extends Activity {
         if (prayerPlaceTv != null) prayerPlaceTv.setText(pl);
         if (prayerNextTv != null) {
             double[] tNow = prayerTimes(new Date());
+            boolean s2 = premium && Otis.v() == 2;
             prayerNextTv.setText(np[0] >= 0 && tNow != null && !Double.isNaN(tNow[np[0]])
-                    ? pLabel(np[0]) + " · " + Prayer.hm(tNow[np[0]], hour24()) : "");
+                    ? pLabel(np[0]) + (s2 ? " " : " · ") + (s2 ? otTime(tNow[np[0]], hour24()) : Prayer.hm(tNow[np[0]], hour24())) : "");
         }
         if (youtubePane != null || videoYtPane != null || ytTopBar != null || !homeYtCells.isEmpty()) updateYouTubePrayer(pl, np, pc);
         if (prayerHijriTv != null) prayerHijriTv.setText(hijriDate(prayerArabic()));
@@ -2341,8 +2371,8 @@ public class Main extends Activity {
         return m.startsWith("HTTP") ? m : e.getClass().getSimpleName();
     }
 
-    /** Guarda la mezquita elegida (oficial o abierta) con su origen. */
-    private void saveMosque(NearestMosque m) {
+    /** Guarda la mezquita elegida (oficial o abierta) con su origen y el punto desde el que se buscó. */
+    private void saveMosque(NearestMosque m, float anchorLat, float anchorLon) {
         if (m == null || m.id == null || m.id.length() == 0) return;
         long now = System.currentTimeMillis();
         SharedPreferences.Editor e = prefs.edit()
@@ -2353,6 +2383,8 @@ public class Main extends Activity {
             .putString("mosque_lat", m.lat == null ? "" : m.lat)
             .putString("mosque_lon", m.lon == null ? "" : m.lon)
             .putString("mosque_source", m.source)
+            .putString("mosque_anchor_lat", String.valueOf(anchorLat))
+            .putString("mosque_anchor_lon", String.valueOf(anchorLon))
             .putLong("mosque_try_at", now).putLong("mosque_auto_at", now);
         int days = iqamaRateDays();
         if (days > 0 && m.timing != null && m.timing.length() > 0)
@@ -2441,16 +2473,37 @@ public class Main extends Activity {
         LinearLayout ms = section(body, "Mosque and iqama");
         final boolean mosque = prefs.getString("mosque_id", "").length() > 0;
         final boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
-        final boolean deviceKw = inKuwaitCoords(deviceLat(), deviceLon());
-        row(ms, "Mosque", mosque ? mosqueLabel()
-                : deviceKw ? "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app"
-                : "Searches OpenStreetMap for the nearest mosque using the car's location",
-            mosque ? "Change" : "Choose", new Runnable() { public void run() {
-                if (inKuwaitCoords(deviceLat(), deviceLon())) pickMosque(); else refreshNearestMosqueNow();
+        final boolean refDest = mosqueRefDest();
+        final boolean useDest = refDest && navDest() != null;
+        final float[] msAnchor = mosqueAnchor();
+        final boolean deviceKw = inKuwaitCoords(msAnchor[0], msAnchor[1]);
+        choice(ms, "Nearest mosque based on",
+            "Where the automatic nearest mosque is looked up: around the car, or around the destination you are heading to in the built-in map navigation. Without a destination, the car's location is used",
+            new String[]{"Car's location", "Navigation destination"}, refDest ? 1 : 0, new IntCb() { public void on(int i) {
+                boolean was = mosqueRefDest();
+                if (was == (i == 1)) return;
+                prefs.edit().putString("mosque_ref", i == 1 ? "dest" : "car")
+                    .putBoolean("mosque_pick_auto", true).remove("mosque_auto_try").apply();
+                mosqueForce = true;
+                maybeAutoMosque();
+                rebuild();
+                if (settingsView != null) showSettings(C_PRAYER);
             }});
-        row(ms, "Refresh the nearest mosque", osmMosque || !deviceKw
-                ? "Searches OpenStreetMap again from the car's location and takes the nearest mosque"
-                : "Looks for it again now with your location and updates the iqama",
+        row(ms, "Mosque", mosque ? mosqueLabel()
+                : deviceKw ? (useDest ? "Choose the nearest mosque to the navigation destination: its iqama comes from the official «Kuwait Mosques» app"
+                                      : "Choose the nearest mosque: its iqama comes from the official «Kuwait Mosques» app")
+                           : (useDest ? "Searches OpenStreetMap for the nearest mosque around the navigation destination"
+                                      : "Searches OpenStreetMap for the nearest mosque using the car's location"),
+            mosque ? "Change" : "Choose", new Runnable() { public void run() {
+                float[] a = mosqueAnchor();
+                if (inKuwaitCoords(a[0], a[1])) pickMosque(); else refreshNearestMosqueNow();
+            }});
+        row(ms, "Refresh the nearest mosque", useDest
+                ? (deviceKw ? "Looks for it again now around the navigation destination and updates the iqama"
+                            : "Searches OpenStreetMap again around the navigation destination and takes the nearest mosque")
+                : osmMosque || !deviceKw
+                    ? "Searches OpenStreetMap again from the car's location and takes the nearest mosque"
+                    : "Looks for it again now with your location and updates the iqama",
             "Now", new Runnable() { public void run() { refreshNearestMosqueNow(); } });
         if (mosque) {
             if (!osmMosque) {
@@ -2485,7 +2538,8 @@ public class Main extends Activity {
             }
         }
         row(ms, "Iqama source", osmMosque
-                ? "OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques"
+                ? (useDest ? "OpenStreetMap (open data): the nearest mosque is taken from the navigation destination. Iqama times come only from Kuwait's official mosques"
+                           : "OpenStreetMap (open data): the nearest mosque is taken from the car's location. Iqama times come only from Kuwait's official mosques")
                 : "Official «Kuwait Mosques» app of the Ministry of Awqaf of Kuwait. Updated when choosing the mosque and according to the frequency above",
             null, null);
 
@@ -2551,6 +2605,10 @@ public class Main extends Activity {
 
     private static final String[] IQAMA_RATE_DAYS = {"1", "7", "30", "0"};
     private boolean mosqueBusy;
+    /** 1.0.26: la próxima búsqueda automática no se salta por cercanía (nuevo día, cambio de referencia o de destino). */
+    private volatile boolean mosqueForce;
+    /** 0.25 km: un destino nuevo (o un nuevo punto de referencia) vuelve a buscar la mezquita más cercana. */
+    private static final double MOSQUE_ANCHOR_MOVE_KM = 0.25;
 
     private int iqamaRateDays() {
         String v = prefs.getString("iqama_refresh", "1");
@@ -2642,7 +2700,7 @@ public class Main extends Activity {
                     return;
                 }
                 rebuild();
-                if (settingsView != null) showSettings(C_PRAYER);
+                if (settingsView != null && settingsCat == C_PRAYER) showSettings(C_PRAYER);
                 if (asked) toast("Mosque data updated");
             }});
         }}).start();
@@ -2655,13 +2713,63 @@ public class Main extends Activity {
         h.postDelayed(this, 6 * 3600000L);
     }};
 
+    /** 1.0.26: «dest» busca el más cercano alrededor del destino de la navegación integrada en vez del coche. */
+    private boolean mosqueRefDest() { return "dest".equals(prefs.getString("mosque_ref", "car")); }
+
+    /** Destino de la navegación integrada (el elegido en el mapa), o null si no hay ninguno. */
+    private double[] navDest() {
+        String dlat = prefs.getString("nav_dest_lat", ""), dlon = prefs.getString("nav_dest_lon", "");
+        if (dlat.length() > 0 && dlon.length() > 0) {
+            try { return new double[]{Double.parseDouble(dlat), Double.parseDouble(dlon)}; } catch (Throwable ignored) { }
+        }
+        Nav.Route r = Nav.active;
+        if (r != null && !Double.isNaN(r.destLat) && !Double.isNaN(r.destLon) && (r.destLat != 0 || r.destLon != 0))
+            return new double[]{r.destLat, r.destLon};
+        return null;
+    }
+
+    /** Punto de referencia de «la mezquita más cercana»: el coche o, si se eligió y hay destino, el destino. */
+    private float[] mosqueAnchor() {
+        if (mosqueRefDest()) {
+            double[] d = navDest();
+            if (d != null) return new float[]{(float) d[0], (float) d[1]};
+        }
+        return new float[]{deviceLat(), deviceLon()};
+    }
+
+    /** 1.0.26: recuerda el destino al empezar una ruta integrada; si el más cercano va por destino, lo busca allí. */
+    private void saveNavDest(Nav.Route r) {
+        if (r == null || Double.isNaN(r.destLat) || Double.isNaN(r.destLon)) return;
+        String la = String.valueOf(r.destLat), lo = String.valueOf(r.destLon);
+        boolean same = la.equals(prefs.getString("nav_dest_lat", "")) && lo.equals(prefs.getString("nav_dest_lon", ""));
+        prefs.edit().putString("nav_dest_lat", la).putString("nav_dest_lon", lo)
+            .putString("nav_dest_name", r.destName == null ? "" : r.destName).apply();
+        if (mosqueRefDest() && !same) {
+            mosqueForce = true;
+            prefs.edit().remove("mosque_auto_try").apply();
+            h.post(new Runnable() { public void run() { maybeAutoMosque(); } });
+        }
+    }
+
+    /** 1.0.26: al llegar o detener la ruta integrada el más cercano vuelve a seguir al coche. */
+    private void forgetNavDest() {
+        if (prefs.getString("nav_dest_lat", "").length() == 0) return;
+        prefs.edit().remove("nav_dest_lat").remove("nav_dest_lon").remove("nav_dest_name").apply();
+        if (mosqueRefDest()) {
+            prefs.edit().remove("mosque_auto_try").apply();
+            h.post(new Runnable() { public void run() { maybeAutoMosque(); } });
+        }
+    }
+
     /** 1.0.12: botón de refresco rápido: busca ahora la mezquita más cercana al aparato
      *  (oficial dentro de Kuwait, OpenStreetMap fuera o si la oficial no responde) y guarda su iqama. */
     private void refreshNearestMosqueNow() {
         if (mosqueBusy) { toast("An update is already in progress"); return; }
         mosqueBusy = true;
-        toast("Looking for the nearest mosque…");
-        final float la = deviceLat(), lo = deviceLon();
+        final boolean dest = mosqueRefDest() && navDest() != null;
+        toast(dest ? "Looking for the nearest mosque near the destination…" : "Looking for the nearest mosque…");
+        final float[] anchor = mosqueAnchor();
+        final float la = anchor[0], lo = anchor[1];
         final boolean kw = inKuwaitCoords(la, lo);
         new Thread(new Runnable() { public void run() {
             NearestMosque found = null;
@@ -2670,8 +2778,9 @@ public class Main extends Activity {
             final NearestMosque f = found;
             final String why = errText(err);
             if (f != null) {
-                saveMosque(f);
+                saveMosque(f, la, lo);
                 prefs.edit().putBoolean("mosque_pick_auto", true).apply();
+                mosqueForce = false;
             }
             runOnUiThread(new Runnable() { public void run() {
                 mosqueBusy = false;
@@ -2687,8 +2796,10 @@ public class Main extends Activity {
         }}).start();
     }
 
-    /** 1.0.8/1.0.12: sin mezquita elegida a mano, toma la más cercana al aparato (una vez al día o si el carro
-     *  se aleja más de 5 km de la mezquita automática). Dentro de Kuwait manda la API oficial; fuera, OpenStreetMap. */
+    /** 1.0.8/1.0.12/1.0.26: sin mezquita elegida a mano, toma la más cercana al coche o, si se eligió en Ajustes, al
+     *  destino de la navegación. Se renueva con la tabla de oraciones (nuevo día), al cambiar de destino o de
+     *  referencia, o si el coche se aleja más de 5 km de la mezquita automática. Dentro de Kuwait manda la API
+     *  oficial; fuera, OpenStreetMap. */
     private void maybeAutoMosque() {
         if (!prefs.getBoolean("setup_done", false)) return;
         if (!prefs.getBoolean("mosque_auto", true)) return;
@@ -2700,14 +2811,23 @@ public class Main extends Activity {
         if (!have && now - prefs.getLong("mosque_auto_at", 0) < 86400000L) return;
         if (now - prefs.getLong("mosque_auto_try", 0) < 30 * 60000L) return;   // si falló, reintenta cada media hora
         if (mosqueBusy) return;
-        final float la = deviceLat(), lo = deviceLon();
-        if (have) {
+        final boolean destRef = mosqueRefDest();
+        final float[] anchor = mosqueAnchor();
+        final float la = anchor[0], lo = anchor[1];
+        if (have && !mosqueForce) {
             try {
-                double mlat = Double.parseDouble(prefs.getString("mosque_lat", ""));
-                double mlon = Double.parseDouble(prefs.getString("mosque_lon", ""));
-                if (distKm(mlat, mlon, la, lo) < 5) return;
+                if (destRef) {
+                    // por destino: se compara con el punto exacto desde el que se buscó; otro destino vuelve a buscar
+                    double alat = Double.parseDouble(prefs.getString("mosque_anchor_lat", ""));
+                    double alon = Double.parseDouble(prefs.getString("mosque_anchor_lon", ""));
+                    if (distKm(alat, alon, la, lo) < MOSQUE_ANCHOR_MOVE_KM) return;
+                } else {
+                    double mlat = Double.parseDouble(prefs.getString("mosque_lat", ""));
+                    double mlon = Double.parseDouble(prefs.getString("mosque_lon", ""));
+                    if (distKm(mlat, mlon, la, lo) < 5) return;
+                }
             } catch (Throwable e) {
-                // sin coordenadas de la mezquita guardada no se puede medir la distancia: se busca la más cercana
+                // sin coordenadas guardadas no se puede medir la distancia: se busca la más cercana
             }
         }
         mosqueBusy = true;
@@ -2718,8 +2838,9 @@ public class Main extends Activity {
             try { found = findNearestMosque(la, lo, kw); } catch (Throwable e) { Guard.log("Mezquita automática: " + e); }
             final NearestMosque f = found;
             if (f != null) {
-                saveMosque(f);
+                saveMosque(f, la, lo);
                 prefs.edit().putBoolean("mosque_pick_auto", true).apply();
+                mosqueForce = false;
             }
             runOnUiThread(new Runnable() { public void run() {
                 mosqueBusy = false;
@@ -2732,7 +2853,8 @@ public class Main extends Activity {
 
     /** Elige entre las 15 mezquitas más cercanas (API oficial de Awqaf) y guarda sus tiempos de iqama. */
     private void pickMosque() {
-        final float la = deviceLat(), lo = deviceLon();
+        final float[] anchor = mosqueAnchor();
+        final float la = anchor[0], lo = anchor[1];
         toast("Looking for nearby mosques…");
         new Thread(new Runnable() { public void run() {
             String json = null;
@@ -4078,6 +4200,7 @@ public class Main extends Activity {
     private void build0(int W, int H) {
         releaseYouTubePane();
         resetCellDrag(false);
+        rzCuts.clear();
         homeCells = null; homeSlotX = homeSlotY = homeSlotW = homeSlotH = null; homeDragN = 0;
         ytPaneWNow = 0;
         ytFull = false;
@@ -4121,6 +4244,7 @@ public class Main extends Activity {
         showMap = true;   // «ocultar el mapa» del PR #35 queda para más adelante
         if (Nav.active != null && !navInternal()) {
             Nav.stop(this);
+            forgetNavDest();
             LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         }
         // 2.18: ocultar el reproductor (el mapa gana espacio), la velocidad y el servicio (carros sin GPS) y el aceite
@@ -4223,6 +4347,7 @@ public class Main extends Activity {
         ckClock = false; ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null;
         ckMapUi = null; ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
+        otClock = false; otGauge = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
         if (liveMap != null) liveMap.clearHoleFocus();
         if (homeCustom()) {
             buildTop();
@@ -5073,7 +5198,7 @@ public class Main extends Activity {
         int ni = nearestMaint();
         badgeTask = ni;
         if (ni >= 0) { showTaskBadge(ni); return; }
-        if (oilLblTv != null) { oilLblTv.setText(I18n.t("Oil")); oilIc.setImageBitmap(asset("ic/water_drop.png")); }
+        if (oilLblTv != null) { oilLblTv.setText(I18n.t(Prem.otFam() ? "Oil change" : "Oil")); oilIc.setImageBitmap(asset("ic/water_drop.png")); }
         setTopIcon("water_drop");
         if (topOilTv != null) {
             float l = oilNextKm() - odoKm();
@@ -5104,7 +5229,7 @@ public class Main extends Activity {
             ViewGroup.LayoutParams lp = oilBar.getLayoutParams();
             lp.width = Math.max((int) (2 * s), (int) (oilBarBg.getWidth() * used));
             oilBar.setLayoutParams(lp);
-            oilBar.setBackground(round(used >= 0.9f ? RED : 0xFF2DBE6C, 2));
+            oilBar.setBackground(round(used >= 0.9f ? RED : (Prem.otFam() ? Otis.cyan(LIGHT) : 0xFF2DBE6C), 2));
         }});
     }
 
@@ -5486,7 +5611,7 @@ public class Main extends Activity {
             ViewGroup.LayoutParams lp = oilBar.getLayoutParams();
             lp.width = Math.max((int) (2 * s), (int) (oilBarBg.getWidth() * used));
             oilBar.setLayoutParams(lp);
-            oilBar.setBackground(round(used >= 0.9f ? RED : 0xFF2DBE6C, 2));
+            oilBar.setBackground(round(used >= 0.9f ? RED : (Prem.otFam() ? Otis.cyan(LIGHT) : 0xFF2DBE6C), 2));
         }});
     }
 
@@ -6236,21 +6361,27 @@ public class Main extends Activity {
         float gap = 12f;
         float cw = (area[2] - gap * (cols - 1)) / cols;
         float ch = (area[3] - gap * (rows - 1)) / rows;
+        float[] colW = new float[cols], rowH = new float[rows];
+        rzGrid(area, cols, rows, gap, cw, ch, colW, rowH);
         homeDragN = n;
         homeCells = new FrameLayout[n];
         homeSlotX = new float[n]; homeSlotY = new float[n]; homeSlotW = new float[n]; homeSlotH = new float[n];
         for (int i = 0; i < n; i++) {
             int r = i / cols, c = i % cols;
             int inRow = Math.min(cols, n - r * cols);
-            float rowW = inRow * cw + (inRow - 1) * gap;
+            float rowW = (inRow - 1) * gap;
+            for (int k = 0; k < inRow; k++) rowW += colW[k];
             float rowX = area[0] + (area[2] - rowW) / 2f;
-            float sx = rowX + c * (cw + gap), sy = area[1] + r * (ch + gap);
-            homeSlotX[i] = sx; homeSlotY[i] = sy; homeSlotW[i] = cw; homeSlotH[i] = ch;
+            float sx = rowX;
+            for (int k = 0; k < c; k++) sx += colW[k] + gap;
+            float sy = area[1];
+            for (int k = 0; k < r; k++) sy += rowH[k] + gap;
+            homeSlotX[i] = sx; homeSlotY[i] = sy; homeSlotW[i] = colW[c]; homeSlotH[i] = rowH[r];
             final FrameLayout cell = new FrameLayout(this);
             cell.setBackground(round(CARD, 20));
             homeCells[i] = cell;
-            place(board, cell, sx, sy, cw, ch);
-            fillHomeCell(cell, i, cw, ch);
+            place(board, cell, sx, sy, colW[c], rowH[r]);
+            fillHomeCell(cell, i, colW[c], rowH[r]);
         }
         if (!homeYtCells.isEmpty()) refreshYouTubePrayer();
         if (homeEdit) buildHomeEditBar(area);
@@ -6584,13 +6715,16 @@ public class Main extends Activity {
 
     private void homeYouTubeTile(final FrameLayout cell, final int idx) {
         final YouTubePane[] ref = new YouTubePane[1];
-        YouTubePane pane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
-            public void onClose() { }
-            public void onToggleFloat() { }
-            public void onDragEnd(float x, float y) { }
-            public void onFullscreen(boolean full) { setHomeYtFull(ref[0], full); }
-            public void onRefreshMosque() { refreshNearestMosqueNow(); }
-        });
+        YouTubePane pane = rzYtStash.remove(Integer.valueOf(idx));
+        if (pane == null) {
+            pane = new YouTubePane(this, s, prefs, false, new YouTubePane.Listener() {
+                public void onClose() { }
+                public void onToggleFloat() { }
+                public void onDragEnd(float x, float y) { }
+                public void onFullscreen(boolean full) { setHomeYtFull(ref[0], full); }
+                public void onRefreshMosque() { refreshNearestMosqueNow(); }
+            });
+        }
         ref[0] = pane;
         pane.hidePopupButton();
         pane.setPrayerBarHidden(homePrayerCellShown);
@@ -6601,8 +6735,12 @@ public class Main extends Activity {
                 return true;
             }
         });
+        if (pane.getParent() instanceof ViewGroup) {
+            try { ((ViewGroup) pane.getParent()).removeView(pane); } catch (Throwable ignored) { }
+        }
         cell.addView(pane, new FrameLayout.LayoutParams(-1, -1));
         homeYtCells.add(pane);
+        homeYtCellIdx.add(Integer.valueOf(idx));
     }
 
     /** Celda de mapa: el mismo mapa en vivo de la tarjeta principal, con GPS, «Ir a…», micrófono, HUD y límite de vía. */
@@ -7128,7 +7266,7 @@ public class Main extends Activity {
         // 2.35 «Mapa y video»: la tarjeta es un carrusel. La página del mapa lleva todo lo de siempre (botones, clima,
         // navegación); la del video, solo el video (sin el mapa de adorno: alrededor se ve el fondo del tema).
         // Mirage Glass: la ventana muestra el mapa o el celular (sin el carrusel de video)
-        final boolean carousel = !(premium && Prem.mirage()) && "both".equals(prefs.getString("center_card", "map"));
+        final boolean carousel = !(premium && (Prem.mirage() || Prem.otFam())) && "both".equals(prefs.getString("center_card", "map"));
         // Sport Cockpit: siempre con el carrusel (aunque sea de una página) para deslizar entre Cabina y Mapa
         final boolean ckPager = premium && Prem.cockpit();
         // Widgets: páginas extra del mismo carrusel, después del mapa (y del video si está)
@@ -7176,7 +7314,10 @@ public class Main extends Activity {
         // Aurora: esquinas redondas de verdad sobre el fondo y el mapa un poco translúcido
         // (Mirage Glass: el mapa va nítido dentro del vidrio; sus esquinas las tapa Mirage.Corners)
         if (premium && premBg != null && !Prem.mirage()) liveMap.setBackdrop(premBg, premBgHolder, Prem.mapAlpha(MAP_LIGHT));
-        if (premium && Prem.faroFam()) { liveMap.setAttribution(14 * s, (Prem.cards() ? 82 : 70) * s); liveMap.setTone(Faro.mapTone(MAP_LIGHT)); }
+        if (premium && Prem.faroFam()) {
+            liveMap.setAttribution(Prem.otFam() ? 24 * s : 14 * s, (Prem.otFam() ? mapH - 28 : Prem.cards() ? 82 : 70) * s);
+            liveMap.setTone(Prem.otFam() ? Otis.mapTone(MAP_LIGHT) : Faro.mapTone(MAP_LIGHT));
+        }
         // Cobalto: el mapa se difumina hasta donde empieza el reproductor (abajo, hacia las tarjetas, en vertical)
         if (premium && Prem.cob() && !mapOnly && premBg != null) liveMap.setFade(vertical ? 2 : 1, (vertical ? 150 : Math.max(260, mapW * 0.5f)) * s);
         liveMap.setVisibility(premium && Prem.faroFam() ? View.VISIBLE : View.INVISIBLE);
@@ -7194,8 +7335,8 @@ public class Main extends Activity {
         // 1.0.21: botón de pantalla completa del mapa (en Faro, Carbono y Premium Cards va debajo de centrar y zoom;
         // en Sport Cockpit, a la izquierda de centrar: en Cabina solo hay mapa redondo y el botón aparece en la vista Mapa)
         final boolean faroT0 = premium && Prem.faroFam();
-        float fsTopPx = faroT0 ? ((Prem.cockpit() ? (mapH / 2 - (mapH >= 220 ? 66 : 20)) : (mapH < 200 ? 60 : 152)) * s) : -1;
-        liveMap.setFsButton(new Runnable() { public void run() { toggleMapFullscreen(); } }, fsTopPx, (Prem.cockpit() ? 78 : 12) * s);
+        float fsTopPx = faroT0 ? ((Prem.cockpit() ? (mapH / 2 - (mapH >= 220 ? 66 : 20)) : Prem.otFam() ? (mapH < 200 ? 56 : 58) : (mapH < 200 ? 60 : 152)) * s) : -1;
+        liveMap.setFsButton(new Runnable() { public void run() { toggleMapFullscreen(); } }, fsTopPx, (Prem.cockpit() ? 78 : Prem.otFam() ? 58 : 12) * s);
         liveMap.setDragExplores(!carousel && !ckPager && !widgets);
         liveMap.exploreListener = new LiveMapView.Listener() { public void onExplore(boolean on) { applyCenterOverlays(); } };
         seedLastLocation();
@@ -7522,8 +7663,14 @@ public class Main extends Activity {
             try { youtubePane.destroy(); } catch (Throwable ignored) { }
             youtubePane = null;
         }
-        for (YouTubePane p : homeYtCells) { try { p.destroy(); } catch (Throwable ignored) { } }
+        for (int i = 0; i < homeYtCells.size(); i++) {
+            YouTubePane p = homeYtCells.get(i);
+            Integer ci = i < homeYtCellIdx.size() ? homeYtCellIdx.get(i) : null;
+            if (rzKeepYt && ci != null && !rzYtStash.containsKey(ci)) { rzYtStash.put(ci, p); continue; }
+            try { p.destroy(); } catch (Throwable ignored) { }
+        }
         homeYtCells.clear();
+        homeYtCellIdx.clear();
         cellYtFullPane = null; cellYtFullParent = null; cellYtFullLp = null; cellYtFullIndex = -1;
         cellYtHiddenViews.clear();
         cellYtHiddenVis.clear();
@@ -7747,7 +7894,8 @@ public class Main extends Activity {
 
     private void buildAaCardRest(FrameLayout card) {
         final boolean faroT = premium && Prem.faroFam();
-        if (faroT && Prem.cockpit()) buildCockpitMapTop(card);
+        if (faroT && Prem.otFam()) buildOtisMapTop(card);
+        else if (faroT && Prem.cockpit()) buildCockpitMapTop(card);
         else if (faroT && Prem.cards()) buildCardsMapTop(card);
         else if (faroT) buildFaroMapTop(card);
         else {
@@ -7809,10 +7957,21 @@ public class Main extends Activity {
         LinearLayout hud = new LinearLayout(this);
         hud.setOrientation(LinearLayout.HORIZONTAL);
         hud.setGravity(Gravity.CENTER_VERTICAL);
-        hud.setBackground(round((CARD & 0x00FFFFFF) | 0xEB000000, 16));
+        boolean otHud = premium && Prem.otFam();
+        if (otHud) {
+            hud.setBackground(Otis.box(16 * s, 1.15f * s, LIGHT,
+                LIGHT ? 0xF7FFFFFF : 0xF2142A4A, LIGHT ? 0xEEEAF1FA : 0xEE0A1526, true));
+            if (SDK >= 17 && arabic()) hud.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);   // flecha a la derecha, como en la referencia
+        } else hud.setBackground(round((CARD & 0x00FFFFFF) | 0xEB000000, 16));
         hud.setPadding((int) (10 * s), (int) (8 * s), (int) (10 * s), (int) (8 * s));
         FrameLayout turnBox = new FrameLayout(this);
-        turnBox.setBackground(round(RED, 12));
+        turnBox.setBackground(otHud ? round(LIGHT ? 0xFF15486E : 0xFF0F2C4A, 12)
+            : round(RED, 12));
+        if (otHud) {
+            GradientDrawable td = round(LIGHT ? 0xFF15486E : 0xFF0F2C4A, 12);
+            td.setStroke(Math.max(1, (int) (1.2f * s)), Otis.frame(LIGHT));
+            turnBox.setBackground(td);
+        }
         navTurnIc = new Nav.ManeuverView(this);
         turnBox.addView(navTurnIc, new FrameLayout.LayoutParams(-1, -1));
         hud.addView(turnBox, new LinearLayout.LayoutParams((int) (48 * s), (int) (48 * s)));
@@ -7858,7 +8017,7 @@ public class Main extends Activity {
         // 2.18: qué botones de conexión se ven (Reinaldo, MIGSGx #12). Con uno o ninguno, el clima usa el espacio libre.
         String cm = prefs.getString("conn_buttons", "both");
         // Carbono: Android Auto y CarPlay van en la barra de arriba (el reproductor y el clima flotan abajo del mapa)
-        boolean carbT = premium && (Prem.carb() || Prem.cards() || Prem.cockpit() || Prem.mirage());
+        boolean carbT = premium && (Prem.carb() || Prem.cards() || Prem.cockpit() || Prem.mirage() || Prem.otFam());
         boolean showAa = !carbT && ("both".equals(cm) || "aa".equals(cm)), showCp = !carbT && ("both".equals(cm) || "cp".equals(cm));
         int nBtn = (showAa ? 1 : 0) + (showCp ? 1 : 0);
         // Aurora con su cabecera: el clima ya tiene su tarjeta arriba (con «Solo mapa» vuelve al panel)
@@ -8108,6 +8267,7 @@ public class Main extends Activity {
         renderCardsWx();
         renderCockpitWx();
         renderMirageWx();
+        renderOtisWx();
         if (panelWx == null) return;
         Weather.Now n = weatherNow;
         if (n == null) {
@@ -8445,6 +8605,7 @@ public class Main extends Activity {
                 Nav.onLocation(this, l, useMph(), new Runnable() {
                     public void run() {
                         if (Nav.active == null) {
+                            forgetNavDest();   // llegó: el más cercano por destino vuelve a seguir al coche
                             LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
                             toast("You have arrived at your destination");
                         }
@@ -9131,6 +9292,7 @@ public class Main extends Activity {
      *  a la derecha con todo el alto; con la cabecera arriba el mapa quedaba como una franja. */
     private boolean premWide;
     private float premColW;
+    private float auClkX, auClkY, auClkW, auClkH, auMusX, auMusY, auMusW, auMusH, auCarX, auCarY, auCarW, auCarH, auWxX, auWxY, auWxW, auWxH;
     private View mapCardView;
     private FrameLayout mapClipView;
     private View premTopRow;
@@ -9365,6 +9527,7 @@ public class Main extends Activity {
         dockTop = noDock ? boardH : boardH - 16 - premPillH;
         premHeadY = 60;
         if (Prem.mirage()) { mirageMetrics(); return; }
+        if (Prem.otFam()) { otisMetrics(); return; }
         if (Prem.cockpit()) { cockpitMetrics(); return; }
         if (Prem.cards()) { cardsMetrics(); return; }
         if (Prem.carb()) { carbMetrics(); return; }
@@ -9384,8 +9547,54 @@ public class Main extends Activity {
             mapY = premHeadY;
         }
         mapH = Math.max(120, dockTop - (noDock ? 16 : 12) - mapY);
+        auroraCards();
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
+    }
+
+    /** Tarjetas de la cabecera de Aurora (hora, música, vehículo y clima) y mapa: bordes redimensionables. */
+    private void auroraCards() {
+        auClkX = auClkY = auClkW = auClkH = auMusX = auMusY = auMusW = auMusH = 0;
+        auCarX = auCarY = auCarW = auCarH = auWxX = auWxY = auWxW = auWxH = 0;
+        if (mapOnly) return;
+        float cw = premW() - 32, y = premHeadY, gap = 12;
+        boolean wxOn = prefs.getBoolean("weather_on", true);
+        int k = wxOn ? 3 : 2;
+        if (premWide) {
+            float colW = premColW, bottom = dockTop - (noDock ? 16 : 12), wy0 = y + 96;
+            float rowH = (bottom - wy0 - gap) / 2;
+            auClkX = 24; auClkY = y; auClkW = colW - 8; auClkH = 88;
+            auMusX = 16; auMusY = wy0; auMusW = colW; auMusH = rowH;
+            float hw = wxOn ? (colW - gap) / 2 : colW;
+            auCarX = 16; auCarY = wy0 + rowH + gap; auCarW = hw; auCarH = rowH;
+            auWxX = 16 + hw + gap; auWxY = auCarY; auWxW = wxOn ? hw : 0; auWxH = wxOn ? rowH : 0;
+        } else if (vertical) {
+            float wy = y + 100, wh = shortVertical ? 150 : 172;
+            float wW = (cw - (k - 1) * gap) / k;
+            auClkX = 24; auClkY = y; auClkW = cw - 16; auClkH = 92;
+            auMusX = 16; auMusY = wy; auMusW = wW; auMusH = wh;
+            auCarX = 16 + wW + gap; auCarY = wy; auCarW = wW; auCarH = wh;
+            auWxX = 16 + 2 * (wW + gap); auWxY = wy; auWxW = wxOn ? wW : 0; auWxH = wxOn ? wh : 0;
+        } else {
+            float wh = premHeadH;
+            float wW = Math.min(240, 188 + Math.max(0, ex) / 6f);
+            if (k == 2) wW = Math.min(260, wW + 30);
+            float wx0 = 16 + cw - k * wW - (k - 1) * gap;
+            auClkX = 24; auClkY = y; auClkW = wx0 - 24 - gap; auClkH = wh;
+            auMusX = wx0; auMusY = y; auMusW = wW; auMusH = wh;
+            auCarX = wx0 + wW + gap; auCarY = y; auCarW = wW; auCarH = wh;
+            auWxX = wx0 + 2 * (wW + gap); auWxY = y; auWxW = wxOn ? wW : 0; auWxH = wxOn ? wh : 0;
+        }
+        float[][] r = {
+            {mapX, mapY, mapW, mapH}, {auClkX, auClkY, auClkW, auClkH}, {auMusX, auMusY, auMusW, auMusH},
+            {auCarX, auCarY, auCarW, auCarH}, {auWxX, auWxY, auWxW, auWxH}
+        };
+        rzRun("au" + (premWide ? "w" : vertical ? "v" : "h"), r, new float[]{0, 0, 0, 0, 0});
+        mapX = r[0][0]; mapY = r[0][1]; mapW = r[0][2]; mapH = r[0][3];
+        auClkX = r[1][0]; auClkY = r[1][1]; auClkW = r[1][2]; auClkH = r[1][3];
+        auMusX = r[2][0]; auMusY = r[2][1]; auMusW = r[2][2]; auMusH = r[2][3];
+        auCarX = r[3][0]; auCarY = r[3][1]; auCarW = r[3][2]; auCarH = r[3][3];
+        auWxX = r[4][0]; auWxY = r[4][1]; auWxW = r[4][2]; auWxH = r[4][3];
     }
 
     private void buildPremium() {
@@ -9393,6 +9602,7 @@ public class Main extends Activity {
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; carbMaintBox = null; carbRpm = null;
         quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
         if (Prem.mirage()) { buildMirage(); setGps(false, 0); return; }
+        if (Prem.otFam()) { buildOtis(); setGps(false, 0); return; }
         if (Prem.cockpit()) { buildCockpit(); setGps(false, 0); return; }
         if (Prem.cards()) { buildCards(); setGps(false, 0); return; }
         if (Prem.carb()) { buildCarbono(); setGps(false, 0); return; }
@@ -9406,6 +9616,847 @@ public class Main extends Activity {
         setGps(false, 0);
     }
 
+    // ───────────────────────── tema premium «OTIS Style» ─────────────────────────
+    // Azul noche con dorado: línea dorada arriba con la pestaña del reloj, barra de apps al costado, mapa con marco
+    // dorado, tarjeta de oraciones con la mezquita dorada, reproductor con carátula y visualizador, velocímetro
+    // neón y la caja del aceite. La velocidad llega de showSpeed(), el clima de renderOtisWx(), las oraciones de
+    // updatePrayerLive(), la canción de renderTrack()/updateProgress() y el aceite de updateOilBadge().
+
+    private boolean otRtl() { return SDK >= 17 && arabic(); }
+
+    /** Hora de la oración con ص/م (OTIS Style 2); en 24 h solo la hora. */
+    private String otTime(double mins, boolean h24) {
+        String r = Prayer.hm(mins, h24);
+        if (h24) return r;
+        boolean pm = mins >= 720;
+        return r + (arabic() ? (pm ? " م" : " ص") : (pm ? " PM" : " AM"));
+    }
+
+    private void otisMetrics() {
+        float W0 = premW(), H = boardH;
+        premHeadH = 0; premPillH = 0; premWide = false; dockTop = H;
+        float m = 6, gap = 8;
+        otRY = 64; otRH = H - otRY - 8; otRW = vertical ? 56 : 44; otRX = m;
+        float x0 = noDock ? 8 : otRX + otRW + 6;
+        float x1 = W0 - 8;
+        float bottom = H - 8;
+        int vv = Otis.v();
+        if (!vertical && vv > 0) {
+            // Style 1/2: tacómetro al costado, mapa, oraciones y música; en el 1 el aceite va bajo la música
+            // y en el 2 bajo el tacómetro. Las tarjetas llenan todo el alto disponible sea cual sea la pantalla.
+            float extra = Math.max(0, (x1 - x0 - 3 * gap) - 936);
+            float gw = 232 + extra * 0.26f, mw = 290 + extra * 0.30f, pw = 174 + extra * 0.16f, aw = 240 + extra * 0.28f;
+            if (!showPlayer) { mw += aw + gap; aw = 0; }
+            float colBot = bottom - 8;
+            otGX = x0; otGY = 46; otGW = gw;
+            mapX = x0 + gw + gap; mapY = 100; mapW = mw; mapH = Math.max(180, colBot - mapY);
+            otPX = mapX + mw + gap; otPY = mapY; otPW = pw; otPH = mapH;
+            otAX = otPX + pw + gap; otAY = mapY; otAW = aw;
+            if (vv == 1) {
+                otOH = 56;
+                otOX = otAX; otOW = aw; otOY = colBot - otOH;
+                otAH = showPlayer ? Math.max(120, otOY - 8 - otAY) : 0;
+                otGH = colBot - otGY;
+            } else {
+                otOH = 64;
+                otOX = x0; otOW = gw; otOY = colBot - otOH;
+                otGH = Math.max(120, otOY - 8 - otGY);
+                otAH = showPlayer ? Math.max(120, colBot - otAY) : 0;
+            }
+            cardH = mapH; rowY = mapY; insL = insR = 0; carX = audX = 14; audW = 248;
+        } else if (!vertical) {
+            float extra = Math.max(0, (x1 - x0 - 3 * gap) - 936);
+            float mw = 278 + extra * 0.32f, pw = 178 + extra * 0.16f, aw = 194 + extra * 0.20f, riw = 286 + extra * 0.32f;
+            if (!showPlayer) { mw += aw + gap; aw = 0; }
+            // mapa, oraciones, música y la columna del tacómetro llenan el alto hasta el borde inferior
+            mapX = x0; mapY = 66; mapW = mw; mapH = Math.max(180, bottom - mapY);
+            otPX = x0 + mw + gap; otPY = 102; otPW = pw; otPH = Math.max(120, bottom - otPY);
+            otAX = otPX + pw + gap; otAY = 102; otAW = aw; otAH = showPlayer ? Math.max(120, bottom - otAY) : 0;
+            float rx = x1 - riw;
+            otGX = rx; otGY = 52; otGW = riw; otOH = 64;
+            otOX = rx; otOW = riw; otOY = bottom - otOH;
+            otGH = Math.max(120, otOY - 8 - otGY);
+            cardH = mapH; rowY = mapY; insL = insR = 0; carX = audX = 14; audW = 248;
+        } else {
+            mapX = x0; mapY = 100; mapW = x1 - x0; mapH = Math.max(190, Math.min(300, H * 0.22f));
+            float row2 = mapY + mapH + gap;
+            float colW = (x1 - x0 - gap) / 2f;
+            float avail = Math.max(360, bottom - row2);
+            float h3 = Math.max(200, Math.min(380, avail * 0.45f));
+            float h2 = Math.max(240, avail - gap - h3);
+            otPX = x0; otPY = row2; otPW = showPlayer ? colW : (x1 - x0); otPH = h2;
+            otAX = x0 + colW + gap; otAY = row2; otAW = showPlayer ? colW : 0; otAH = showPlayer ? h2 : 0;
+            float row3 = row2 + h2 + gap;
+            otGX = x0; otGY = row3; otGW = colW; otGH = Math.max(150, bottom - row3);
+            otOX = x0 + colW + gap; otOW = colW; otOH = 64;
+            otOY = row3 + Math.max(0, (otGH - otOH) / 2f);
+            cardH = mapH; rowY = mapY; insL = insR = 0; carX = audX = 14; audW = 248;
+        }
+        if (!mapOnly) {
+            float[][] r = {
+                {otGX, otGY, otGW, otGH}, {mapX, mapY, mapW, mapH}, {otPX, otPY, otPW, otPH},
+                {otAX, otAY, otAW, otAH}, {otOX, otOY, otOW, otOH}
+            };
+            rzRun("ot" + Otis.v() + (vertical ? "v" : "h"), r, new float[]{0, 0, 0, 0, 0});
+            otGX = r[0][0]; otGY = r[0][1]; otGW = r[0][2]; otGH = r[0][3];
+            mapX = r[1][0]; mapY = r[1][1]; mapW = r[1][2]; mapH = r[1][3];
+            otPX = r[2][0]; otPY = r[2][1]; otPW = r[2][2]; otPH = r[2][3];
+            otAX = r[3][0]; otAY = r[3][1]; otAW = r[3][2]; otAH = r[3][3];
+            otOX = r[4][0]; otOY = r[4][1]; otOW = r[4][2]; otOH = r[4][3];
+            cardH = mapH; rowY = mapY;
+        }
+    }
+    private FrameLayout otisCard(float x, float y, float w, float hh, float rad) {
+        float m = 7;
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackground(new Otis.Card(this, LIGHT, rad * s, m * s, s));
+        place(board, outer, x - m, y - m, w + 2 * m, hh + 2 * m);
+        FrameLayout inner = new FrameLayout(this);
+        place(outer, inner, m, m, w, hh);
+        return inner;
+    }
+
+    private TextView otSep() {
+        TextView t = tv("|", 11.5f, Otis.mut(LIGHT), false);
+        t.setPadding((int) (4 * s), 0, (int) (4 * s), 0);
+        return t;
+    }
+
+    private FrameLayout otisIconBtn(int type, float box, float ic) {
+        FrameLayout f = new FrameLayout(this);
+        Faro.Icon i = new Faro.Icon(this, type, Otis.soft(LIGHT));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (ic * s), (int) (ic * s));
+        lp.gravity = Gravity.CENTER;
+        f.addView(i, lp);
+        f.setTag(i);
+        return f;
+    }
+
+    private void buildOtis() {
+        premHeadViews.clear();
+        faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; faroPillIc = null;
+        carbMaintBox = null; carbSetOpen = null;
+        cdMaintBox = null; cdPlayerOuter = null; cdPlayerTab = null; cdMapShadow = null;
+        cdPosTv = null; cdDurTv = null; cdVolTv = null; cdCityTv = null; cdTopWxTv = null; cdTopWxIc = null; cdTopWx = null;
+        cdWxIc = null; cdWxDays = null;
+        ckGauge = null; ckLogo = null; ckRing = null; ckHoleMask = null; ckTap = null; ckDot = null; ckMapUi = null;
+        ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
+        if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
+        mgGauge = null; mgWxIc = null; mgWxTv = null; mgMaintTv = null; mgStatusTv = null; mgMapCorners = null;
+        mgWinCard = null; mgNavRow = null; mgWxDesc = null; mgWxHiLo = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
+        otClock = false; otGauge = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
+        // la velocidad va en el velocímetro; estos no se ven, pero showSpeed los actualiza
+        speedTv = tv("0", 12, TEXT, true);
+        gpsDot = new View(this);
+        gpsTv = tv("GPS", 11, MUTED, false);
+        carTv = tv(prefs.getString("car_name", "My vehicle"), 13, MUTED, true);
+        chipTv = null;
+        topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
+        topNavPill = null; topNavIc = null; topNavDistTv = null;
+        aaBtnTv = null; aaSubTv = null; cpSubTv = null;
+        oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+
+        buildOtisHeader();
+        buildOtisStatus();
+        if (!noDock) buildOtisRail();
+        buildAaCard();
+        if (mapCardView instanceof FrameLayout) {
+            Otis.Frame fr = new Otis.Frame(this, s, LIGHT);
+            place((FrameLayout) mapCardView, fr, 0, 0, mapW, mapH);
+        }
+        buildOtisPrayer();
+        if (showPlayer) buildOtisAudio();
+        else {
+            trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null;
+            cdPosTv = null; cdDurTv = null; faroBar = null; otViz = null;
+        }
+        buildOtisGauge();
+        buildOtisOil();
+        updateOilBadge();
+        renderOtisWx();
+    }
+
+    private void buildOtisHeader() {
+        float W0 = premW();
+        Otis.Header hd = new Otis.Header(this, s, LIGHT);
+        place(board, hd, 0, 0, W0, 104);
+        otClock = true;
+        int vv = Otis.v();
+        if (vv > 0) {
+            float x0 = (noDock ? 8 : otRX + otRW + 6) + 2;
+            if (vv == 1) {
+                // pestaña central: fecha y hora separadas por una línea; el clima arriba a la izquierda
+                LinearLayout tab = new LinearLayout(this);
+                tab.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+                dateTv = tv("", 12.5f, Otis.txt(LIGHT), true);
+                timeTv = tv("", 18, Otis.txt(LIGHT), true);
+                if (arabic()) { tab.addView(timeTv); tab.addView(otSep()); tab.addView(dateTv); }
+                else { tab.addView(dateTv); tab.addView(otSep()); tab.addView(timeTv); }
+                place(board, tab, W0 / 2f - 150, 40, 300, 42);
+                LinearLayout wx = new LinearLayout(this);
+                wx.setGravity(Gravity.CENTER_VERTICAL);
+                otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                wlp.rightMargin = (int) (4 * s);
+                wx.addView(otWxIc, wlp);
+                otCityTv = tv("", 11, Otis.mut(LIGHT), true);
+                wx.addView(otCityTv);
+                otWxTv = tv("--°", 11, Otis.mut(LIGHT), true);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+                tlp.leftMargin = (int) (6 * s);
+                wx.addView(otWxTv, tlp);
+                place(board, wx, x0, 10, 230, 18);
+                wx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+            } else {
+                // Style 2: hora, clima y ciudad en una fila arriba a la izquierda
+                LinearLayout wx = new LinearLayout(this);
+                wx.setGravity(Gravity.CENTER_VERTICAL);
+                timeTv = tv("", 22, Otis.txt(LIGHT), true);
+                wx.addView(timeTv);
+                otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+                LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+                wlp.leftMargin = (int) (10 * s);
+                wlp.rightMargin = (int) (4 * s);
+                wx.addView(otWxIc, wlp);
+                otCityTv = tv("", 11.5f, Otis.txt(LIGHT), true);
+                wx.addView(otCityTv);
+                otWxTv = tv("--°", 11.5f, Otis.txt(LIGHT), true);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
+                tlp.leftMargin = (int) (5 * s);
+                wx.addView(otWxTv, tlp);
+                place(board, wx, x0, 14, 280, 30);
+                wx.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+                dateTv = tv("", 11, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
+            }
+            greetTv = tv("", 13, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
+            return;
+        }
+        timeTv = tv("", 30, Otis.txt(LIGHT), true);
+        timeTv.setGravity(Gravity.CENTER);
+        place(board, timeTv, W0 / 2f - 140, 35, 280, 40);
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        dateTv = tv("", 12, Otis.txt(LIGHT), true);
+        row.addView(dateTv);
+        Otis.Cal cal = new Otis.Cal(this, s, Otis.gold(LIGHT));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams((int) (13 * s), (int) (13 * s));
+        clp.leftMargin = (int) (5 * s); clp.rightMargin = (int) (5 * s);
+        row.addView(cal, clp);
+        row.addView(otSep());
+        otWxIc = new Faro.Icon(this, Faro.I_SUN_CLOUD, Otis.gold(LIGHT));
+        LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s));
+        wlp.leftMargin = (int) (6 * s); wlp.rightMargin = (int) (4 * s);
+        row.addView(otWxIc, wlp);
+        otCityTv = tv("", 12, Otis.txt(LIGHT), true);
+        row.addView(otCityTv);
+        row.addView(otSep());
+        otWxTv = tv("--°", 12, Otis.txt(LIGHT), true);
+        row.addView(otWxTv);
+        place(board, row, W0 / 2f - 180, 76, 360, 17);
+        row.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
+        greetTv = tv("", 13, Otis.mut(LIGHT), false);   // no se muestra (updateClock lo llena)
+    }
+    private void buildOtisStatus() {
+        float W0 = premW();
+        LinearLayout st = new LinearLayout(this);
+        st.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        if (SDK >= 17) st.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Otis.Signal sig = new Otis.Signal(this, s);
+        st.addView(sig, new LinearLayout.LayoutParams((int) (17 * s), (int) (15 * s)));
+        TextView g5 = tv("5G", 10.5f, Otis.txt(LIGHT), true);
+        LinearLayout.LayoutParams g5lp = new LinearLayout.LayoutParams(-2, -2);
+        g5lp.rightMargin = (int) (2 * s);
+        g5lp.leftMargin = (int) (7 * s);
+        st.addView(g5, g5lp);
+        wifiIc = null; btIc = null;
+        if (prefs.getBoolean("status_icons", true)) {
+            wifiIc = statusIcon(st, "wifi", new Runnable() { public void run() { toggleWifi(); } },
+                new Runnable() { public void run() { openSettingsPage(Settings.ACTION_WIFI_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
+            btIc = statusIcon(st, "bluetooth", new Runnable() { public void run() { toggleBt(); } },
+                new Runnable() { public void run() { openSettingsPage(Settings.ACTION_BLUETOOTH_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } });
+        }
+        place(board, st, W0 - 12 - 190, 4, 190, 26);
+    }
+
+    private void buildOtisRail() {
+        final int n = dockCount;
+        float m = 6;
+        FrameLayout outer = new FrameLayout(this);
+        outer.setBackground(new Otis.Card(this, LIGHT, 18 * s, m * s, s));
+        place(board, outer, otRX - m, otRY - m, otRW + 2 * m, otRH + 2 * m);
+        float avail = otRH - 16, item = Math.max(42, Math.min(72, avail / Math.max(1, n)));
+        float isz = Math.min(25 * cardsIconK(), item - 14);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setGravity(Gravity.CENTER);
+        for (int i = 0; i < n; i++) list.addView(cardsDockItem(i, isz, false), new LinearLayout.LayoutParams(-1, (int) (item * s)));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        sv.setFillViewport(true);
+        sv.addView(list, new FrameLayout.LayoutParams(-1, -2));
+        if (n * item <= avail) list.setMinimumHeight((int) (avail * s));
+        place(outer, sv, m, 8, otRW, avail);
+    }
+
+    private void buildOtisMapTop(FrameLayout card) {
+        LinearLayout pill = new LinearLayout(this);
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        int vv = Otis.v();
+        pill.setBackground(Otis.box(13 * s, 1.1f * s, LIGHT,
+            LIGHT ? 0xF7FFFFFF : (vv == 0 ? 0xF2142946 : 0xF2171A20), LIGHT ? 0xEAF0F6FC : (vv == 0 ? 0xE60B1729 : 0xE60B0D10), true));
+        pill.setPadding((int) (12 * s), 0, (int) (8 * s), 0);
+        faroPillIc = new Faro.Icon(this, Faro.I_SEARCH, Otis.gold(LIGHT));
+        pill.addView(faroPillIc, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
+        faroPillTv = tv("", 13.5f, Otis.txt(LIGHT), true);
+        faroPillTv.setPadding((int) (9 * s), 0, 0, 0);
+        pill.addView(faroPillTv, new LinearLayout.LayoutParams(0, -2, 1f));
+        addPillMic(pill);
+        if (navMicBtn instanceof FrameLayout && ((FrameLayout) navMicBtn).getChildCount() > 0
+                && ((FrameLayout) navMicBtn).getChildAt(0) instanceof Faro.Icon)
+            ((Faro.Icon) ((FrameLayout) navMicBtn).getChildAt(0)).setColor(Otis.gold(LIGHT));
+        float pw = Math.max(140, Math.min(250, mapW - 10 - 10 - 40 - 8));
+        place(card, pill, 10, 10, pw, 44);
+        pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
+            if (navInternal()) openNavSearch(); else openNavApp();
+        }});
+        pill.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("nav_app", "Navigation"); return true; } });
+        // brújula arriba a la derecha; debajo, centrar y el zoom
+        Otis.Compass cp = new Otis.Compass(this, s, LIGHT);
+        place(card, cp, mapW - 10 - 40, 10, 40, 40);
+        cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        int chip = LIGHT ? 0xF2FFFFFF : (vv == 0 ? 0xE60F1F38 : 0xE616191E);
+        FrameLayout loc = otisIconBtn(Faro.I_LOCATE, 40, 19);
+        GradientDrawable ld = round(chip, 12);
+        ld.setStroke(Math.max(1, (int) (1.1f * s)), Otis.frame(LIGHT));
+        loc.setBackground(ld);
+        place(card, loc, mapW - 10 - 40, 60, 40, 40);
+        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        LinearLayout zc = new LinearLayout(this);
+        zc.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable zd = round(chip, 12);
+        zd.setStroke(Math.max(1, (int) (1.1f * s)), Otis.frame(LIGHT));
+        zc.setBackground(zd);
+        FrameLayout zin = otisIconBtn(Faro.I_PLUS, 40, 18), zout = otisIconBtn(Faro.I_MINUS, 40, 18);
+        zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (40 * s)));
+        zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (40 * s)));
+        place(card, zc, mapW - 10 - 40, 106, 40, 80);
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        if (mapH < 200) { zc.setVisibility(View.GONE); loc.setVisibility(View.GONE); }
+        mapTagTv = tv("", 13, Otis.txt(LIGHT), true);   // no se muestra: el estado del GPS va en el buscador
+        navSearchBtn = null;
+        mapTagBox = pill;
+    }
+
+    private void renderOtisWx() {
+        if (!(premium && Prem.otFam())) return;
+        Weather.Now n = weatherNow;
+        if (otWxTv != null) otWxTv.setText(n != null ? deg(n.temp) : "--°");
+        if (otWxIc != null) otWxIc.set(n != null ? Faro.weatherIcon(n.code, n.day) : Faro.I_CLOUD);
+        if (otCityTv != null) otCityTv.setText(n != null && n.city != null && n.city.length() > 0 ? n.city : I18n.t("Kuwait"));
+    }
+
+    private void buildOtisPrayer() {
+        FrameLayout card = otisCard(otPX, otPY, otPW, otPH, 16);
+        float w = otPW, hh = otPH, pad = 10;
+        boolean rtl = SDK >= 17 && prayerArabic();
+        Date now = new Date();
+        double[] t = prayerTimes(now);
+        int nx = t != null ? Prayer.next(t, now, prayerOffset()) : -1;
+        boolean h24 = hour24();
+        int vv = Otis.v();
+        // el texto de la interfaz («مواقيت الصلاة», «Iqama after») sigue el idioma de la app, no el de la tabla
+        boolean uiRtl = otRtl();
+        View.OnClickListener om = new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } };
+        prayerMosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), vv > 0 ? 11f : 11.5f, Otis.soft(LIGHT), true);
+        prayerMosqueTv.setSingleLine(true);
+        prayerMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+        float mrowY = vv == 1 ? hh - 28 : 52;
+        LinearLayout mrow = new LinearLayout(this);
+        mrow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView pin = icon("location_on", 14);
+        pin.setColorFilter(Otis.gold(LIGHT));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        tlp.leftMargin = (int) (5 * s); tlp.rightMargin = (int) (5 * s);
+        if (rtl) {
+            prayerMosqueTv.setGravity(Gravity.RIGHT);
+            mrow.addView(prayerMosqueTv, tlp);
+            mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
+        } else {
+            prayerMosqueTv.setGravity(Gravity.LEFT);
+            mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
+            mrow.addView(prayerMosqueTv, tlp);
+        }
+        mrow.setOnClickListener(om);
+        prayerMosqueTv.setOnClickListener(om);
+        if (vv > 0) {
+            int divCol = LIGHT ? 0x141C2B47 : 0x22AFC6E8;
+            if (vv == 1) {
+                // Style 1: mezquita dorada pequeña junto al título, recuadro de la próxima oración y la iqama,
+                // mezquita más cercana abajo y las cinco oraciones con su hora al otro lado
+                Otis.Mosque mini = new Otis.Mosque(this, s, LIGHT);
+                LinearLayout title = new LinearLayout(this);
+                title.setGravity(Gravity.CENTER_VERTICAL);
+                TextView pre = tv(I18n.t("Prayer times") + " •", 11.5f, Otis.mut(LIGHT), true);
+                prayerPlaceTv = tv(prayerPlace(), 11.5f, Otis.txt(LIGHT), true);
+                prayerPlaceTv.setSingleLine(true);
+                prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+                LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams((int) (22 * s), (int) (18 * s));
+                LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (uiRtl) { pre.setPadding(0, 0, (int) (3 * s), 0); title.addView(prayerPlaceTv, plp); title.addView(pre); title.addView(mini, mlp); }
+                else { pre.setPadding((int) (3 * s), 0, 0, 0); plp.rightMargin = (int) (4 * s); title.addView(mini, mlp); title.addView(pre); title.addView(prayerPlaceTv, plp); }
+                place(card, title, pad, 10, w - 2 * pad, 20);
+                LinearLayout box = new LinearLayout(this);
+                box.setOrientation(LinearLayout.VERTICAL);
+                box.setGravity(Gravity.CENTER_HORIZONTAL);
+                box.setBackground(Otis.box(12 * s, 1.1f * s, LIGHT,
+                    LIGHT ? 0xFFF6F8FB : 0xFF1B1E25, LIGHT ? 0xFFE8ECF3 : 0xFF101216, true));
+                box.setPadding((int) (6 * s), (int) (6 * s), (int) (6 * s), (int) (6 * s));
+                prayerNextTv = tv(nx >= 0 && t != null && !Double.isNaN(t[nx]) ? pLabel(nx) + " · " + Prayer.hm(t[nx], h24) : "", 13.5f, Otis.gold(LIGHT), true);
+                prayerNextTv.setGravity(Gravity.CENTER);
+                autoShrink(prayerNextTv, 9.5f, 13.5f);
+                box.addView(prayerNextTv, new LinearLayout.LayoutParams(-1, -2));
+                LinearLayout iqRow = new LinearLayout(this);
+                iqRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+                TextView iqPre = tv("Iqama after", 10.5f, Otis.mut(LIGHT), false);
+                prayerIqamaCountTv = tv("--:--:--", 12.5f, Otis.txt(LIGHT), true);
+                if (uiRtl) { prayerIqamaCountTv.setPadding(0, 0, (int) (5 * s), 0); iqRow.addView(prayerIqamaCountTv); iqRow.addView(iqPre); }
+                else { prayerIqamaCountTv.setPadding((int) (5 * s), 0, 0, 0); iqRow.addView(iqPre); iqRow.addView(prayerIqamaCountTv); }
+                LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(-2, -2);
+                ilp.topMargin = (int) (3 * s);
+                box.addView(iqRow, ilp);
+                float boxY = 38;
+                place(card, box, pad, boxY, w - 2 * pad, 54);
+                place(card, mrow, pad + 2, mrowY, w - 2 * pad - 4, 22);
+                float listY = boxY + 54 + 8;
+                float rowH = Math.max(18, (mrowY - 4 - listY) / 5f);
+                float fs = Math.max(11f, Math.min(16f, rowH * 0.32f));
+                int row = 0;
+                for (int i = 0; i < 6; i++) {
+                    if (i == Prayer.SHURUQ) continue;
+                    boolean hi = i == nx;
+                    int fg = hi ? Otis.gold(LIGHT) : Otis.txt(LIGHT);
+                    int tc = hi ? Otis.gold(LIGHT) : Otis.soft(LIGHT);
+                    LinearLayout r = new LinearLayout(this);
+                    r.setGravity(Gravity.CENTER_VERTICAL);
+                    TextView nm = tv(pLabel(i), fs, fg, hi);
+                    TextView hv = tv(t != null && !Double.isNaN(t[i]) ? otTime(t[i], h24) : "", fs - 0.5f, tc, hi);
+                    if (rtl) { r.addView(hv); r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)); r.addView(nm); }
+                    else { r.addView(nm); r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)); r.addView(hv); }
+                    float ry = listY + row * rowH;
+                    place(card, r, pad, ry, w - 2 * pad, rowH);
+                    if (row > 0) {
+                        View dv = new View(this);
+                        dv.setBackgroundColor(divCol);
+                        place(card, dv, pad + 2, ry, w - 2 * pad - 4, Math.max(1, (int) (0.8f * s)));
+                    }
+                    row++;
+                }
+                return;
+            }
+            // Style 2: título centrado, «Next prayer: valor» en dorado, las cinco oraciones con la próxima
+            // resaltada y la caja ámbar de la iqama con la mezquita dorada
+            TextView title = tv("Prayer times", 13.5f, Otis.txt(LIGHT), true);
+            title.setGravity(Gravity.CENTER);
+            place(card, title, pad, 10, w - 2 * pad, 20);
+            title.setOnClickListener(om);
+            LinearLayout sub = new LinearLayout(this);
+            sub.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+            TextView subLbl = tv(I18n.t("Next prayer") + ":", 10.5f, Otis.mut(LIGHT), false);
+            prayerNextTv = tv(nx >= 0 && t != null && !Double.isNaN(t[nx]) ? pLabel(nx) + " " + otTime(t[nx], h24) : "", 11.5f, Otis.gold(LIGHT), true);
+            prayerNextTv.setSingleLine(true);
+            prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
+            prayerNextTv.setGravity(Gravity.LEFT);
+            if (uiRtl) { sub.addView(prayerNextTv, new LinearLayout.LayoutParams(0, -2, 1f)); subLbl.setPadding((int) (4 * s), 0, 0, 0); sub.addView(subLbl); }
+            else { subLbl.setPadding(0, 0, (int) (4 * s), 0); sub.addView(subLbl); sub.addView(prayerNextTv, new LinearLayout.LayoutParams(0, -2, 1f)); }
+            autoShrink(prayerNextTv, 8.5f, 11.5f);
+            place(card, sub, pad, 33, w - 2 * pad, 16);
+            place(card, mrow, pad + 2, mrowY, w - 2 * pad - 4, 20);
+            // caja ámbar de la iqama abajo
+            float abY = hh - 8 - 72, abW = w - 2 * pad;
+            FrameLayout ab = new FrameLayout(this);
+            GradientDrawable abd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{LIGHT ? 0xFFFFF6E3 : 0xFF2B2213, LIGHT ? 0xFFFFEBC8 : 0xFF1C150B});
+            abd.setCornerRadius(12 * s);
+            abd.setStroke(Math.max(1, (int) (1.1f * s)), Aurora.a(Otis.amber(LIGHT), 0.85f));
+            ab.setBackground(abd);
+            place(card, ab, pad, abY, abW, 72);
+            LinearLayout acol = new LinearLayout(this);
+            acol.setOrientation(LinearLayout.VERTICAL);
+            acol.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView iqPre = tv("Iqama after", 10, Otis.amber(LIGHT), true);
+            iqPre.setGravity(Gravity.CENTER);
+            acol.addView(iqPre, new LinearLayout.LayoutParams(-1, -2));
+            prayerIqamaCountTv = tv("--:--:--", 17, Otis.amber(LIGHT), true);
+            prayerIqamaCountTv.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+            clp.topMargin = (int) (4 * s);
+            acol.addView(prayerIqamaCountTv, clp);
+            place(ab, acol, 0, 13, abW, 48);
+            Otis.Mosque mini = new Otis.Mosque(this, s, LIGHT);
+            if (rtl) place(ab, mini, abW - 6 - 30, (72 - 26) / 2f, 30, 26);
+            else place(ab, mini, 6, (72 - 26) / 2f, 30, 26);
+            ab.setOnClickListener(om);
+            // las cinco oraciones: la próxima resaltada con su recuadro
+            float listY = 78;
+            float rowH = Math.max(18, (abY - 6 - listY) / 5f);
+            float fs = Math.max(11.5f, Math.min(14.5f, rowH * 0.28f));
+            int row = 0;
+            for (int i = 0; i < 6; i++) {
+                if (i == Prayer.SHURUQ) continue;
+                boolean hi = i == nx;
+                float ry = listY + row * rowH;
+                if (hi) {
+                    View hb = new View(this);
+                    hb.setBackground(Otis.box(9 * s, 1.1f * s, LIGHT,
+                        LIGHT ? 0xFFF4F6FA : 0xFF1C2027, LIGHT ? 0xFFECEFF4 : 0xFF14171C, true));
+                    place(card, hb, pad - 2, ry + 3, w - 2 * pad + 4, rowH - 6);
+                }
+                LinearLayout r = new LinearLayout(this);
+                r.setGravity(Gravity.CENTER_VERTICAL);
+                r.setPadding((int) (6 * s), 0, (int) (6 * s), 0);
+                TextView nm = tv(pLabel(i), fs, hi ? Otis.txt(LIGHT) : Otis.soft(LIGHT), hi);
+                TextView hv = tv(t != null && !Double.isNaN(t[i]) ? otTime(t[i], h24) : "", fs - 1, hi ? Otis.txt(LIGHT) : Otis.mut(LIGHT), hi);
+                if (rtl) { r.addView(hv); r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)); r.addView(nm); }
+                else { r.addView(nm); r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f)); r.addView(hv); }
+                place(card, r, pad, ry, w - 2 * pad, rowH);
+                if (!hi && row > 0) {
+                    View dv = new View(this);
+                    dv.setBackgroundColor(divCol);
+                    place(card, dv, pad + 2, ry, w - 2 * pad - 4, Math.max(1, (int) (0.8f * s)));
+                }
+                row++;
+            }
+            return;
+        }
+        // título: «مواقيت الصلاة • <المكان>» (sin supportsRtl: el orden se arma a mano)
+        LinearLayout title = new LinearLayout(this);
+        title.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        TextView pre = tv(I18n.t("Prayer times") + " •", 13.5f, Otis.txt(LIGHT), true);
+        pre.setPadding(0, 0, (int) (3 * s), 0);
+        prayerPlaceTv = tv(prayerPlace(), 13.5f, Otis.txt(LIGHT), true);
+        prayerPlaceTv.setPadding((int) (3 * s), 0, 0, 0);
+        prayerPlaceTv.setSingleLine(true);
+        prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+        prayerPlaceTv.setMaxWidth((int) (Math.max(40, w - 2 * pad - 104) * s));
+        if (rtl) { title.addView(prayerPlaceTv); title.addView(pre); }
+        else { title.addView(pre); title.addView(prayerPlaceTv); }
+        place(card, title, pad, 10, w - 2 * pad, 20);
+        // mezquita dorada
+        float mw = Math.min(150, w - 24), mh = Math.min(66, hh * 0.15f);
+        Otis.Mosque msq = new Otis.Mosque(this, s, LIGHT);
+        place(card, msq, (w - mw) / 2f, 35, mw, mh);
+        // próxima oración + cuenta atrás de la iqama
+        float boxY = 35 + mh + 5;
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setBackground(Otis.box(12 * s, 1.1f * s, LIGHT,
+            LIGHT ? 0xFFF2F7FE : 0xFF1C3258, LIGHT ? 0xFFE3ECF9 : 0xFF12223E, true));
+        box.setPadding((int) (8 * s), (int) (7 * s), (int) (8 * s), (int) (7 * s));
+        prayerNextTv = tv(nx >= 0 && t != null && !Double.isNaN(t[nx]) ? pLabel(nx) + " · " + Prayer.hm(t[nx], h24) : "", 14.5f, Otis.txt(LIGHT), true);
+        prayerNextTv.setGravity(Gravity.CENTER);
+        autoShrink(prayerNextTv, 10.5f, 14.5f);
+        box.addView(prayerNextTv, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout iqRow = new LinearLayout(this);
+        iqRow.setGravity(Gravity.CENTER_VERTICAL | Gravity.CENTER_HORIZONTAL);
+        TextView iqPre = tv("Iqama after", 12, Otis.soft(LIGHT), false);
+        prayerIqamaCountTv = tv("--:--:--", 12.5f, LIGHT ? 0xFF0A6E96 : 0xFF7FD8FA, true);
+        if (rtl) { prayerIqamaCountTv.setPadding(0, 0, (int) (5 * s), 0); iqRow.addView(prayerIqamaCountTv); iqRow.addView(iqPre); }
+        else { prayerIqamaCountTv.setPadding((int) (5 * s), 0, 0, 0); iqRow.addView(iqPre); iqRow.addView(prayerIqamaCountTv); }
+        LinearLayout.LayoutParams ilp2 = new LinearLayout.LayoutParams(-2, -2);
+        ilp2.topMargin = (int) (2 * s);
+        box.addView(iqRow, ilp2);
+        place(card, box, pad, boxY, w - 2 * pad, 52);
+        // mezquita más cercana
+        float mrowY2 = boxY + 56;
+        place(card, mrow, pad + 2, mrowY2, w - 2 * pad - 4, 22);
+        // las cinco oraciones con su ícono (sol o luna); la próxima en dorado
+        float listY = mrowY2 + 26;
+        int count = 0;
+        for (int i = 0; i < 6; i++) if (i != Prayer.SHURUQ) count++;
+        float rowH = Math.max(18, (hh - listY - 8) / Math.max(1, count));
+        float fs = Math.max(11f, Math.min(15f, rowH * 0.34f));
+        int divCol = LIGHT ? 0x1F1C2B47 : 0x22AFC6E8;
+        int row = 0;
+        for (int i = 0; i < 6; i++) {
+            if (i == Prayer.SHURUQ) continue;
+            boolean hi = i == nx;
+            int fg = hi ? Otis.gold(LIGHT) : Otis.txt(LIGHT);
+            LinearLayout r = new LinearLayout(this);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            int ic = (i == 0 || i == 4 || i == 5) ? Faro.I_MOON : Faro.I_SUN;
+            Faro.Icon si = new Faro.Icon(this, ic, hi ? Otis.gold(LIGHT) : (LIGHT ? Otis.mut(LIGHT) : 0xFF9FB4D2));
+            TextView nm = tv(pLabel(i), fs, fg, hi);
+            LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(-2, -2);
+            nlp.leftMargin = (int) (fs * 0.38f * s);
+            nlp.rightMargin = (int) (fs * 0.38f * s);
+            LinearLayout tw = new LinearLayout(this);
+            tw.setGravity(Gravity.CENTER_VERTICAL);
+            TextView hv = tv(t != null && !Double.isNaN(t[i]) ? Prayer.hm(t[i], h24) : "", fs, fg, hi);
+            tw.addView(hv);
+            if (rtl) {
+                r.addView(tw);
+                r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                r.addView(nm, nlp);
+                r.addView(si, new LinearLayout.LayoutParams((int) (fs * s), (int) (fs * s)));
+            } else {
+                r.addView(si, new LinearLayout.LayoutParams((int) (fs * s), (int) (fs * s)));
+                r.addView(nm, nlp);
+                r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+                r.addView(tw);
+            }
+            float ry = listY + row * rowH;
+            place(card, r, pad, ry, w - 2 * pad, rowH);
+            if (row > 0) {
+                View dv = new View(this);
+                dv.setBackgroundColor(divCol);
+                place(card, dv, pad + 2, ry, w - 2 * pad - 4, Math.max(1, (int) (0.8f * s)));
+            }
+            row++;
+        }
+    }
+    private void buildOtisAudio() {
+        FrameLayout card = otisCard(otAX, otAY, otAW, otAH, 16);
+        float w = otAW, hh = otAH, pad = 10;
+        int vv = Otis.v();
+        if (vv > 0) {
+            float d = vv == 1 ? Math.max(70, Math.min(w - 84, hh * 0.38f))
+                              : Math.max(70, Math.min(w - 64, Math.min(160, hh * 0.34f)));
+            playerArt = new PlayerArt(this, s, null);
+            playerArt.setTile(LIGHT ? 0xFFE4E8EE : 0xFF121418);
+            playerArt.setSampleArt(true);
+            otViz = new Otis.Viz(this, s, LIGHT);
+            float ty;
+            if (vv == 1) {
+                // Style 1: visualizador (cian | rojo) detrás de la carátula, asomando a los lados;
+                // el bloque de la carátula se centra en el espacio que queda sobre la barra de tiempo
+                float vh = Math.max(36, Math.min(d * 0.7f, hh * 0.20f));
+                float topY = Math.max(12, (hh - 14 - 48 - 21 - 16 - (d + 8 + 22 + 1 + 16)) / 2f);
+                place(card, otViz, 8, topY + (d - vh) / 2f, w - 16, vh);
+                place(card, playerArt, (w - d) / 2f, topY, d, d);
+                ty = topY + d + 8;
+            } else {
+                // Style 2: carátula centrada, visualizador rojo | blanco debajo y la nota arriba a la derecha
+                place(card, playerArt, (w - d) / 2f, 16, d, d);
+                float vh = Math.max(28, Math.min(38, hh * 0.085f));
+                float vy = 16 + d + 8;
+                float vw = Math.min(w - 60, 150);
+                place(card, otViz, (w - vw) / 2f, vy, vw, vh);
+                ty = vy + vh + 8;
+                ImageView note = icon("music_note", 16);
+                note.setColorFilter(Otis.mut(LIGHT));
+                place(card, note, w - 30, 12, 18, 18);
+            }
+            trackTv = tv("Nothing playing", 15.5f, Otis.txt(LIGHT), true);
+            trackTv.setGravity(Gravity.CENTER);
+            place(card, trackTv, 10, ty, w - 20, 22);
+            artistTv = tv("Radio, Bluetooth or USB", 11.5f, Otis.mut(LIGHT), true);
+            artistTv.setGravity(Gravity.CENTER);
+            place(card, artistTv, 10, ty + 23, w - 20, 16);
+            sourceTv = tv("", 11, Otis.soft(LIGHT), true);      // no se muestra (renderTrack lo llena)
+            timePosTv = tv("", 11, Otis.mut(LIGHT), false);     // no se muestra (renderTrack lo llena)
+            if (vv == 1) {
+                float ctlH = 48, ctlY = hh - 14 - ctlH;
+                float timeY = ctlY - 21, lineY = timeY - 16;
+                cdPosTv = tv("", 11, Otis.mut(LIGHT), false);
+                place(card, cdPosTv, 10, timeY, 56, 14);
+                cdDurTv = tv("", 11, Otis.mut(LIGHT), false);
+                cdDurTv.setGravity(Gravity.RIGHT);
+                place(card, cdDurTv, w - 10 - 56, timeY, 56, 14);
+                faroBar = new Faro.Timeline(this, s, LIGHT ? 0xFFD5DAE2 : 0xFF262A31, Otis.red(LIGHT));
+                place(card, faroBar, 8, lineY, w - 16, 16);
+                // tres controles grandes: anterior, reproducir/pausa, siguiente
+                FrameLayout pv = faroIconBtn(Faro.I_PREV, 46, 26, 0);
+                if (pv.getChildCount() > 0 && pv.getChildAt(0) instanceof Faro.Icon) ((Faro.Icon) pv.getChildAt(0)).setColor(Otis.txt(LIGHT));
+                place(card, pv, w * 0.20f - 23, ctlY, 46, 48);
+                pv.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+                playIc = new ImageView(this);
+                playIc.setImageBitmap(asset("ic/play_arrow.png"));
+                playIc.setColorFilter(Otis.txt(LIGHT));
+                playIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                place(card, playIc, w * 0.50f - 24, ctlY, 48, 48);
+                playIc.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+                FrameLayout nx2 = faroIconBtn(Faro.I_NEXT, 46, 26, 0);
+                if (nx2.getChildCount() > 0 && nx2.getChildAt(0) instanceof Faro.Icon) ((Faro.Icon) nx2.getChildAt(0)).setColor(Otis.txt(LIGHT));
+                place(card, nx2, w * 0.80f - 23, ctlY, 46, 48);
+                nx2.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT));
+            } else {
+                float ctlH = 52, ctlY = hh - 16 - ctlH;
+                float py = ctlY - 28;
+                cdPosTv = tv("", 11, Otis.mut(LIGHT), false);
+                place(card, cdPosTv, 12, py, 42, 14);
+                cdDurTv = tv("", 11, Otis.mut(LIGHT), false);
+                cdDurTv.setGravity(Gravity.RIGHT);
+                place(card, cdDurTv, w - 12 - 42, py, 42, 14);
+                faroBar = new Faro.Timeline(this, s, LIGHT ? 0xFFD5DAE2 : 0xFF262A31, Otis.red(LIGHT));
+                place(card, faroBar, 50, py - 2, w - 100, 16);
+                // volumen −, anterior, botón redondo de pausa, siguiente, volumen +
+                float cw = (w - 16) / 5f;
+                for (int k = 0; k < 5; k++) {
+                    float cx = 8 + cw * (k + 0.5f);
+                    if (k == 2) {
+                        FrameLayout ring = new FrameLayout(this);
+                        GradientDrawable rd2 = new GradientDrawable();
+                        rd2.setShape(GradientDrawable.OVAL);
+                        rd2.setColor(LIGHT ? 0xFFFFFFFF : 0xFF15181D);
+                        rd2.setStroke(Math.max(1, (int) (2.2f * s)), Otis.txt(LIGHT));
+                        ring.setBackground(rd2);
+                        playIc = new ImageView(this);
+                        playIc.setImageBitmap(asset("ic/play_arrow.png"));
+                        playIc.setColorFilter(Otis.txt(LIGHT));
+                        playIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (24 * s), (int) (24 * s));
+                        plp.gravity = Gravity.CENTER;
+                        ring.addView(playIc, plp);
+                        place(card, ring, cx - 26, ctlY, 52, 52);
+                        ring.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+                    } else if (k == 1 || k == 3) {
+                        FrameLayout b = faroIconBtn(k == 1 ? Faro.I_PREV : Faro.I_NEXT, 46, 24, 0);
+                        if (b.getChildCount() > 0 && b.getChildAt(0) instanceof Faro.Icon) ((Faro.Icon) b.getChildAt(0)).setColor(Otis.txt(LIGHT));
+                        place(card, b, cx - 23, ctlY + 3, 46, 46);
+                        b.setOnClickListener(mediaClick(k == 1 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_NEXT));
+                    } else {
+                        final int dir = k == 0 ? -1 : 1;
+                        FrameLayout b = new FrameLayout(this);
+                        GradientDrawable vd = round(LIGHT ? 0xFFE9EDF3 : 0xFF15181D, 12);
+                        vd.setStroke(Math.max(1, (int) (1.0f * s)), Otis.frame(LIGHT));
+                        b.setBackground(vd);
+                        Cockpit.Vol vi = new Cockpit.Vol(this, Otis.txt(LIGHT), dir > 0);
+                        FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams((int) (20 * s), (int) (20 * s));
+                        vlp.gravity = Gravity.CENTER;
+                        b.addView(vi, vlp);
+                        place(card, b, cx - 18, ctlY + 8, 36, 36);
+                        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { cardsVolume(dir); } });
+                    }
+                }
+            }
+            card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+            card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
+            renderTrack();
+            return;
+        }
+        // carátula y visualizador a escala según el alto de la tarjeta; el bloque se centra sobre la barra de tiempo
+        float ctlY0 = hh - 12 - 44, lineY0 = ctlY0 - 21 - 18;
+        float d = Math.max(70, Math.min(w - 44, hh * 0.40f));
+        float vh = Math.max(40, Math.min(72, hh * 0.15f));
+        float topY = Math.max(10, (lineY0 - (d + 4 + vh + 4 + 25 + 18)) / 2f);
+        playerArt = new PlayerArt(this, s, null);
+        playerArt.setTile(LIGHT ? 0xFFE9EEF5 : 0xFF12233C);
+        playerArt.setSampleArt(true);
+        place(card, playerArt, (w - d) / 2f, topY, d, d);
+        otViz = new Otis.Viz(this, s, LIGHT);
+        place(card, otViz, 8, topY + d + 4, w - 16, vh);
+        float ty = topY + d + 4 + vh + 4;
+        trackTv = tv("Nothing playing", 16.5f, Otis.txt(LIGHT), true);
+        trackTv.setGravity(Gravity.CENTER);
+        place(card, trackTv, 10, ty, w - 20, 24);
+        artistTv = tv("Radio, Bluetooth or USB", 12.5f, LIGHT ? 0xFF9A742E : Otis.GOLD, true);
+        artistTv.setGravity(Gravity.CENTER);
+        place(card, artistTv, 10, ty + 25, w - 20, 18);
+        sourceTv = tv("", 11, Otis.soft(LIGHT), true);      // no se muestra (renderTrack lo llena)
+        timePosTv = tv("", 11, Otis.mut(LIGHT), false);     // no se muestra: los minutos van a los lados
+        float ctlH = 44, ctlY = hh - 12 - ctlH;
+        float timeY = ctlY - 21, lineY = timeY - 18;
+        cdPosTv = tv("", 11.5f, Otis.mut(LIGHT), false);
+        place(card, cdPosTv, 12, timeY, 60, 14);
+        cdDurTv = tv("", 11.5f, Otis.mut(LIGHT), false);
+        cdDurTv.setGravity(Gravity.RIGHT);
+        place(card, cdDurTv, w - 12 - 60, timeY, 60, 14);
+        faroBar = new Faro.Timeline(this, s, LIGHT ? 0xFFC8D4E6 : 0xFF243756, Otis.gold(LIGHT));
+        place(card, faroBar, 8, lineY, w - 16, 16);
+        // controles: volumen −, anterior, reproducir/pausa, siguiente, volumen +
+        float cw = (w - 16) / 5f;
+        for (int k = 0; k < 5; k++) {
+            float cx = 8 + cw * (k + 0.5f);
+            if (k == 2) {
+                playIc = new ImageView(this);
+                playIc.setImageBitmap(asset("ic/play_arrow.png"));
+                playIc.setColorFilter(Otis.txt(LIGHT));
+                playIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                place(card, playIc, cx - 23, ctlY, 46, 46);
+                playIc.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+            } else if (k == 1 || k == 3) {
+                FrameLayout b = faroIconBtn(k == 1 ? Faro.I_PREV : Faro.I_NEXT, 44, 22, 0);
+                if (b.getChildCount() > 0 && b.getChildAt(0) instanceof Faro.Icon) ((Faro.Icon) b.getChildAt(0)).setColor(Otis.txt(LIGHT));
+                place(card, b, cx - 22, ctlY + 1, 44, 44);
+                b.setOnClickListener(mediaClick(k == 1 ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_NEXT));
+            } else {
+                final int dir = k == 0 ? -1 : 1;
+                FrameLayout b = new FrameLayout(this);
+                GradientDrawable vd = round(LIGHT ? 0xFFE7EEF8 : 0xFF15273F, 10);
+                vd.setStroke(Math.max(1, (int) (1.0f * s)), LIGHT ? 0xFFC9B07A : 0xFF3A4256);
+                b.setBackground(vd);
+                Cockpit.Vol vi = new Cockpit.Vol(this, Otis.txt(LIGHT), dir > 0);
+                FrameLayout.LayoutParams vlp = new FrameLayout.LayoutParams((int) (21 * s), (int) (21 * s));
+                vlp.gravity = Gravity.CENTER;
+                b.addView(vi, vlp);
+                place(card, b, cx - 18, ctlY + 5, 36, 36);
+                b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { cardsVolume(dir); } });
+            }
+        }
+        card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
+        card.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { showPlayerDiag(); return true; } });
+        renderTrack();
+    }
+    private void buildOtisGauge() {
+        otGauge = new Otis.Gauge(this, s);
+        otGauge.setTheme(LIGHT);
+        otGauge.setUnit(useMph());
+        otGauge.setLimit(limitShown());
+        place(board, otGauge, otGX, otGY, otGW, otGH);
+    }
+
+    private void buildOtisOil() {
+        FrameLayout card = otisCard(otOX, otOY, otOW, otOH, 14);
+        float w = otOW, hh = otOH;
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_HORIZONTAL);
+        oilIc = new ImageView(this);
+        oilIc.setImageBitmap(asset("ic/water_drop.png"));
+        oilIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        oilIc.setColorFilter(Otis.gold(LIGHT));
+        col.addView(oilIc, new LinearLayout.LayoutParams((int) (22 * s), (int) (22 * s)));
+        TextView oil = tv("OIL", 8.5f, Otis.gold(LIGHT), true);
+        oil.setGravity(Gravity.CENTER);
+        oil.setPadding(0, (int) (2 * s), 0, 0);
+        col.addView(oil);
+        place(card, col, 8, (hh - 42) / 2f, 32, 42);
+        float tx = 46, tw = w - tx - 12;
+        LinearLayout trow = new LinearLayout(this);
+        trow.setGravity(Gravity.CENTER_VERTICAL);
+        oilLblTv = tv("Oil change", 12.5f, Otis.txt(LIGHT), true);
+        oilLblTv.setSingleLine(true);
+        oilLblTv.setEllipsize(TextUtils.TruncateAt.END);
+        oilValTv = tv("", 12.5f, Otis.txt(LIGHT), true);
+        oilValTv.setSingleLine(true);
+        if (otRtl()) {
+            oilValTv.setGravity(Gravity.LEFT);
+            oilLblTv.setGravity(Gravity.RIGHT);
+            trow.addView(oilValTv, new LinearLayout.LayoutParams(0, -2, 1f));
+            trow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 0.2f));
+            trow.addView(oilLblTv, new LinearLayout.LayoutParams(0, -2, 1.3f));
+        } else {
+            oilLblTv.setGravity(Gravity.LEFT);
+            oilValTv.setGravity(Gravity.RIGHT);
+            trow.addView(oilLblTv, new LinearLayout.LayoutParams(0, -2, 1.3f));
+            trow.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 0.2f));
+            trow.addView(oilValTv, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        place(card, trow, tx, 12, tw, 20);
+        FrameLayout bar = new FrameLayout(this);
+        oilBarBg = bar;
+        bar.setBackground(round(LIGHT ? 0xFFD5DFEE : 0xFF1A2C48, 3));
+        oilBar = new View(this);
+        bar.addView(oilBar, new FrameLayout.LayoutParams(0, -1));
+        place(card, bar, tx, 38, tw, 6);
+        card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { badgeMenu(); } });
+    }
+
     // ───────────────────────── tema premium «Cobalto» (2.24) ─────────────────────────
     // Horizontal: temperatura arriba del mapa; el mapa se difumina hasta la tarjeta del reproductor; reproductor con la
     // carátula redonda; vehículo con el velocímetro arriba, el auto en el medio y el mantenimiento abajo. Vertical: el
@@ -9413,6 +10464,7 @@ public class Main extends Activity {
     // barra de apps, «Solo mapa» y las transiciones de Aurora.
 
     private float cobTempH, cobColW, cobCardsY, cobCardsH;
+    private float cobMx, cobMy, cobMw, cobMh, cobCx, cobCy, cobCw, cobCh;
 
     private void cobaltoMetrics() {
         float W0 = premW(), bottom = dockTop - (noDock ? 16 : 12);
@@ -9437,6 +10489,23 @@ public class Main extends Activity {
             mapW = px - 16 + cobSkew(cobColW, bottom - premHeadY) * 0.5f;
         }
         mapH = Math.max(120, bottom - mapY);
+        if (!mapOnly) {
+            if (vertical) {
+                float cw = (W0 - 32) / 2;
+                cobMx = 16; cobMy = cobCardsY; cobMw = cw; cobMh = cobCardsH;
+                cobCx = 16 + cw; cobCy = cobCardsY; cobCw = cw; cobCh = cobCardsH;
+            } else {
+                float top = premHeadY, hh = dockTop - (noDock ? 16 : 12) - top;
+                float vx = W0 - 16 - cobColW, px = vx - cobColW;
+                cobMx = px; cobMy = top; cobMw = cobColW; cobMh = hh;
+                cobCx = vx; cobCy = top; cobCw = cobColW; cobCh = hh;
+            }
+            float[][] r = {{mapX, mapY, mapW, mapH}, {cobMx, cobMy, cobMw, cobMh}, {cobCx, cobCy, cobCw, cobCh}};
+            rzRun("cob" + (vertical ? "v" : "h"), r, new float[]{0, 0, 0});
+            mapX = r[0][0]; mapY = r[0][1]; mapW = r[0][2]; mapH = r[0][3];
+            cobMx = r[1][0]; cobMy = r[1][1]; cobMw = r[1][2]; cobMh = r[1][3];
+            cobCx = r[2][0]; cobCy = r[2][1]; cobCw = r[2][2]; cobCh = r[2][3];
+        }
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
     }
@@ -9445,16 +10514,8 @@ public class Main extends Activity {
         premHeadViews.clear();
         float W0 = premW();
         if (cobTempH > 0) buildCobTemp(24, premHeadY, (vertical ? W0 - 32 : mapW) - 8, cobTempH);
-        if (vertical) {
-            float cw = (W0 - 32) / 2;
-            buildCobMusic(16, cobCardsY, cw, cobCardsH);
-            buildCobCar(16 + cw, cobCardsY, cw, cobCardsH);
-        } else {
-            float top = premHeadY, hh = dockTop - (noDock ? 16 : 12) - top;
-            float vx = W0 - 16 - cobColW, px = vx - cobColW;
-            buildCobMusic(px, top, cobColW, hh);
-            buildCobCar(vx, top, cobColW, hh);
-        }
+        buildCobMusic(cobMx, cobMy, cobMw, cobMh);
+        buildCobCar(cobCx, cobCy, cobCw, cobCh);
     }
 
     /** Temperatura sobre el mapa: ícono, grados en grande, estado y máxima/mínima. */
@@ -9733,6 +10794,22 @@ public class Main extends Activity {
         }
         faroMtY = wx ? faroWxY + faroWxH + 10 : faroWxY;
         faroMtH = (vertical ? faroColY + faroColH : mapY + mapH) - faroMtY;
+        {
+            float[][] r = {
+                {mapX, mapY, mapW, mapH}, {faroColX, faroColY, faroColW, faroColH},
+                {faroRX, faroWxY, faroRW, faroWxH}, {faroRX, faroMtY, faroRW, faroMtH},
+                {faroPlX, faroPlY, faroPlW, faroPlH}
+            };
+            if (!mapOnly) rzRun("faro" + (vertical ? "v" : "h"), r, new float[]{0, 0, 0, 0, 0});
+            mapX = r[0][0]; mapY = r[0][1]; mapW = r[0][2]; mapH = r[0][3];
+            faroColX = r[1][0]; faroColY = r[1][1]; faroColW = r[1][2]; faroColH = r[1][3];
+            faroRX = r[3][0]; faroRW = r[3][2];
+            faroWxY = r[2][1]; faroWxH = r[2][3];
+            faroMtY = r[3][1]; faroMtH = r[3][3];
+            faroPlX = r[4][0]; faroPlY = r[4][1]; faroPlW = r[4][2]; faroPlH = r[4][3];
+            faroTopX = mapX;
+            cardH = mapH; rowY = mapY;
+        }
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
     }
@@ -10391,8 +11468,20 @@ public class Main extends Activity {
             cdMtY = wx ? cdWxY + cdWxH + gap : cdClkY + cdClkH + gap;
         }
         cdRight = cdPlW > 0 && "right".equals(prefs.getString("cards_player", "left"));
-        cdPlX = cdRight ? mapX + mapW - cdPlW : x0;
         cdInsetOpen = cdPlW > 0 ? cdPlW + gap : 0;
+        if (!mapOnly) {
+            float[][] r = {
+                {mapX, mapY, mapW, mapH}, {cdClkX, cdClkY, cdClkW, cdClkH},
+                {cdWxX, cdWxY, cdWxW, cdWxH}, {cdMtX, cdMtY, cdMtW, cdMtH}
+            };
+            rzRun("cards" + (vertical ? "v" : "h"), r, new float[]{cdPlW > 0 ? cdPlW + 8f : 0f, 0, 0, 0});
+            mapX = r[0][0]; mapY = r[0][1]; mapW = r[0][2]; mapH = r[0][3];
+            cdClkX = r[1][0]; cdClkY = r[1][1]; cdClkW = r[1][2]; cdClkH = r[1][3];
+            if (cdWxH > 1) { cdWxX = r[2][0]; cdWxY = r[2][1]; cdWxW = r[2][2]; cdWxH = r[2][3]; }
+            else { cdWxX = cdClkX; cdWxW = 0; }
+            cdMtX = r[3][0]; cdMtY = r[3][1]; cdMtW = r[3][2]; cdMtH = r[3][3];
+        }
+        cdPlX = cdRight ? mapX + mapW - cdPlW : x0;
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
     }
@@ -11195,6 +12284,8 @@ public class Main extends Activity {
     /** Forma con la que se armó el inicio: «i» sin celular, «v» celular en vertical, «h» en horizontal. */
     private String mgShape = "";
     private float mgWinX, mgWinY, mgWinW, mgWinH, mgColX, mgColW, mgTopH, mgMidY, mgMidH, mgDockH, mgBotY, mgBotH;
+    private float mgClkX, mgClkY, mgClkW, mgClkH, mgWxX, mgWxY, mgWxW, mgWxH, mgSpX, mgSpY, mgSpW, mgSpH;
+    private float mgPlX, mgPlY, mgPlW, mgPlH, mgDkX, mgDkY, mgDkW, mgDkH, mgGrX, mgGrY, mgGrW, mgGrH;
     private static final float MG_M = 16, MG_GAP = 16, MG_PAD = 10, MG_NAV = 36, MG_NAVGAP = 8, MG_R = 28;
 
     private String mirageShape() {
@@ -11253,6 +12344,52 @@ public class Main extends Activity {
             mgMidY = MG_M + mgTopH + MG_GAP;
             mgMidH = H - MG_M - (mgDockH > 0 ? mgDockH + MG_GAP : 0) - mgMidY;
             mgBotY = 0; mgBotH = 0;
+        }
+        boolean wxOn = prefs.getBoolean("weather_on", true);
+        mgWxW = 0; mgWxH = 0; mgPlW = 0; mgPlH = 0; mgDkH = 0; mgGrW = 0; mgGrH = 0;
+        mgWxX = mgWxY = mgWxW = mgWxH = 0;
+        mgPlX = mgPlY = mgPlW = mgPlH = 0;
+        mgDkX = mgDkY = mgDkW = mgDkH = 0;
+        mgGrX = mgGrY = mgGrW = mgGrH = 0;
+        if (vertical) {
+            float y = mgWinY + mgWinH + MG_GAP, cw = wxOn ? (mgColW - MG_GAP) * 0.56f : mgColW;
+            mgClkX = mgColX; mgClkY = y; mgClkW = cw; mgClkH = mgTopH;
+            if (wxOn) { mgWxX = mgColX + cw + MG_GAP; mgWxY = y; mgWxW = mgColW - cw - MG_GAP; mgWxH = mgTopH; }
+            float sw = showPlayer ? (mgColW - MG_GAP) * 0.44f : mgColW;
+            mgSpX = mgColX; mgSpY = mgMidY; mgSpW = sw; mgSpH = mgMidH;
+            if (showPlayer) { mgPlX = mgColX + sw + MG_GAP; mgPlY = mgMidY; mgPlW = mgColW - sw - MG_GAP; mgPlH = mgMidH; }
+            if (mgDockH > 0) { mgDkX = mgColX; mgDkY = H - MG_M - mgDockH; mgDkW = mgColW; mgDkH = mgDockH; }
+        } else if ("h".equals(mgShape)) {
+            mgClkX = mgColX; mgClkY = MG_M; mgClkW = mgColW; mgClkH = mgTopH;
+            mgSpX = mgColX; mgSpY = mgMidY; mgSpW = mgColW; mgSpH = mgMidH;
+            boolean grid = mgDockH > 0;
+            float pw = grid ? mgWinW : W0 - 2 * MG_M;
+            float px = grid ? mgWinX : MG_M;
+            if (showPlayer) { mgPlX = px; mgPlY = mgBotY; mgPlW = pw; mgPlH = mgBotH; }
+            if (grid) { mgGrX = mgColX; mgGrY = mgBotY; mgGrW = mgColW; mgGrH = mgBotH; }
+        } else {
+            float cw = wxOn ? (mgColW - MG_GAP) * 1.35f / 2.35f : mgColW;
+            mgClkX = mgColX; mgClkY = MG_M; mgClkW = cw; mgClkH = mgTopH;
+            if (wxOn) { mgWxX = mgColX + cw + MG_GAP; mgWxY = MG_M; mgWxW = mgColW - cw - MG_GAP; mgWxH = mgTopH; }
+            float sw = showPlayer ? (mgColW - MG_GAP) / 2.25f : mgColW;
+            mgSpX = mgColX; mgSpY = mgMidY; mgSpW = sw; mgSpH = mgMidH;
+            if (showPlayer) { mgPlX = mgColX + sw + MG_GAP; mgPlY = mgMidY; mgPlW = mgColW - sw - MG_GAP; mgPlH = mgMidH; }
+            if (mgDockH > 0) { mgDkX = mgColX; mgDkY = H - MG_M - mgDockH; mgDkW = mgColW; mgDkH = mgDockH; }
+        }
+        {
+            float[][] r = {
+                {mgWinX, mgWinY, mgWinW, mgWinH}, {mgClkX, mgClkY, mgClkW, mgClkH}, {mgWxX, mgWxY, mgWxW, mgWxH},
+                {mgSpX, mgSpY, mgSpW, mgSpH}, {mgPlX, mgPlY, mgPlW, mgPlH},
+                {mgDkX, mgDkY, mgDkW, mgDkH}, {mgGrX, mgGrY, mgGrW, mgGrH}
+            };
+            rzRun("mg" + (vertical ? "v" : "h") + mgShape + (left ? "l" : "r"), r, new float[]{0, 0, 0, 110, 110, 56, 110});
+            mgWinX = r[0][0]; mgWinY = r[0][1]; mgWinW = r[0][2]; mgWinH = r[0][3];
+            mgClkX = r[1][0]; mgClkY = r[1][1]; mgClkW = r[1][2]; mgClkH = r[1][3];
+            mgWxX = r[2][0]; mgWxY = r[2][1]; mgWxW = r[2][2]; mgWxH = r[2][3];
+            mgSpX = r[3][0]; mgSpY = r[3][1]; mgSpW = r[3][2]; mgSpH = r[3][3];
+            mgPlX = r[4][0]; mgPlY = r[4][1]; mgPlW = r[4][2]; mgPlH = r[4][3];
+            mgDkX = r[5][0]; mgDkY = r[5][1]; mgDkW = r[5][2]; mgDkH = r[5][3];
+            mgGrX = r[6][0]; mgGrY = r[6][1]; mgGrW = r[6][2]; mgGrH = r[6][3];
         }
         // el mapa (y el video) van dentro de la ventana, arriba de la fila de estado
         mapX = mgWinX + MG_PAD; mapY = mgWinY + MG_PAD;
@@ -11314,34 +12451,26 @@ public class Main extends Activity {
         place(board, mgNavRow, mgWinX + MG_PAD + 4, mgWinY + mgWinH - MG_PAD - MG_NAV, mgWinW - 2 * MG_PAD - 8, MG_NAV);
         renderMirageLink();
         // ── tarjetas ──
-        boolean wx = prefs.getBoolean("weather_on", true);
         if (vertical) {
-            float y = mgWinY + mgWinH + MG_GAP, cw = wx ? (mgColW - MG_GAP) * 0.56f : mgColW;
-            buildMirageClock(sh, mgColX, y, cw, mgTopH, false);
-            if (wx) buildMirageWeather(sh, mgColX + cw + MG_GAP, y, mgColW - cw - MG_GAP, mgTopH);
-            float sw = showPlayer ? (mgColW - MG_GAP) * 0.44f : mgColW;
-            buildMirageSpeed(sh, mgColX, mgMidY, sw, mgMidH);
-            if (showPlayer) buildMiragePlayer(sh, mgColX + sw + MG_GAP, mgMidY, mgColW - sw - MG_GAP, mgMidH, false);
+            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, false);
+            if (mgWxW > 0) buildMirageWeather(sh, mgWxX, mgWxY, mgWxW, mgWxH);
+            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
+            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, false);
             else clearPlayerViews();
-            if (mgDockH > 0) buildMirageDock(sh, mgColX, H - MG_M - mgDockH, mgColW, mgDockH);
+            if (mgDkH > 0) buildMirageDock(sh, mgDkX, mgDkY, mgDkW, mgDkH);
         } else if ("h".equals(mgShape)) {
-            buildMirageClock(sh, mgColX, MG_M, mgColW, mgTopH, true);
-            buildMirageSpeed(sh, mgColX, mgMidY, mgColW, mgMidH);
-            boolean grid = mgDockH > 0;
-            float pw = grid ? mgWinW : W0 - 2 * MG_M;
-            float px = grid ? mgWinX : MG_M;
-            if (showPlayer) buildMiragePlayer(sh, px, mgBotY, pw, mgBotH, true);
+            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, true);
+            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
+            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, true);
             else clearPlayerViews();
-            if (grid) buildMirageGrid(sh, mgColX, mgBotY, mgColW, mgBotH);
+            if (mgGrW > 0) buildMirageGrid(sh, mgGrX, mgGrY, mgGrW, mgGrH);
         } else {
-            float cw = wx ? (mgColW - MG_GAP) * 1.35f / 2.35f : mgColW;
-            buildMirageClock(sh, mgColX, MG_M, cw, mgTopH, false);
-            if (wx) buildMirageWeather(sh, mgColX + cw + MG_GAP, MG_M, mgColW - cw - MG_GAP, mgTopH);
-            float sw = showPlayer ? (mgColW - MG_GAP) / 2.25f : mgColW;
-            buildMirageSpeed(sh, mgColX, mgMidY, sw, mgMidH);
-            if (showPlayer) buildMiragePlayer(sh, mgColX + sw + MG_GAP, mgMidY, mgColW - sw - MG_GAP, mgMidH, false);
+            buildMirageClock(sh, mgClkX, mgClkY, mgClkW, mgClkH, false);
+            if (mgWxW > 0) buildMirageWeather(sh, mgWxX, mgWxY, mgWxW, mgWxH);
+            buildMirageSpeed(sh, mgSpX, mgSpY, mgSpW, mgSpH);
+            if (showPlayer && mgPlW > 0) buildMiragePlayer(sh, mgPlX, mgPlY, mgPlW, mgPlH, false);
             else clearPlayerViews();
-            if (mgDockH > 0) buildMirageDock(sh, mgColX, H - MG_M - mgDockH, mgColW, mgDockH);
+            if (mgDkH > 0) buildMirageDock(sh, mgDkX, mgDkY, mgDkW, mgDkH);
         }
         // tocar sostenido un espacio libre del fondo abre la ventana del fondo
         board.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { mirageWallDialog(); return true; } });
@@ -12124,6 +13253,15 @@ public class Main extends Activity {
     private android.animation.ValueAnimator ckAnim;
     private Bitmap ckPillBmp;
 
+    // ── tema premium «OTIS Style» ──
+    private Otis.Gauge otGauge;
+    private Otis.Viz otViz;
+    private boolean otClock;
+    private Faro.Icon otWxIc;
+    private TextView otWxTv, otCityTv;
+    private float otRX, otRY, otRW, otRH, otPX, otPY, otPW, otPH, otAX, otAY, otAW, otAH,
+        otGX, otGY, otGW, otGH, otOX, otOY, otOW, otOH;
+
     private void cockpitMetrics() {
         float W0 = premW(), H = boardH, m = 12, gap = 14;
         premHeadH = 0;
@@ -12175,6 +13313,15 @@ public class Main extends Activity {
                 if (ckPlayerLeft) { ckPlY = cy; ckMtY = cy + cardH + gap; }   // «izquierda» = primero (arriba)
                 else { ckMtY = cy; ckPlY = cy + cardH + gap; }
             } else { ckPlW = 0; ckMtY = cy; }
+        }
+        if (!mapOnly) {
+            float[][] r = {
+                {ckPX, ckPY, ckPW, ckPH}, {ckPlX, ckPlY, ckPlW, ckPlH}, {ckMtX, ckMtY, ckMtW, ckMtH}
+            };
+            rzRun("ck" + (vertical ? "v" : "h"), r, new float[]{120, 0, 0});
+            ckPX = r[0][0]; ckPY = r[0][1]; ckPW = r[0][2]; ckPH = r[0][3];
+            ckPlX = r[1][0]; ckPlY = r[1][1]; ckPlW = r[1][2]; ckPlH = r[1][3];
+            ckMtX = r[2][0]; ckMtY = r[2][1]; ckMtW = r[2][2]; ckMtH = r[2][3];
         }
         // la píldora de adentro es la tarjeta del mapa (el carrusel)
         mapX = ckPX + ckIns; mapY = ckPY + ckIns; mapW = ckPW - 2 * ckIns; mapH = ckPH - 2 * ckIns;
@@ -12893,6 +14040,16 @@ public class Main extends Activity {
             cbPlX = mapX + 12; cbPlW = !wx ? rowW : !showPlayer ? 0 : (rowW - gap) * 0.6f;
             cbWxX = cbPlX + (cbPlW > 0 ? cbPlW + gap : 0); cbWxW = wx ? mapX + 12 + rowW - cbWxX : 0;
         }
+        if (!mapOnly) {
+            float[][] r = {{cbVX, cbVY, cbVW, cbVH}, {mapX, mapY, mapW, mapH}};
+            rzRun("cb" + (vertical ? "v" : "h"), r, new float[]{0, 280});
+            cbVX = r[0][0]; cbVY = r[0][1]; cbVW = r[0][2]; cbVH = r[0][3];
+            mapX = r[1][0]; mapY = r[1][1]; mapW = r[1][2]; mapH = r[1][3];
+            cbOvY = mapY + mapH - 12 - cbOvH;
+            float gap = 10, rowW = mapW - 24;
+            cbPlX = mapX + 12; cbPlW = !wx ? rowW : !showPlayer ? 0 : (rowW - gap) * (vertical ? 0.58f : 0.6f);
+            cbWxX = cbPlX + (cbPlW > 0 ? cbPlW + gap : 0); cbWxW = wx ? mapX + 12 + rowW - cbWxX : 0;
+        }
         cardH = mapH; rowY = mapY; insL = insR = 0;
         carX = audX = 16; audW = 248;
     }
@@ -13548,9 +14705,7 @@ public class Main extends Activity {
     /** Cabecera: hora grande con la fecha en el acento, y las tarjetas de música, vehículo y clima. */
     private void buildPremiumHeader() {
         premHeadViews.clear();
-        float cw = premW() - 32, y = premHeadY, gap = 12;
         boolean wxOn = prefs.getBoolean("weather_on", true);
-        int k = wxOn ? 3 : 2;
         timeTv = tv("", vertical ? 54 : 56, TEXT, true);
         dateTv = tv("", 17, RED, true);
         dateTv.setPadding((int) (2 * s), (int) (6 * s), 0, 0);
@@ -13560,38 +14715,10 @@ public class Main extends Activity {
         clock.addView(timeTv);
         clock.addView(dateTv);
         premHeadViews.add(clock);
-        float wy, wh, wW, wx0;
-        if (premWide) {
-            // columna izquierda: la hora, la música a lo ancho y debajo el vehículo y el clima
-            float colW = premColW, bottom = dockTop - (noDock ? 16 : 12), wy0 = y + 96;
-            float rowH = (bottom - wy0 - gap) / 2;
-            place(board, clock, 24, y, colW - 8, 88);
-            buildPremMusic(16, wy0, colW, rowH);
-            float hw = wxOn ? (colW - gap) / 2 : colW;
-            buildPremCar(16, wy0 + rowH + gap, hw, rowH);
-            if (wxOn) buildPremWeather(16 + hw + gap, wy0 + rowH + gap, hw, rowH);
-            return;
-        }
-        if (vertical) {
-            place(board, clock, 24, y, cw - 16, 92);
-            wy = y + 100;
-            wh = shortVertical ? 150 : 172;
-            wW = (cw - (k - 1) * gap) / k;
-            wx0 = 16;
-        } else {
-            wh = premHeadH;
-            wW = Math.min(240, 188 + Math.max(0, ex) / 6f);
-            if (k == 2) wW = Math.min(260, wW + 30);
-            wx0 = 16 + cw - k * wW - (k - 1) * gap;
-            wy = y;
-            place(board, clock, 24, y, wx0 - 24 - gap, wh);
-        }
-        float x = wx0;
-        buildPremMusic(x, wy, wW, wh);
-        x += wW + gap;
-        buildPremCar(x, wy, wW, wh);
-        x += wW + gap;
-        if (wxOn) buildPremWeather(x, wy, wW, wh);
+        place(board, clock, auClkX, auClkY, auClkW, auClkH);
+        buildPremMusic(auMusX, auMusY, auMusW, auMusH);
+        buildPremCar(auCarX, auCarY, auCarW, auCarH);
+        if (wxOn && auWxW > 1) buildPremWeather(auWxX, auWxY, auWxW, auWxH);
     }
 
     private void buildPremMusic(float x, float y, float w, float hh) {
@@ -13889,6 +15016,7 @@ public class Main extends Activity {
         if (Cards.ID.equals(id)) { Cards.Thumb t = new Cards.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Cockpit.ID.equals(id)) { Cockpit.Thumb t = new Cockpit.Thumb(this, s, portrait, light); t.selected = sel; return t; }
         if (Mirage.ID.equals(id)) { Mirage.Thumb t = new Mirage.Thumb(this, s, portrait, light); t.selected = sel; return t; }
+        if (Otis.owns(id)) { Otis.Thumb t = new Otis.Thumb(this, s, portrait, light, Otis.ID1.equals(id) ? 1 : Otis.ID2.equals(id) ? 2 : 0); t.selected = sel; return t; }
         Aurora.Thumb t = new Aurora.Thumb(this, s, portrait, light); t.selected = sel; return t;
     }
 
@@ -15265,6 +16393,7 @@ public class Main extends Activity {
 
     private void activateChosenRoute(final Nav.Route r) {
         Nav.activate(this, r);
+        saveNavDest(r);
         Nav.announceStart(this, r);
         LiveMapView.headingUp = true;
         updateNavHud();
@@ -15392,6 +16521,7 @@ public class Main extends Activity {
 
     private void stopInternalNav() {
         Nav.stop(this);
+        forgetNavDest();
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         updateNavHud();
         if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
@@ -15628,17 +16758,17 @@ public class Main extends Activity {
         String fmt = prefs.getString("clock", "auto");
         boolean h24 = "24".equals(fmt) || ("auto".equals(fmt) && android.text.format.DateFormat.is24HourFormat(this));
         timeTv.setText(I18n.sdf(h24 ? "HH:mm" : "h:mm a").format(now));
-        if ((cardsClock || ckClock || mgClock) && !h24) {
+        if ((cardsClock || ckClock || otClock || mgClock) && !h24) {
             // Premium Cards: la hora llena la tarjeta; «a. m.»/«PM» en pequeño para que quepa (Sport Cockpit: un poco)
             String tt = timeTv.getText().toString();
             int sp = tt.indexOf(' ');
             if (sp > 0) {
                 android.text.SpannableString ss = new android.text.SpannableString(tt);
-                ss.setSpan(new android.text.style.RelativeSizeSpan(cardsClock ? 0.34f : mgClock ? 0.37f : 0.75f), sp, tt.length(), 0);
+                ss.setSpan(new android.text.style.RelativeSizeSpan(cardsClock ? 0.34f : otClock ? 0.46f : mgClock ? 0.37f : 0.75f), sp, tt.length(), 0);
                 timeTv.setText(ss);
             }
         }
-        String d = I18n.sdf(ckClock || mgClock || (vertical && !(premium && !mapOnly)) ? "EEE d MMM" : I18n.datePattern()).format(now);
+        String d = I18n.sdf(ckClock || otClock || mgClock || (vertical && !(premium && !mapOnly)) ? "EEE d MMM" : I18n.datePattern()).format(now);
         dateTv.setText(d.substring(0, 1).toUpperCase(I18n.loc) + d.substring(1));
         greetTv.setText(greetingText());
     }
@@ -15954,6 +17084,11 @@ public class Main extends Activity {
         if (ckGauge != null) {
             ckGauge.setSpeed(kmh < 2 ? 0 : v, ok);
             ckGauge.setLimit(limitShown());
+        }
+        if (otGauge != null) {
+            otGauge.setUnit(useMph());
+            otGauge.setSpeed(kmh < 2 ? 0 : v, ok);
+            otGauge.setLimit(limitShown());
         }
         if (topSpeedTv != null) topSpeedTv.setText((ok ? String.valueOf(Math.round(kmh < 2 ? 0 : v)) : "--") + " " + (useMph() ? "mph" : "km/h"));
         int gs = ok ? 0 : gpsState();
@@ -16724,7 +17859,7 @@ public class Main extends Activity {
         if (cdPosTv != null) { cdPosTv.setText(dur > 0 ? quranTime(pos) : ""); cdDurTv.setText(dur > 0 ? quranTime(dur) : ""); }
         if (playerArt != null) {
             playerArt.setArt(null);
-            playerArt.setViz(false, 0);
+            playerArt.setViz(true, on ? 1f : 0f);
             playerArt.setProgress(dur > 0 ? pos / (float) dur : -1);
         }
         if (faroBar != null) faroBar.set(dur > 0 ? pos / (float) dur : -1);
@@ -16821,6 +17956,13 @@ public class Main extends Activity {
 
     private void updateProgress() {
         updateCardsVol();
+        if (otViz != null) {
+            boolean on = (radio51 != null && radio51.isOn() && radio51.isLive())
+                || (Quran.isActive() && (Quran.isPlaying() || Quran.isLoading()))
+                || (playingState != null ? playingState : ((AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive());
+            otViz.setActive(on);
+            if (playerArt != null) playerArt.setSampleOn(on);
+        }
         if (radio51 != null && radio51.isOn()) {
             if (playerArt != null && trackTv != null) {
                 playerArt.setViz(true, radioVizLevel(radio51));
@@ -16835,6 +17977,7 @@ public class Main extends Activity {
         if (Quran.isActive()) {
             if (playerArt != null && trackTv != null) {
                 boolean on = Quran.isPlaying() || Quran.isLoading();
+                playerArt.setViz(true, on ? 1f : 0f);
                 if (playIc != null) {
                     playIc.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
                     if (ckDot != null) ckDot.setVisibility(on ? View.VISIBLE : View.INVISIBLE);
@@ -16999,6 +18142,302 @@ public class Main extends Activity {
     static final int[] ACCENT_COLORS = {0xFFFE3211, 0xFFE3262F, 0xFFFF7A1A, 0xFFF5B800, 0xFF2DBE6C, 0xFF14B8B0, 0xFF17C3A2, 0xFF2F7CF6, 0xFF8E5CF7, 0xFFE8457C, 0xFF9AA3AF};
     static final String[] CARPLAY_PKGS = {"com.zjinnova.zlink", "com.zjinnova.zlink5", "com.autokit", "cn.manstep.phonemirrorBox",
             "cn.manstep.phonemirrorBox.nomap", "com.suding.speedplay", "com.tlink.carplay", "com.syu.carlink", "com.carlinkit.autokit"};
+
+    // ───────────────────────── ventanas redimensionables: pulsación larga en un borde y arrastrar ─────────────────────────
+    // Cada tema arma sus ventanas como rectángulos (x, y, w, h en unidades del lienzo). rzRun() detecta los bordes entre
+    // ventanas vecinas, aplica el desplazamiento guardado o el que se está arrastrando y devuelve los rectángulos
+    // nuevos: las ventanas de cada lado del borde crecen y se encogen juntas, en vivo.
+    private static final float RZ_MIN = 96f, RZ_GAP_MAX = 44f, RZ_OVL_MIN = 22f, RZ_MIN_FRAC = 0.8f, RZ_OVL_MAX = 44f;
+
+    private static final class RzCut {
+        int axis;
+        float cut, s0, s1, lo, hi, d, hit;
+        String key;
+        final ArrayList<Integer> low = new ArrayList<Integer>(), high = new ArrayList<Integer>();
+    }
+
+    private final ArrayList<RzCut> rzCuts = new ArrayList<RzCut>();
+    private final LinkedHashMap<String, Float> rzOps = new LinkedHashMap<String, Float>();
+    private String rzOpsKey = "";
+    private boolean rzCandidate, rzDragging, rzRebuildPosted;
+    private long rzLastBuildAt;
+    private float rzDownRawX, rzDownRawY, rzStartD, rzLo, rzHi;
+    private String rzCutKey;
+    private int rzCutAxis;
+    private final Runnable rzArmRun = new Runnable() { public void run() { rzArm(); } };
+    private final Runnable rzBuildRun = new Runnable() { public void run() { rzBuildTick(); } };
+
+    private void rzRun(String tag, float[][] r) { rzRun(tag, r, null); }
+
+    private void rzRun(String tag, float[][] r, float[] mins) {
+        rzCuts.clear();
+        int n = r.length;
+        boolean[] on = new boolean[n];
+        StringBuilder sig = new StringBuilder(tag);
+        for (int i = 0; i < n; i++) {
+            on[i] = r[i] != null && r[i][2] > 1 && r[i][3] > 1;
+            if (on[i]) sig.append('|').append(Math.round(r[i][0])).append(',').append(Math.round(r[i][1]))
+                    .append(',').append(Math.round(r[i][2])).append(',').append(Math.round(r[i][3]));
+            else sig.append("|-");
+        }
+        String pk = "rz_" + Integer.toHexString(sig.toString().hashCode());
+        if (!pk.equals(rzOpsKey)) { rzOpsKey = pk; rzOps.clear(); rzLoadOps(pk); }
+        float[][] base = new float[n][];
+        float[][] cur = new float[n][];
+        for (int i = 0; i < n; i++) if (on[i]) { base[i] = r[i].clone(); cur[i] = r[i].clone(); }
+        LinkedHashMap<String, RzCut> found = new LinkedHashMap<String, RzCut>();
+        for (int a = 0; a < n; a++) {
+            if (!on[a]) continue;
+            for (int b = 0; b < n; b++) {
+                if (a == b || !on[b]) continue;
+                float[] A = base[a], B = base[b];
+                int axis = -1;
+                float gap = 0, cut = 0, s0 = 0, s1 = 0;
+                if (B[0] >= A[0] + A[2] - RZ_OVL_MAX) {   // b a la derecha de a (con traslape: inclinación de Cobalto)
+                    gap = B[0] - (A[0] + A[2]);
+                    if (gap <= RZ_GAP_MAX) {
+                        s0 = Math.max(A[1], B[1]); s1 = Math.min(A[1] + A[3], B[1] + B[3]);
+                        if (s1 - s0 >= RZ_OVL_MIN) { axis = 0; cut = gap < -1 ? A[0] + A[2] : (A[0] + A[2] + B[0]) / 2f; }
+                    }
+                }
+                if (axis < 0 && B[1] >= A[1] + A[3] - 1) {   // b debajo de a
+                    gap = B[1] - (A[1] + A[3]);
+                    if (gap <= RZ_GAP_MAX) {
+                        s0 = Math.max(A[0], B[0]); s1 = Math.min(A[0] + A[2], B[0] + B[2]);
+                        if (s1 - s0 >= RZ_OVL_MIN) { axis = 1; cut = (A[1] + A[3] + B[1]) / 2f; }
+                    }
+                }
+                if (axis < 0) continue;
+                String gk = (axis == 0 ? "x:" : "y:") + Math.round(cut * 10f);
+                RzCut g = found.get(gk);
+                float hit = Math.min(22f, 9f + Math.max(0f, gap) * 0.5f - Math.min(0f, gap) * 0.45f);
+                if (g == null) {
+                    g = new RzCut();
+                    g.axis = axis; g.cut = cut; g.key = gk; g.s0 = s0; g.s1 = s1; g.hit = hit;
+                    found.put(gk, g);
+                } else {
+                    if (s0 < g.s0) g.s0 = s0;
+                    if (s1 > g.s1) g.s1 = s1;
+                    if (hit > g.hit) g.hit = hit;
+                }
+                if (!g.low.contains(Integer.valueOf(a))) g.low.add(Integer.valueOf(a));
+                if (!g.high.contains(Integer.valueOf(b))) g.high.add(Integer.valueOf(b));
+            }
+        }
+        for (RzCut g : found.values()) {
+            float lo = -1e9f, hi = 1e9f;
+            for (int i : g.low) {
+                float[] q = base[i];
+                float sz = g.axis == 0 ? q[2] : q[3];
+                float fl = mins != null && i < mins.length ? Math.max(RZ_MIN, mins[i]) : RZ_MIN;
+                lo = Math.max(lo, Math.min(fl, sz * RZ_MIN_FRAC) - sz);
+            }
+            for (int i : g.high) {
+                float[] q = base[i];
+                float sz = g.axis == 0 ? q[2] : q[3];
+                float fl = mins != null && i < mins.length ? Math.max(RZ_MIN, mins[i]) : RZ_MIN;
+                hi = Math.min(hi, sz - Math.min(fl, sz * RZ_MIN_FRAC));
+            }
+            if (lo > 0) lo = 0;
+            if (hi < 0) hi = 0;
+            if (lo > hi) { lo = 0; hi = 0; }
+            Float sv = rzOps.get(g.key);
+            float d = sv != null ? sv.floatValue() : 0f;
+            if (d < lo) d = lo;
+            if (d > hi) d = hi;
+            g.lo = lo; g.hi = hi; g.d = d;
+            for (int i : g.low) { if (g.axis == 0) cur[i][2] += d; else cur[i][3] += d; }
+            for (int i : g.high) {
+                if (g.axis == 0) { cur[i][0] += d; cur[i][2] -= d; } else { cur[i][1] += d; cur[i][3] -= d; }
+            }
+            rzCuts.add(g);
+        }
+        for (int i = 0; i < n; i++) {
+            if (!on[i]) continue;
+            r[i][0] = cur[i][0]; r[i][1] = cur[i][1]; r[i][2] = cur[i][2]; r[i][3] = cur[i][3];
+        }
+    }
+
+    /** Cuadrícula del inicio personalizado: cada borde entre columnas o filas se puede arrastrar. */
+    private void rzGrid(float[] area, int cols, int rows, float gap, float cw, float ch, float[] colW, float[] rowH) {
+        String tag = "grid:" + cols + "x" + rows + ":" + Math.round(area[0]) + "," + Math.round(area[1]) + "," + Math.round(area[2]) + "," + Math.round(area[3]);
+        String pk = "rz_" + Integer.toHexString(tag.hashCode());
+        if (!pk.equals(rzOpsKey)) { rzOpsKey = pk; rzOps.clear(); rzLoadOps(pk); }
+        rzCuts.clear();
+        float mnCell = Math.min(140f, cw * 0.45f), mnRow = Math.min(140f, ch * 0.45f);
+        float[] dx = new float[Math.max(0, cols - 1)], dy = new float[Math.max(0, rows - 1)];
+        for (int c = 0; c < cols - 1; c++) { Float sv = rzOps.get("x:" + c); dx[c] = sv != null ? sv.floatValue() : 0f; }
+        for (int r = 0; r < rows - 1; r++) { Float sv = rzOps.get("y:" + r); dy[r] = sv != null ? sv.floatValue() : 0f; }
+        for (int c = 0; c < cols - 1; c++) {
+            float prev = c > 0 ? dx[c - 1] : 0f, next = c + 1 < cols - 1 ? dx[c + 1] : 0f;
+            float lo = mnCell - cw + prev, hi = cw + next - mnCell;
+            if (lo > 0) lo = 0;
+            if (hi < 0) hi = 0;
+            if (lo > hi) { lo = 0; hi = 0; }
+            float d = dx[c]; if (d < lo) d = lo; if (d > hi) d = hi;
+            dx[c] = d;
+            RzCut g = new RzCut();
+            g.axis = 0; g.key = "x:" + c;
+            g.cut = area[0] + (c + 1) * (cw + gap) - gap / 2f;
+            g.s0 = area[1]; g.s1 = area[1] + area[3]; g.hit = 10f; g.lo = lo; g.hi = hi; g.d = d;
+            rzCuts.add(g);
+        }
+        for (int r = 0; r < rows - 1; r++) {
+            float prev = r > 0 ? dy[r - 1] : 0f, next = r + 1 < rows - 1 ? dy[r + 1] : 0f;
+            float lo = mnRow - ch + prev, hi = ch + next - mnRow;
+            if (lo > 0) lo = 0;
+            if (hi < 0) hi = 0;
+            if (lo > hi) { lo = 0; hi = 0; }
+            float d = dy[r]; if (d < lo) d = lo; if (d > hi) d = hi;
+            dy[r] = d;
+            RzCut g = new RzCut();
+            g.axis = 1; g.key = "y:" + r;
+            g.cut = area[1] + (r + 1) * (ch + gap) - gap / 2f;
+            g.s0 = area[0]; g.s1 = area[0] + area[2]; g.hit = 10f; g.lo = lo; g.hi = hi; g.d = d;
+            rzCuts.add(g);
+        }
+        for (int c = 0; c < cols; c++) colW[c] = cw + (c < cols - 1 ? dx[c] : 0f) - (c > 0 ? dx[c - 1] : 0f);
+        for (int r = 0; r < rows; r++) rowH[r] = ch + (r < rows - 1 ? dy[r] : 0f) - (r > 0 ? dy[r - 1] : 0f);
+    }
+
+    private void rzLoadOps(String pk) {
+        String v = prefs.getString(pk, "");
+        if (v == null || v.length() == 0) return;
+        String[] parts = v.split(";");
+        for (int i = 0; i < parts.length; i++) {
+            int e = parts[i].indexOf('=');
+            if (e <= 0) continue;
+            try { rzOps.put(parts[i].substring(0, e), Float.valueOf(Float.parseFloat(parts[i].substring(e + 1)))); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void rzSaveOps() {
+        if (rzOpsKey.length() == 0) return;
+        StringBuilder sb = new StringBuilder();
+        for (java.util.Map.Entry<String, Float> en : rzOps.entrySet()) {
+            float v = en.getValue().floatValue();
+            if (Math.abs(v) < 0.5f) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(en.getKey()).append('=').append(Math.round(v * 10f) / 10f);
+        }
+        prefs.edit().putString(rzOpsKey, sb.toString()).apply();
+    }
+
+    private int rzHit(float cx, float cy) {
+        int best = -1;
+        float bd = 1e9f;
+        for (int i = 0; i < rzCuts.size(); i++) {
+            RzCut g = rzCuts.get(i);
+            float pos = g.cut + g.d;
+            float along = g.axis == 0 ? cy : cx, across = g.axis == 0 ? cx : cy;
+            if (along < g.s0 - 8 || along > g.s1 + 8) continue;
+            float dd = Math.abs(across - pos);
+            if (dd <= g.hit && dd < bd) { bd = dd; best = i; }
+        }
+        return best;
+    }
+
+    private boolean rzCanStart() {
+        if (board == null || rzCuts.isEmpty()) return false;
+        if (settingsView != null || drawer != null || idleView != null || idleSwallow) return false;
+        if (premium && mapOnly) return false;
+        if (onExtraPage()) return false;
+        if (youtubePane != null || cellYtFullPane != null) return false;
+        if (homeCustom() && (videoBig != null || videoCard != null)) return false;
+        if (ppanel != null && ppanel.isOpen()) return false;
+        return true;
+    }
+
+    private void rzTryStart(float rawX, float rawY) {
+        if (!rzCanStart()) return;
+        int[] loc = new int[2];
+        board.getLocationOnScreen(loc);
+        float cx = (rawX - loc[0]) / s, cy = (rawY - loc[1]) / s;
+        int idx = rzHit(cx, cy);
+        if (idx < 0) return;
+        rzCutKey = rzCuts.get(idx).key;
+        rzDownRawX = rawX; rzDownRawY = rawY;
+        rzCandidate = true;
+        h.removeCallbacks(rzArmRun);
+        int t = android.view.ViewConfiguration.getLongPressTimeout() - 80;
+        if (t > 330) t = 330;
+        if (t < 60) t = 60;
+        h.postDelayed(rzArmRun, t);
+    }
+
+    private void rzCancelPending() {
+        rzCandidate = false;
+        h.removeCallbacks(rzArmRun);
+    }
+
+    private void rzArm() {
+        if (!rzCandidate || rzDragging) return;
+        if (!rzCanStart()) { rzCancelPending(); return; }
+        int idx = -1;
+        for (int i = 0; i < rzCuts.size(); i++) if (rzCuts.get(i).key.equals(rzCutKey)) { idx = i; break; }
+        if (idx < 0) { rzCancelPending(); return; }
+        RzCut g = rzCuts.get(idx);
+        rzCandidate = false;
+        rzDragging = true;
+        rzKeepYt = !homeYtCells.isEmpty();
+        rzCutAxis = g.axis; rzStartD = g.d; rzLo = g.lo; rzHi = g.hi;
+        try { board.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Throwable ignored) { }
+        try { Toast.makeText(this, arabic() ? "\u0627\u0633\u062d\u0628 \u0644\u0636\u0628\u0637 \u0627\u0644\u062d\u062c\u0645" : "Drag to resize", Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+        // la pulsación ya es nuestra: los hijos (mapa, botones, video) reciben cancelar
+        MotionEvent c = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, rzDownRawX, rzDownRawY, 0);
+        try { super.dispatchTouchEvent(c); } catch (Throwable ignored) { }
+        c.recycle();
+    }
+
+    private void rzDragMove(float rawX, float rawY) {
+        if (rzCutKey == null) return;
+        float d = rzStartD + ((rzCutAxis == 0 ? rawX - rzDownRawX : rawY - rzDownRawY) / s);
+        if (d < rzLo) d = rzLo;
+        if (d > rzHi) d = rzHi;
+        Float old = rzOps.get(rzCutKey);
+        float od = old != null ? old.floatValue() : 0f;
+        if (Math.abs(d - od) < 0.35f) return;
+        rzOps.put(rzCutKey, Float.valueOf(d));
+        if (rzRebuildPosted) return;
+        long wait = rzLastBuildAt + 26 - SystemClock.uptimeMillis();
+        if (wait < 0) wait = 0;
+        rzRebuildPosted = true;
+        if (wait <= 0) h.post(rzBuildRun); else h.postDelayed(rzBuildRun, wait);
+    }
+
+    private void rzBuildTick() {
+        rzRebuildPosted = false;
+        if (!rzDragging) return;
+        rzLastBuildAt = SystemClock.uptimeMillis();
+        if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
+    }
+
+    private void rzDragEnd(boolean cancel) {
+        if (!rzDragging) return;
+        String key = rzCutKey;
+        rzDragging = false;
+        rzCandidate = false;
+        h.removeCallbacks(rzArmRun);
+        h.removeCallbacks(rzBuildRun);
+        rzRebuildPosted = false;
+        Float cur = key != null ? rzOps.get(key) : null;
+        float have = cur != null ? cur.floatValue() : 0f;
+        if (key != null) {
+            if (cancel) {
+                if (have != rzStartD) { rzOps.put(key, Float.valueOf(rzStartD)); if (root.getWidth() > 0) build(root.getWidth(), root.getHeight()); }
+            } else if (cur != null) {
+                if (Math.abs(have) < 0.5f) rzOps.remove(key);
+                if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
+            }
+        }
+        if (rzKeepYt) {
+            rzKeepYt = false;
+            for (YouTubePane p : rzYtStash.values()) { try { p.destroy(); } catch (Throwable ignored) { } }
+            rzYtStash.clear();
+        }
+        rzSaveOps();
+        rzCutKey = null;
+    }
 
     private void rebuild() {
         builtW = 0;
@@ -19586,6 +21025,7 @@ public class Main extends Activity {
                 prefs.edit().putString("nav_app", i == 0 ? "internal" : gmapsNow).apply();
                 if (!"internal".equals(prefs.getString("nav_app", null)) && Nav.active != null) {
                     Nav.stop(Main.this);
+                    forgetNavDest();
                     LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
                     updateNavHud();
                     if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
@@ -21837,6 +23277,7 @@ public class Main extends Activity {
             // si deja la navegación integrada, la ruta en curso se detiene (si no, el recuadro de guía quedaba en el mapa)
             if ("nav_app".equals(key) && !"internal".equals(prefs.getString("nav_app", null)) && Nav.active != null) {
                 Nav.stop(Main.this);
+                forgetNavDest();
                 // sin esto el recuadro de guía seguía en el mapa hasta tocarlo (Andrés, Picanto 16 nov.)
                 LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
                 updateNavHud();

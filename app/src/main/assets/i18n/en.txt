@@ -2892,3 +2892,13 @@ One-button split needs Android 12L or newer on this screen	One-button split need
 Choose the two apps for the split in Settings → Home screen	Choose the two apps for the split in Settings → Home screen
 Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.	Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.
 This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.	This theme's home screen has no top bar, so the Split button is not shown there. Choose “One-button split” for a bar button or open the split from here.
+Nearest mosque based on	Nearest mosque based on
+Where the automatic nearest mosque is looked up: around the car, or around the destination you are heading to in the built-in map navigation. Without a destination, the car's location is used	Where the automatic nearest mosque is looked up: around the car, or around the destination you are heading to in the built-in map navigation. Without a destination, the car's location is used
+Car's location	Car's location
+Navigation destination	Navigation destination
+Choose the nearest mosque to the navigation destination: its iqama comes from the official «Kuwait Mosques» app	Choose the nearest mosque to the navigation destination: its iqama comes from the official «Kuwait Mosques» app
+Searches OpenStreetMap for the nearest mosque around the navigation destination	Searches OpenStreetMap for the nearest mosque around the navigation destination
+Looks for it again now around the navigation destination and updates the iqama	Looks for it again now around the navigation destination and updates the iqama
+Searches OpenStreetMap again around the navigation destination and takes the nearest mosque	Searches OpenStreetMap again around the navigation destination and takes the nearest mosque
+OpenStreetMap (open data): the nearest mosque is taken from the navigation destination. Iqama times come only from Kuwait's official mosques	OpenStreetMap (open data): the nearest mosque is taken from the navigation destination. Iqama times come only from Kuwait's official mosques
+Looking for the nearest mosque near the destination…	Looking for the nearest mosque near the destination…

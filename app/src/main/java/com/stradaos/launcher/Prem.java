@@ -10,10 +10,10 @@ import android.graphics.Canvas;
 final class Prem {
     private Prem() { }
 
-    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID};
+    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID, Otis.ID, Otis.ID1, Otis.ID2};
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id); }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Otis.owns(id); }
 
     /** KuwaitStyle: todos los temas incluidos, sin pagos ni códigos. */
     static boolean free(String id) { return known(id); }
@@ -29,13 +29,27 @@ final class Prem {
     static boolean cockpit() { return Cockpit.ID.equals(style); }
     /** Mirage Glass (2.46): vidrio sobre un fondo elegido; no es de la familia Faro (arma todo con sus propias piezas). */
     static boolean mirage() { return Mirage.ID.equals(style); }
-    /** Faro, Carbono, Premium Cards y Sport Cockpit comparten el mapa limpio y las piezas de las tarjetas. */
-    static boolean faroFam() { return faro() || carb() || cards() || cockpit(); }
+    /** OTIS Style: azul noche con dorado, velocímetro neón y tarjetas con marco dorado. */
+    static boolean otis() { return Otis.ID.equals(style); }
+    /** OTIS Style 1: fibra de carbono, tacómetro a la izquierda, mapa, oraciones y música oscura. */
+    static boolean otis1() { return Otis.ID1.equals(style); }
+    /** OTIS Style 2: variante con el coche bajo el tacómetro y la tarjeta de la iqama ámbar. */
+    static boolean otis2() { return Otis.ID2.equals(style); }
+    /** Los tres temas OTIS comparten la barra de apps al costado y las piezas propias de Otis. */
+    static boolean otFam() { return otis() || otis1() || otis2(); }
+    /** Faro, Carbono, Premium Cards, Sport Cockpit y OTIS Style comparten el mapa limpio y las piezas de las tarjetas. */
+    static boolean faroFam() { return faro() || carb() || cards() || cockpit() || otFam(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
     static boolean mapOnlyOk() { return Aurora.ID.equals(style); }
 
-    static String name(String id) { return Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : "Aurora"; }
+    static String name(String id) { return Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : Otis.ID.equals(id) ? "OTIS Style" : Otis.ID1.equals(id) ? "OTIS Style 1" : Otis.ID2.equals(id) ? "OTIS Style 2" : "Aurora"; }
     static String desc(String id) {
+        if (Otis.ID1.equals(id))
+            return "Sport-luxury carbon theme: red glow line and glass tab with the date and time on top, a slim app rail on the side, a 0–8 tachometer with red and cyan arcs on the left, the night map with its search pill, compass and zoom, the prayer card with the golden mosque icon, the next prayer and the iqama countdown, and the player with the cover flanked by cyan and red waveforms, three controls and the oil strip below.";
+        if (Otis.ID2.equals(id))
+            return "Sport carbon theme with the clock and weather at the top left: a slim app rail on the side, the 0–8 tachometer with cyan and red arcs and the vehicle pill under it, the night map with the search pill, compass and zoom, the prayer card with the highlighted next prayer and the amber iqama box, and the player with the cover, a centered two-tone waveform, the progress row and the big round pause button.";
+        if (Otis.ID.equals(id))
+            return "Deep night blue with gold trim: a golden line and a glass tab with the clock, date and weather on top. On the side, a slim app rail; the map framed in gold with the destination search and the compass; the prayer card with the golden mosque, the next prayer, the iqama countdown and the five prayers with their icons; the player with cover art, a glowing waveform, the title, the progress and its controls; the neon speedometer with the gear and SPORT badge; and the oil box with its bar. Light mode turns everything pearl white with gold borders.";
         if (Mirage.ID.equals(id))
             return "Glass cards over the wallpaper you choose (9 included or your own image). The StradaOS Link phone window sits on one side and, with no phone, shows the live map. The time, the weather, the speedometer in its three styles and the player with the album art behind the glass. Long-press an empty spot of the wallpaper to change it.";
         if (Cockpit.ID.equals(id))
@@ -51,14 +65,14 @@ final class Prem {
             : "Background with a soft, grainy color arc, translucent cards, a big clock with music, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.";
     }
 
-    static int base(boolean l) { return mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
-    static int glass(boolean l) { return faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
-    static int glassEdge(boolean l) { return faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
-    static int pill(boolean l) { return faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
-    static int pillEdge(boolean l) { return faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
-    static int pillIcon(boolean l) { return faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
-    static int soft(boolean l) { return faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
-    static float mapAlpha(boolean l) { return faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
+    static int base(boolean l) { return otFam() ? Otis.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
+    static int glass(boolean l) { return otFam() ? Otis.glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
+    static int glassEdge(boolean l) { return otFam() ? Otis.glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
+    static int pill(boolean l) { return otFam() ? Otis.pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
+    static int pillEdge(boolean l) { return otFam() ? Otis.pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
+    static int pillIcon(boolean l) { return otFam() ? Otis.pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
+    static int soft(boolean l) { return otFam() ? Otis.softCol(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
+    static float mapAlpha(boolean l) { return otFam() ? Otis.mapAlpha(l) : faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
 
     private static Bitmap cache;
     private static String cacheKey;
@@ -86,13 +100,15 @@ final class Prem {
             return b;
         }
         Canvas c = new Canvas(b);
-        if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
+        if (otFam()) Otis.paint(c, bw, bh, light, accent);
+        else if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
         else if (cards()) Cards.paint(c, bw, bh, light, accent);
         else if (carb()) Carbono.paint(c, bw, bh, light, accent);
         else if (faro()) Faro.paint(c, bw, bh, light, accent);
         else if (cob()) Cobalto.paint(c, bw, bh, light, accent);
         else Aurora.paint(c, bw, bh, light, accent);
-        if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
+        if (otFam()) Aurora.grain(b, Otis.grain(light));
+        else if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
         else if (cards()) Aurora.grain(b, Cards.grain(light));
         else if (carb()) Carbono.texture(b, light);
         else if (faro()) Aurora.grain(b, Faro.grain(light)); else Aurora.grain(b, light);

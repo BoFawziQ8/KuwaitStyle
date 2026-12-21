@@ -4,8 +4,10 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
@@ -50,6 +52,65 @@ public class PlayerArt extends View {
         invalidate();
     }
 
+    /** OTIS Style: sin carátula, una onda viva (degradado turquesa → dorado) que se mueve mientras suena. */
+    private boolean sampleArt, sampleOn;
+    private final Paint smpBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint smpGlow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint smpCore = new Paint(Paint.ANTI_ALIAS_FLAG);
+    void setSampleArt(boolean on) {
+        sampleArt = on;
+        invalidate();
+    }
+    void setSampleOn(boolean on) {
+        if (sampleOn != on) {
+            sampleOn = on;
+            invalidate();
+        }
+    }
+
+    private void drawSample(Canvas c, float side, float k) {
+        boolean light = Main.LIGHT;
+        float l = box.left, t = box.top, r = box.right, b = box.bottom;
+        smpBg.setShader(new LinearGradient(l, t, r, b,
+            light ? new int[]{0xFF2AA7BC, 0xFF1B6C8C, 0xFF17405E, 0xFFB98A47} : new int[]{0xFF1FA3B8, 0xFF0F5876, 0xFF0B2B46, 0xFFC08C48},
+            new float[]{0f, 0.36f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(box, k, k, smpBg);
+        smpBg.setShader(new RadialGradient(l + (r - l) * 0.22f, t + (b - t) * 0.18f, side * 0.75f, new int[]{0x66A8F0FF, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(box, k, k, smpBg);
+        smpBg.setShader(new RadialGradient(l + (r - l) * 0.86f, t + (b - t) * 0.62f, side * 0.62f, new int[]{0x77FFD98A, 0x00000000}, new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+        c.drawRoundRect(box, k, k, smpBg);
+        smpBg.setShader(null);
+        float cy = box.centerY() + side * 0.02f;
+        smpCore.setStyle(Paint.Style.STROKE);
+        smpCore.setStrokeCap(Paint.Cap.ROUND);
+        smpCore.setStrokeWidth(Math.max(1f, side * 0.006f));
+        smpCore.setColor(0x66FFE7B0);
+        c.drawLine(l + side * 0.14f, cy, l + side * 0.86f, cy, smpCore);
+        float[] hs = {0.10f, 0.20f, 0.33f, 0.18f, 0.26f, 0.13f, 0.07f};
+        float step = side * 0.085f, bw = side * 0.030f;
+        float x0 = box.centerX() - step * (hs.length - 1) / 2f;
+        double now = System.nanoTime() / 1000000.0;
+        for (int i = 0; i < hs.length; i++) {
+            float amp = 1f;
+            if (sampleOn) {
+                float a = (float) Math.abs(Math.sin(now * 0.0052 + i * 0.95));
+                float b2 = (float) Math.abs(Math.sin(now * 0.0031 + i * 1.7 + 0.6));
+                amp = 0.35f + 0.95f * (0.6f * a + 0.4f * b2);
+            }
+            float bh = Math.max(2f, hs[i] * side * amp);
+            float x = x0 + i * step;
+            smpGlow.setStyle(Paint.Style.STROKE);
+            smpGlow.setStrokeCap(Paint.Cap.ROUND);
+            smpGlow.setStrokeWidth(bw * 2.4f);
+            smpGlow.setColor(0x33FFE7B0);
+            c.drawLine(x, cy - bh, x, cy + bh, smpGlow);
+            smpCore.setStrokeWidth(bw);
+            smpCore.setColor(i == 2 || i == 4 ? 0xFFFBE7B4 : 0xFFE9C680);
+            c.drawLine(x, cy - bh, x, cy + bh, smpCore);
+        }
+        if (sampleOn) postInvalidateOnAnimation();
+    }
+
     private void drawTile(Canvas c, float w, float h) {
         float side = Math.min(w, h), k = side * 0.18f;
         box.set((w - side) / 2, (h - side) / 2, (w + side) / 2, (h + side) / 2);
@@ -62,6 +123,8 @@ public class PlayerArt extends View {
             sh.setLocalMatrix(m);
             art.setShader(sh);
             c.drawRoundRect(box, k, k, art);
+        } else if (sampleArt) {
+            drawSample(c, side, k);
         } else {
             c.drawRoundRect(box, k, k, bg);
             if (placeholder != null && !viz) {
@@ -242,7 +305,7 @@ public class PlayerArt extends View {
         else if (tile) drawTile(c, w, h);
         else if (square) drawSquare(c, w, h);
         else drawRound(c, w, h);
-        if (viz) drawViz(c, w, h);
+        if (viz && !sampleArt) drawViz(c, w, h);
     }
 
     private void drawRound(Canvas c, float w, float h) {

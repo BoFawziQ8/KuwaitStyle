@@ -49,7 +49,7 @@ final class Faro {
     static int pill(boolean l) { return Prem.carb() ? Carbono.pill(l) : Prem.cards() ? Cards.pill(l) : Prem.cockpit() ? Cockpit.pill(l) : l ? 0xD9FFFFFF : 0xE6141519; }
     private static int pill0(boolean l) { return l ? 0xD9FFFFFF : 0xE6141519; }
     static int pillEdge(boolean l) { return Prem.carb() ? Carbono.pillEdge(l) : Prem.cards() ? Cards.pillEdge(l) : Prem.cockpit() ? Cockpit.pillEdge(l) : l ? 0xF2FFFFFF : 0x1AFFFFFF; }
-    static int pillIcon(boolean l) { return Prem.carb() ? Carbono.pillIcon(l) : Prem.cards() ? Cards.pillIcon(l) : Prem.cockpit() ? Cockpit.pillIcon(l) : l ? 0xFF1C1E23 : 0xFFEDEEF1; }
+    static int pillIcon(boolean l) { return Prem.otFam() ? Otis.pillIcon(l) : Prem.carb() ? Carbono.pillIcon(l) : Prem.cards() ? Cards.pillIcon(l) : Prem.cockpit() ? Cockpit.pillIcon(l) : l ? 0xFF1C1E23 : 0xFFEDEEF1; }
     static int soft(boolean l) { return Prem.carb() ? Carbono.soft(l) : Prem.cards() ? Cards.soft(l) : Prem.cockpit() ? Cockpit.soft(l) : l ? 0x0F000000 : 0x14FFFFFF; }
     /** Recuadro de los botones de la barra y de los controles del mapa. */
     static int tile(boolean l) { return Prem.carb() ? Carbono.tile(l) : Prem.cards() ? Cards.tile(l) : Prem.cockpit() ? Cockpit.tile(l) : l ? 0xFFFFFFFF : 0xFF202328; }

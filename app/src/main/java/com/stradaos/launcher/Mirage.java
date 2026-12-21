@@ -448,7 +448,7 @@ final class Mirage {
         @Override protected void onDraw(Canvas c) {
             int w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
-            Object key = art != null && !art.isRecycled() ? art : (Object) "none";
+            Object key = art != null && !art.isRecycled() ? art : (viz ? "viz" : "none");
             if (comp == null || compOf != key || compW != w || compH != h) build(w, h, key);
             if (comp != null) {
                 BitmapShader sh = new BitmapShader(comp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
@@ -468,7 +468,7 @@ final class Mirage {
             compOf = key; compW = w; compH = h;
             float k = Math.min(1f, 640f / Math.max(w, h));
             int cw = Math.max(8, Math.round(w * k)), ch = Math.max(8, Math.round(h * k));
-            Bitmap src = art != null && !art.isRecycled() ? art : placeholder(cw, ch);
+            Bitmap src = art != null && !art.isRecycled() ? art : placeholder(cw, ch, viz);
             try {
                 if (comp == null || comp.getWidth() != cw || comp.getHeight() != ch) {
                     if (comp != null) comp.recycle();
@@ -507,14 +507,14 @@ final class Mirage {
             if (src != art) src.recycle();
         }
 
-        /** Sin carátula: degradado del acento a un vino oscuro, con la nota en la parte de arriba. */
-        private Bitmap placeholder(int w, int h) {
+        /** Sin carátula: degradado del acento a un vino oscuro, con la nota arriba (salvo que el visualizador ocupe el centro). */
+        private Bitmap placeholder(int w, int h, boolean noNote) {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas c = new Canvas(b);
             Paint p = new Paint(Paint.DITHER_FLAG);
             p.setShader(new LinearGradient(0, 0, w, h, accent | 0xFF000000, 0xFF5A1020, Shader.TileMode.CLAMP));
             c.drawRect(0, 0, w, h, p);
-            if (note != null) {
+            if (note != null && !noNote) {
                 float sz = Math.min(w, h) * (horizontal ? 0.42f : 0.30f);
                 float cx = horizontal ? w * 0.84f : w / 2f, cy = horizontal ? h / 2f : h * 0.26f;
                 Paint np = new Paint(Paint.FILTER_BITMAP_FLAG);
