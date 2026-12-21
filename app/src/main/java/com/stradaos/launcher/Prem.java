@@ -62,7 +62,7 @@ final class Prem {
             return "Charcoal background (pearl in light mode) with a diagonal beam of light. On the left, the speedometer and a top-down car that turns its headlights on at night; in the center, the map blended into the background; on the right, the hourly weather and your upcoming maintenance, with the player and the app bar below.";
         return Cobalto.ID.equals(id)
             ? "Night blue in three columns: the map fades into the player with a round cover, and your vehicle shows the speedometer on top, its photo in the middle and maintenance below. The temperature sits above the map."
-            : "Background with a soft, grainy color arc, translucent cards, a big clock with music, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.";
+            : "Background with a soft, grainy color arc, translucent cards, a big clock with audio, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.";
     }
 
     static int base(boolean l) { return otFam() ? Otis.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }

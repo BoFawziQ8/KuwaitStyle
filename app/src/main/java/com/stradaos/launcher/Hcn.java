@@ -253,7 +253,7 @@ class Hcn {
             PackageManager pm = ctx.getPackageManager();
             l = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)));
         } catch (Throwable e) {
-            l = I18n.t("Music");
+            l = I18n.t("Audio");
         }
         labelPkg = pkg;
         labelText = l;

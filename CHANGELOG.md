@@ -2,6 +2,9 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.31
+- **«Audio» instead of «Music», with a generic speaker icon**: the app's own audio player is now called Audio (صوتيات) everywhere — the settings sidebar and its section title, the dock button and its function picker, the player cards and the empty-player screen in every theme, and the theme names and descriptions — and the music-note icon was replaced everywhere by a speaker icon. References to external music apps (Music app, Bluetooth music, YouTube Music…) are unchanged.
+
 ## KuwaitStyle 1.0.30
 - **All audio pauses during a call**: as soon as a call rings or is answered, KuwaitStyle pauses everything it is playing — Quran recitation, Radio 51, YouTube and video windows, the home video card, the adhan, and navigation voice. When the call ends, only what the call itself paused resumes where it left off; anything you had paused yourself stays paused. Covers the incoming ring, answered calls and missed calls, and the car media keys cannot restart audio while the call is on.
 - **Phone-state permission asked once for every theme**: so KuwaitStyle can tell when a call starts, it asks once for the phone-state permission right after the home screen is ready, on all themes (not only the OTIS ones). If you decline, nothing else changes.

@@ -3,7 +3,7 @@ Radio	الراديو
 Camera	الكاميرا
 Files	الملفات
 Settings	الإعدادات
-Music	الموسيقى
+Audio	صوتيات
 Navigation	الملاحة
 Browser	المتصفح
 Web browser	متصفح الويب
@@ -33,7 +33,7 @@ Reset ({})	استعادة الافتراضي ({})
 Button reset	تمت استعادة الزر
 Close	إغلاق
 Close  ✕	إغلاق  ✕
-★  StradaOS functions (Music, Navigation, Android Auto…)	★  وظائف StradaOS (الموسيقى، الملاحة، Android Auto…)
+★  StradaOS functions (Audio, Navigation, Android Auto…)	★  وظائف StradaOS (الصوتيات، الملاحة، Android Auto…)
 What does button {} open?	ماذا يفتح الزر {}؟
 Button {} function	وظيفة الزر {}
 Button {} name (empty = the app's name)	اسم الزر {} (فارغ = اسم التطبيق)
@@ -1061,31 +1061,31 @@ Exclusive themes for those who support StradaOS with a donation. Every feature s
 In use	مستخدم
 Theme applied:	تم تطبيق السمة:
 Classic	كلاسيكي
-Music on the left	الموسيقى على اليسار
+Audio on the left	الصوتيات على اليسار
 Wide map	خريطة واسعة
 Minimal	بسيط
-Vehicle on the left, map in the middle and music on the right	المركبة على اليسار والخريطة في الوسط والموسيقى على اليمين
-Map on top; below, vehicle on the left and music on the right	الخريطة في الأعلى؛ وفي الأسفل المركبة على اليسار والموسيقى على اليمين
-Music on the left, map in the middle and vehicle on the right	الموسيقى على اليسار والخريطة في الوسط والمركبة على اليمين
-Map on top; below, music on the left and vehicle on the right	الخريطة في الأعلى؛ وفي الأسفل الموسيقى على اليسار والمركبة على اليمين
-No vehicle card: wider map, speedometer bottom left and music on the right	بدون بطاقة المركبة: خريطة أعرض وعداد السرعة أسفل اليسار والموسيقى على اليمين
-No vehicle card: taller map with the speedometer bottom left and full-width music	بدون بطاقة المركبة: خريطة أطول مع عداد السرعة أسفل اليسار والموسيقى بعرض الشاشة
-Music on the left, speedometer bottom right, connection panel folded and compact bar	الموسيقى على اليسار وعداد السرعة أسفل اليمين ولوحة الاتصال مطوية وشريط مضغوط
-Almost full map: speedometer bottom right, connection panel folded, full-width music and compact bar	خريطة شبه كاملة: عداد السرعة أسفل اليمين ولوحة الاتصال مطوية والموسيقى بعرض الشاشة وشريط مضغوط
+Vehicle on the left, map in the middle and audio on the right	المركبة على اليسار والخريطة في الوسط والصوتيات على اليمين
+Map on top; below, vehicle on the left and audio on the right	الخريطة في الأعلى؛ وفي الأسفل المركبة على اليسار والصوتيات على اليمين
+Audio on the left, map in the middle and vehicle on the right	الصوتيات على اليسار والخريطة في الوسط والمركبة على اليمين
+Map on top; below, audio on the left and vehicle on the right	الخريطة في الأعلى؛ وفي الأسفل الصوتيات على اليسار والمركبة على اليمين
+No vehicle card: wider map, speedometer bottom left and audio on the right	بدون بطاقة المركبة: خريطة أعرض وعداد السرعة أسفل اليسار والصوتيات على اليمين
+No vehicle card: taller map with the speedometer bottom left and full-width audio	بدون بطاقة المركبة: خريطة أطول مع عداد السرعة أسفل اليسار والصوتيات بعرض الشاشة
+Audio on the left, speedometer bottom right, connection panel folded and compact bar	الصوتيات على اليسار وعداد السرعة أسفل اليمين ولوحة الاتصال مطوية وشريط مضغوط
+Almost full map: speedometer bottom right, connection panel folded, full-width audio and compact bar	خريطة شبه كاملة: عداد السرعة أسفل اليمين ولوحة الاتصال مطوية والصوتيات بعرض الشاشة وشريط مضغوط
 Each theme adapts on its own to the screen orientation.	يتكيف كل مظهر تلقائيًا مع اتجاه الشاشة.
 Premium theme	سمة مميزة
 Aurora in use	Aurora قيد الاستخدام
 The theme lays out the home screen. The cards, bar and speedometer here are used again when you remove it in Personalization.	السمة ترتب الشاشة الرئيسية. تُستخدم البطاقات والشريط وعداد السرعة هنا مجددًا عند إزالتها من التخصيص.
 Premium theme removed	تمت إزالة السمة المميزة
 Premium	مميز
-Background with a soft, grainy color arc, translucent cards, a big clock with music, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.	خلفية بقوس لوني ناعم ومحبب، وبطاقات شفافة، والساعة كبيرة مع الموسيقى والمركبة والطقس في الأعلى، والخريطة بعرض الشاشة وشريط على شكل كبسولة. زر «الخريطة فقط» يكبّر الخريطة.
+Background with a soft, grainy color arc, translucent cards, a big clock with audio, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.	خلفية بقوس لوني ناعم ومحبب، وبطاقات شفافة، والساعة كبيرة مع الصوتيات والمركبة والطقس في الأعلى، والخريطة بعرض الشاشة وشريط على شكل كبسولة. زر «الخريطة فقط» يكبّر الخريطة.
 Follows the light or dark mode from Appearance.	تتبع الوضع الفاتح أو الداكن من المظهر.
 Remove the premium theme	إزالة السمة المميزة
 Apply	تطبيق
 Test version: can be applied without a code.	نسخة تجريبية: يمكن تطبيقها دون رمز.
 Coming soon with a donation. All features stay free.	قريبًا مع تبرع. تبقى كل الميزات مجانية.
 Cobalt	كوبالت
-Night blue in three columns: the map fades into the player with a round cover, and your vehicle shows the speedometer on top, its photo in the middle and maintenance below. The temperature sits above the map.	أزرق ليلي في ثلاثة أعمدة: تتلاشى الخريطة حتى مشغّل الموسيقى ذي الغلاف الدائري، وتعرض مركبتك عداد السرعة في الأعلى وصورتها في الوسط والصيانة في الأسفل. درجة الحرارة فوق الخريطة.
+Night blue in three columns: the map fades into the player with a round cover, and your vehicle shows the speedometer on top, its photo in the middle and maintenance below. The temperature sits above the map.	أزرق ليلي في ثلاثة أعمدة: تتلاشى الخريطة حتى مشغّل الصوتيات ذي الغلاف الدائري، وتعرض مركبتك عداد السرعة في الأعلى وصورتها في الوسط والصيانة في الأسفل. درجة الحرارة فوق الخريطة.
 Free	مجاني
 Free for everyone. Upcoming premium themes will be unlocked with a donation.	مجاني للجميع. ستُفتح السمات المميزة القادمة بتبرع.
 Speed camera	رادار
@@ -1132,7 +1132,7 @@ Black	أسود
 No maintenance scheduled	لا توجد صيانة مجدولة
 Tap to add one	اضغط لإضافة واحدة
 Navigate	تنقّل
-Music playing	موسيقى قيد التشغيل
+Audio playing	صوتيات قيد التشغيل
 Tap to see the song	اضغط لرؤية الأغنية
 See the song from your apps	عرض أغنية تطبيقاتك
 To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	لعرض الأغنية والفنان والغلاف من Spotify وYouTube Music وتطبيقات أخرى، يحتاج StradaOS إلى «الوصول إلى الإشعارات». يستخدمه فقط لقراءة ما يتم تشغيله: لا يحفظ أو يرسل أي شيء.
@@ -2238,7 +2238,7 @@ Always	دائمًا
 Never	أبدًا
 Screen's music	موسيقى الشاشة
 How beeps sound	كيف تُسمع الصفارات
-Like navigation: lowers the music or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	مثل الملاحة: تخفض الموسيقى أو الراديو لحظة ثم تستمر. إذا لم تسمع الصفارة أو صمت الراديو، جرّب الخيار الآخر
+Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	مثل الملاحة: تخفض الصوتيات أو الراديو لحظة ثم تستمر. إذا لم تسمع الصفارة أو صمت الراديو، جرّب الخيار الآخر
 Like navigation	مثل الملاحة
 Like a notification (before)	مثل الإشعار (سابقًا)
 Test the beep	تجربة الصفارة
@@ -2735,11 +2735,11 @@ Looking for the nearest mosque…	جارٍ البحث عن أقرب مسجد…
 Could not find a nearby mosque. Check the connection or the location	تعذّر إيجاد مسجد قريب. تحقق من الاتصال أو الموقع
 No connection	لا يوجد اتصال
 Extra window next to the map	نافذة إضافية بجانب الخريطة
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). With the Classic style both are available	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي مع التخطيط الكلاسيكي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية ويبقى المشغّل في مكانه من القالب (الموسيقى يسارًا، خريطة واسعة والمبسّط تستخدمها افتراضيًا). مع القالب الكلاسيكي يتوفر الخياران
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). With the Classic style both are available	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي مع التخطيط الكلاسيكي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية ويبقى المشغّل في مكانه من القالب (الصوتيات يسارًا، خريطة واسعة والمبسّط تستخدمها افتراضيًا). مع القالب الكلاسيكي يتوفر الخياران
 OTIS: deep dark cockpit colors with mint accents and a split home screen (map + prayer times). Classic keeps the current colors	OTIS: ألوان قمرة قيادة داكنة مع لمسات نعناعية وشاشة رئيسية مقسومة (خريطة + مواقيت الصلاة). الكلاسيكي يحتفظ بالألوان الحالية
 Prayer times card	بطاقة مواقيت الصلاة
 The home card shows today's prayer times, the countdown to the next prayer and the mosque's iqama. In the Classic layout it sits on the right card while the audio player moves to the extra window next to the map; in the other layouts and themes it takes the place of the player card	تعرض بطاقة الشاشة الرئيسية مواقيت الصلاة اليوم والعد التنازلي للصلاة القادمة وإقامة المسجد. في التخطيط الكلاسيكي تكون على البطاقة اليمنى بينما ينتقل مشغّل الصوتيات إلى النافذة الإضافية بجانب الخريطة؛ وفي بقية التخطيطات والسمات تحل مكان بطاقة المشغّل
-The player card shows today's prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the music player on that card	تعرض بطاقة المشغّل مواقيت الصلاة اليوم والإقامة (وفي خلفيتها الغلاف والموسيقى). إذا أخفيتها تتسع الخريطة. أوقف بطاقة الصلاة من الإعدادات ← مواقيت الصلاة لإبقاء مشغّل الموسيقى على تلك البطاقة
+The player card shows today's prayer times and iqama (with the cover and audio behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the audio player on that card	تعرض بطاقة المشغّل مواقيت الصلاة اليوم والإقامة (وفي خلفيتها الغلاف والصوتيات). إذا أخفيتها تتسع الخريطة. أوقف بطاقة الصلاة من الإعدادات ← مواقيت الصلاة لإبقاء مشغّل الصوتيات على تلك البطاقة
 YouTube is not installed	يوتيوب غير مثبّت
 Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	فعّل «عرض الإقامة» في الإعدادات ← مواقيت الصلاة لرؤية أوقات المسجد هنا
 Choose a mosque in Settings → Prayer times to see its iqama here	اختر مسجداً في الإعدادات ← مواقيت الصلاة لرؤية إقامته هنا
@@ -2769,12 +2769,12 @@ Iqama times	أوقات الإقامة
 Completed the Holy Quran (khatm)	تم ختم القرآن الكريم
 YouTube	YouTube
 Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden	الخريطة يسارًا ونافذة يوتيوب يمينًا مع شريط مواقيت الصلاة والعدّ التنازلي للمتبقي في الأعلى؛ بطاقة السيارة مخفية
-Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below	الخريطة ويوتيوب جنبًا إلى جنب في الأعلى مع شريط مواقيت الصلاة داخل نافذة يوتيوب؛ وشريط الموسيقى بالأسفل
+Map and YouTube side by side on top with the prayer times bar inside the YouTube window; audio bar below	الخريطة ويوتيوب جنبًا إلى جنب في الأعلى مع شريط مواقيت الصلاة داخل نافذة يوتيوب؛ وشريط الصوتيات بالأسفل
 Search YouTube or paste a link	ابحث في يوتيوب أو الصق رابطًا
 Could not open YouTube here	تعذّر فتح يوتيوب هنا
 Popup	منبثق
 Split	سبليت
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي مع التخطيط الكلاسيكي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية ويبقى المشغّل في مكانه من القالب (الموسيقى يسارًا، خريطة واسعة والمبسّط تستخدمها افتراضيًا). YouTube: ثيم يوتيوب الكامل (الخريطة + نافذة يوتيوب مع شريط مواقيت الصلاة في الأعلى)، وهو أيضًا في قائمة الثيمات. مع القالب الكلاسيكي يتوفر الخياران
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوتيات (الافتراضي مع التخطيط الكلاسيكي): يبقى المشغّل ظاهرًا بينما تعرض بطاقة اليمين مواقيت الصلاة والإقامة. مواقيت الصلاة: تنتقل مواقيت اليوم والإقامة إلى النافذة الثانية ويبقى المشغّل في مكانه من القالب (الصوتيات يسارًا، خريطة واسعة والمبسّط تستخدمها افتراضيًا). YouTube: ثيم يوتيوب الكامل (الخريطة + نافذة يوتيوب مع شريط مواقيت الصلاة في الأعلى)، وهو أيضًا في قائمة الثيمات. مع القالب الكلاسيكي يتوفر الخياران
 Exit full screen	إنهاء ملء الشاشة
 The YouTube window floats over this theme. Switch to a free theme to dock it beside the map	نافذة يوتيوب تطفو فوق هذه السمة. حوّل إلى سمة مجانية لتثبيتها بجانب الخريطة
 The extra window needs a free theme. Switch to a free theme first	النافذة الإضافية تحتاج سمة مجانية. حوّل إلى سمة مجانية أولًا
@@ -2783,7 +2783,7 @@ YouTube opens as a floating window in this theme. Drag it by the prayer bar	يف
 The Quran bar is not shown in this theme	شريط القرآن لا يظهر في هذه السمة
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	الشاشة الرئيسية لهذه السمة بلا شريط علوي، لذلك لا يظهر شريط القرآن فيها. افتح المشغّل من هنا أو انتقل إلى سمة أخرى.
 Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme	أنماط السمات المخصصة تبني شاشتها الرئيسية بنفسها. يفتح يوتيوب كنافذة عائمة فوق أي سمة مخصصة (اسحبها من شريط الصلاة)؛ ونافذات المواقيت والصوت والودجات الإضافية تحتاج سمة مجانية
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوت (الافتراضي مع تخطيط «كلاسيك»): يبقى المشغّل ظاهرًا بينما تعرض البطاقة على اليمين مواقيت الصلاة والإقامة. المواقيت: تنتقل مواقيت اليوم والإقامة إلى تلك النافذة الثانية بينما يبقى المشغّل في مكانه داخل السمة (تستخدمها «الموسيقى على اليسار» و«خريطة واسعة» و«مبسّط» افتراضيًا). يوتيوب: نافذة ثانية بجانب الخريطة في أي سمة مجانية، أو نافذة عائمة فوق أنماط السمات المخصصة؛ كما توجد سمة يوتيوب الكاملة في قائمة السمات. الودجة: ودجات أندرويد في تلك النافذة الثانية كصفحات إضافية تسحب إليها (لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية)
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	تصغّر الخريطة المباشرة وتفتح نافذة ثانية بجانبها. مشغّل الصوت (الافتراضي مع تخطيط «كلاسيك»): يبقى المشغّل ظاهرًا بينما تعرض البطاقة على اليمين مواقيت الصلاة والإقامة. المواقيت: تنتقل مواقيت اليوم والإقامة إلى تلك النافذة الثانية بينما يبقى المشغّل في مكانه داخل السمة (تستخدمها «الصوتيات على اليسار» و«خريطة واسعة» و«مبسّط» افتراضيًا). يوتيوب: نافذة ثانية بجانب الخريطة في أي سمة مجانية، أو نافذة عائمة فوق أنماط السمات المخصصة؛ كما توجد سمة يوتيوب الكاملة في قائمة السمات. الودجة: ودجات أندرويد في تلك النافذة الثانية كصفحات إضافية تسحب إليها (لا يسمح أندرويد بذلك إلا إذا كان KuwaitStyle شاشة البداية)
 YouTube window player	مشغّل نافذة يوتيوب
 In the window	داخل النافذة
 Web page	صفحة الويب
@@ -2884,7 +2884,7 @@ Kuwait radio stations	محطات الراديو الكويتية
 Live radio stations via the official 51 service (51.com.kw/radio-live)	محطات إذاعية مباشرة عبر خدمة 51 الرسمية (51.com.kw/radio-live)
 The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	محطات الراديو العشر في خدمة 51 الرسمية (51.com.kw/radio-live)، تُشغَّل من بثوثها المباشرة العامة. KuwaitStyle غير تابع لخدمة 51.
 Audio on the idle screen	الصوتيات في شاشة السكون
-Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation	يعرض تحت الساعة ما يعمل من صوتيات: راديو 51 مع حالة الاتصال، أو مشغّل الموسيقى، أو تلاوة القرآن
+Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation	يعرض تحت الساعة ما يعمل من صوتيات: راديو 51 مع حالة الاتصال، أو مشغّل الصوتيات، أو تلاوة القرآن
 Change window	تغيير النافذة
 Hide this window	إخفاء هذه النافذة
 Photo…	الصورة…

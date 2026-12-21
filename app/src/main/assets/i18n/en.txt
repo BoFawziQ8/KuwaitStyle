@@ -3,7 +3,7 @@ Radio	Radio
 Camera	Camera
 Files	Files
 Settings	Settings
-Music	Music
+Audio	Audio
 Navigation	Navigation
 Browser	Browser
 Web browser	Web browser
@@ -33,7 +33,7 @@ Reset ({})	Reset ({})
 Button reset	Button reset
 Close	Close
 Close  ✕	Close  ✕
-★  StradaOS functions (Music, Navigation, Android Auto…)	★  StradaOS functions (Music, Navigation, Android Auto…)
+★  StradaOS functions (Audio, Navigation, Android Auto…)	★  StradaOS functions (Audio, Navigation, Android Auto…)
 What does button {} open?	What does button {} open?
 Button {} function	Button {} function
 Button {} name (empty = the app's name)	Button {} name (empty = the app's name)
@@ -1083,24 +1083,24 @@ Exclusive themes for those who support StradaOS with a donation. Every feature s
 In use	In use
 Theme applied:	Theme applied:
 Classic	Classic
-Music on the left	Music on the left
+Audio on the left	Audio on the left
 Wide map	Wide map
 Minimal	Minimal
-Vehicle on the left, map in the middle and music on the right	Vehicle on the left, map in the middle and music on the right
-Map on top; below, vehicle on the left and music on the right	Map on top; below, vehicle on the left and music on the right
-Music on the left, map in the middle and vehicle on the right	Music on the left, map in the middle and vehicle on the right
-Map on top; below, music on the left and vehicle on the right	Map on top; below, music on the left and vehicle on the right
-No vehicle card: wider map, speedometer bottom left and music on the right	No vehicle card: wider map, speedometer bottom left and music on the right
-No vehicle card: taller map with the speedometer bottom left and full-width music	No vehicle card: taller map with the speedometer bottom left and full-width music
-Music on the left, speedometer bottom right, connection panel folded and compact bar	Music on the left, speedometer bottom right, connection panel folded and compact bar
-Almost full map: speedometer bottom right, connection panel folded, full-width music and compact bar	Almost full map: speedometer bottom right, connection panel folded, full-width music and compact bar
+Vehicle on the left, map in the middle and audio on the right	Vehicle on the left, map in the middle and audio on the right
+Map on top; below, vehicle on the left and audio on the right	Map on top; below, vehicle on the left and audio on the right
+Audio on the left, map in the middle and vehicle on the right	Audio on the left, map in the middle and vehicle on the right
+Map on top; below, audio on the left and vehicle on the right	Map on top; below, audio on the left and vehicle on the right
+No vehicle card: wider map, speedometer bottom left and audio on the right	No vehicle card: wider map, speedometer bottom left and audio on the right
+No vehicle card: taller map with the speedometer bottom left and full-width audio	No vehicle card: taller map with the speedometer bottom left and full-width audio
+Audio on the left, speedometer bottom right, connection panel folded and compact bar	Audio on the left, speedometer bottom right, connection panel folded and compact bar
+Almost full map: speedometer bottom right, connection panel folded, full-width audio and compact bar	Almost full map: speedometer bottom right, connection panel folded, full-width audio and compact bar
 Each theme adapts on its own to the screen orientation.	Each theme adapts on its own to the screen orientation.
 Premium theme	Premium theme
 Aurora in use	Aurora in use
 The theme lays out the home screen. The cards, bar and speedometer here are used again when you remove it in Personalization.	The theme lays out the home screen. The cards, bar and speedometer here are used again when you remove it in Personalization.
 Premium theme removed	Premium theme removed
 Premium	Premium
-Background with a soft, grainy color arc, translucent cards, a big clock with music, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.	Background with a soft, grainy color arc, translucent cards, a big clock with music, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.
+Background with a soft, grainy color arc, translucent cards, a big clock with audio, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.	Background with a soft, grainy color arc, translucent cards, a big clock with audio, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.
 Follows the light or dark mode from Appearance.	Follows the light or dark mode from Appearance.
 Remove the premium theme	Remove the premium theme
 Apply	Apply
@@ -1131,7 +1131,7 @@ Black	Black
 No maintenance scheduled	No maintenance scheduled
 Tap to add one	Tap to add one
 Navigate	Navigate
-Music playing	Music playing
+Audio playing	Audio playing
 Tap to see the song	Tap to see the song
 See the song from your apps	See the song from your apps
 To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.
@@ -2238,7 +2238,7 @@ Always	Always
 Never	Never
 Screen's music	Screen's music
 How beeps sound	How beeps sound
-Like navigation: lowers the music or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	Like navigation: lowers the music or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one
+Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one
 Like navigation	Like navigation
 Like a notification (before)	Like a notification (before)
 Test the beep	Test the beep
@@ -2760,12 +2760,12 @@ Iqama times	Iqama times
 Completed the Holy Quran (khatm)	Completed the Holy Quran (khatm)
 YouTube	YouTube
 Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden	Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden
-Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below	Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below
+Map and YouTube side by side on top with the prayer times bar inside the YouTube window; audio bar below	Map and YouTube side by side on top with the prayer times bar inside the YouTube window; audio bar below
 Search YouTube or paste a link	Search YouTube or paste a link
 Could not open YouTube here	Could not open YouTube here
 Popup	Popup
 Split	Split
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available
 Exit full screen	Exit full screen
 The YouTube window floats over this theme. Switch to a free theme to dock it beside the map	The YouTube window floats over this theme. Switch to a free theme to dock it beside the map
 The extra window needs a free theme. Switch to a free theme first	The extra window needs a free theme. Switch to a free theme first
@@ -2774,7 +2774,7 @@ YouTube opens as a floating window in this theme. Drag it by the prayer bar	YouT
 The Quran bar is not shown in this theme	The Quran bar is not shown in this theme
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.
 Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme	Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)
 YouTube window player	YouTube window player
 In the window	In the window
 Web page	Web page
@@ -2876,7 +2876,7 @@ Kuwait radio stations	Kuwait radio stations
 Live radio stations via the official 51 service (51.com.kw/radio-live)	Live radio stations via the official 51 service (51.com.kw/radio-live)
 The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.
 Audio on the idle screen	Audio on the idle screen
-Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation	Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation
+Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation	Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation
 One-button split	One-button split
 Left app	Left app
 Right app	Right app

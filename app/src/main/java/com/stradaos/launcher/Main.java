@@ -3222,13 +3222,13 @@ public class Main extends Activity {
             sub = Quran.reciterLabel(arabic(), Quran.currentReciter()) + " · " + I18n.t(Quran.isLoading() ? "Loading…" : "Playing");
         } else if (musicIsPlaying()) {
             title = curTitle != null ? curTitle : curArtist;
-            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Music"));
+            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Audio"));
         } else if (Quran.isPaused()) {
             title = Quran.surahName(arabic(), Quran.currentSurah());
             sub = Quran.reciterLabel(arabic(), Quran.currentReciter()) + " · " + I18n.t("Paused");
         } else if (curTitle != null || curArtist != null) {
             title = curTitle != null ? curTitle : curArtist;
-            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Music"))
+            sub = (curTitle != null && curArtist != null ? curArtist + " · " : "") + (curSource != null ? I18n.t(curSource) : I18n.t("Audio"))
                     + " · " + I18n.t("Paused");
         }
         if (title == null) {
@@ -3596,7 +3596,7 @@ public class Main extends Activity {
                     android.graphics.Paint gp = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
                     gp.setShader(new android.graphics.LinearGradient(0, 0, az, az, 0xFFFF5A36, 0xFFB0124A, android.graphics.Shader.TileMode.CLAMP));
                     cv.drawRect(0, 0, az, az, gp);
-                    Bitmap note = asset("ic/music_note.png");
+                    Bitmap note = asset("ic/volume_up.png");
                     if (note != null) cv.drawBitmap(note, null, new android.graphics.RectF(az * 0.3f, az * 0.3f, az * 0.7f, az * 0.7f), null);
                     curArt = art;
                     renderTrack();
@@ -3747,7 +3747,7 @@ public class Main extends Activity {
                     rebuild();
                 }
                 else if ("desactivar".equals(v) && !otherHomes().isEmpty()) disableSelf(otherHomes().get(0));   // solo instalador.yml
-                else if ("musica".equals(v)) pickFor("music_app", "Music", null);
+                else if ("musica".equals(v)) pickFor("music_app", "Audio", null);
                 else if ("asistente".equals(v)) wizard();
                 else if (v.startsWith("idioma:")) setLanguage(v.substring(7));
                 else if ("fijar-inicio".equals(v)) makeDefaultHome();
@@ -6677,7 +6677,7 @@ public class Main extends Activity {
         float ps = Math.max(34f, btn + 10f);
         sourceTv = tv("", 10, RED, true);
         sourceTv.setVisibility(View.GONE);
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         trackTv = tv("Nothing playing", 16f * k, TEXT, true);
         trackTv.setGravity(horiz ? Gravity.LEFT : Gravity.CENTER_HORIZONTAL);
         artistTv = tv("Radio, Bluetooth or USB", 12f * k, MUTED, false);
@@ -8941,7 +8941,7 @@ public class Main extends Activity {
         } else {
             place(card, sourceTv, 70, 14, pw - 88, 18);   // ancho de sobra: en Android 11 «BLUETOOTH» salía cortado
         }
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         // Tarjeta alta (barra lateral): diseño vertical que llena el alto en vez de dejar espacio vacío (Andrés, Picanto)
         tallPlayer = ph - 380 >= 60 || ph < 380 || shortVertical;   // vertical bajo: el mismo diseño, calculado con el alto real
         final View prev, play, next;
@@ -9113,7 +9113,7 @@ public class Main extends Activity {
     /** Funciones que puede tener un botón: id, nombre, ícono. */
     static final String[][] DOCK_FNS = {
         {"radio", "Radio", "radio"}, {"bt", "Bluetooth", "bluetooth"}, {"cam", "Camera", "photo_camera"},
-        {"music", "Music", "music_note"}, {"nav", "Navigation", "map"}, {"aa", "Android Auto", "navigation"},
+        {"music", "Audio", "volume_up"}, {"nav", "Navigation", "map"}, {"aa", "Android Auto", "navigation"},
         {"carplay", "CarPlay", "phone_iphone"}, {"web", "Web browser", "public"}, {"files", "Files", "folder"},
         {"nav_home", "Navigate Home", "location_on"}, {"nav_work", "Navigate Work", "directions_car"},
         {"obd", "Vehicle (OBD-II)", "car_repair"}, {"phone", "Phone", "phone_android"},
@@ -10755,7 +10755,7 @@ public class Main extends Activity {
                 float vw = Math.min(w - 60, 150);
                 place(card, otViz, (w - vw) / 2f, vy, vw, vh);
                 ty = vy + vh + 8;
-                ImageView note = icon("music_note", 16);
+                ImageView note = icon("volume_up", 16);
                 note.setColorFilter(Otis.mut(LIGHT));
                 place(card, note, w - 30, 12, 18, 18);
             }
@@ -11064,7 +11064,7 @@ public class Main extends Activity {
         place(board, card, x, y, w, hh);
         premHeadViews.add(card);
         float m = 16;
-        placeWrap(card, tv("Music", 12, MUTED, true), m + 6, 16);
+        placeWrap(card, tv("Audio", 12, MUTED, true), m + 6, 16);
         sourceTv = tv("", 11, RED, true);
         sourceTv.setGravity(Gravity.RIGHT);
         place(card, sourceTv, w * 0.38f, 14, w * 0.62f - m, 16);
@@ -11074,7 +11074,7 @@ public class Main extends Activity {
         float tH = vertical ? 24 : 28, aH = vertical ? 20 : 22;
         float block = d + 14 + tH + 2 + aH + 4 + 16, avail = hh - 38 - 16, total = block + 16 + ps;
         float y0 = 38 + Math.max(0, (avail - total) / 2);
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         // todo centrado en la parte visible de la tarjeta a esa altura (el borde izquierdo está inclinado)
         place(card, playerArt, cobMid(w, hh, sk, y0 + d / 2) - d / 2, y0, d, d);
         float ty = y0 + d + 14;
@@ -11710,7 +11710,7 @@ public class Main extends Activity {
         place(card, play, x0 + 48, cy - 24, 48, 48);
         place(card, next, x0 + 100, cy - 22, 44, 44);
         float ax = x0 + 100 + 44 + 16, as = hh - 20;
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         playerArt.setTile(LIGHT ? 0x14000000 : 0x1FFFFFFF);
         place(card, playerArt, ax, (hh - as) / 2, as, as);
         float tlW = Math.max(150, Math.min(460, w * 0.36f)), tlX = w - 18 - tlW;
@@ -12365,7 +12365,7 @@ public class Main extends Activity {
         a = Math.max(60, a);
         float g = Math.max(8, Math.min(22, (bottom0 - top0 - fixed - a) / gaps));
         float total = a + fixed + g * gaps, yy = top0 + Math.max(0, (bottom0 - top0 - total) / 2);
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         playerArt.setTile(LIGHT ? 0x12000000 : 0x1CFFFFFF);
         place(card, playerArt, (w - a) / 2, yy, a, a);
         yy += a + g;
@@ -12466,7 +12466,7 @@ public class Main extends Activity {
         FrameLayout.LayoutParams tlp = new FrameLayout.LayoutParams((int) (20 * s), (int) (20 * s));
         tlp.gravity = Gravity.CENTER;
         tab.addView(tic, tlp);
-        ImageView note = icon("music_note", 14);
+        ImageView note = icon("volume_up", 14);
         note.setColorFilter(RED);
         FrameLayout.LayoutParams nlp = new FrameLayout.LayoutParams((int) (14 * s), (int) (14 * s));
         nlp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.TOP;
@@ -13320,7 +13320,7 @@ public class Main extends Activity {
         FrameLayout card = new FrameLayout(this);
         place(board, card, x, y, w, hh);
         if (sh != null) sh.add(x, y, w, hh, MG_R);
-        Mirage.Cover cov = new Mirage.Cover(this, s, asset("ic/music_note.png"), horiz, MG_R, RED);
+        Mirage.Cover cov = new Mirage.Cover(this, s, asset("ic/volume_up.png"), horiz, MG_R, RED);
         card.addView(cov, new FrameLayout.LayoutParams(-1, -1));
         playerArt = cov;
         int white = 0xFFFFFFFF;
@@ -14282,7 +14282,7 @@ public class Main extends Activity {
         FrameLayout card = faroCard(x, y, w, hh);
         float p = 16;
         float d = Math.max(90, Math.min(hh - 2 * p + 12, w * 0.36f));
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         playerArt.setDisc(LIGHT ? 0xFFE3E5E9 : 0xFF2A2B32, RED);
         place(card, playerArt, p - 8, (hh - d) / 2, d, d);
         float tx = p - 8 + d + 8, tw = w - tx - p;
@@ -14291,7 +14291,7 @@ public class Main extends Activity {
         GradientDrawable ad = round(Cockpit.chip(LIGHT), 10);
         if (LIGHT) ad.setStroke(Math.max(1, (int) s), 0x12000000);
         app.setBackground(ad);
-        ImageView ai = icon("music_note", 18);
+        ImageView ai = icon("volume_up", 18);
         ai.setColorFilter(TEXT);
         FrameLayout.LayoutParams alp = new FrameLayout.LayoutParams((int) (18 * s), (int) (18 * s));
         alp.gravity = Gravity.CENTER;
@@ -14302,7 +14302,7 @@ public class Main extends Activity {
         place(card, ckDot, w - p - 34 + 26, p - 2 - 2, 9, 9);
         ckDot.setVisibility(View.INVISIBLE);
         app.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
-        app.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("music_app", "Music"); return true; } });
+        app.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { pickFor("music_app", "Audio"); return true; } });
         float titH = 25 * FONT, artH = 18 * FONT, ctlH = 44;
         trackTv = tv("Nothing playing", 19, TEXT, true);
         place(card, trackTv, tx, p, tw - 42, titH);
@@ -14906,7 +14906,7 @@ public class Main extends Activity {
     private void buildCarbPlayer(float x, float y, float w, float hh) {
         final FrameLayout card = carbOvCard(x, y, w, hh);
         float p = 12, as = Math.min(56, hh * 0.46f);
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         playerArt.setTile(LIGHT ? 0x14000000 : 0x1FFFFFFF);
         place(card, playerArt, p, p, as, as);
         float tx = p + as + 12, tw = w - tx - p;
@@ -15243,14 +15243,14 @@ public class Main extends Activity {
         place(board, card, x, y, w, hh);
         premHeadViews.add(card);
         float m = 14;
-        placeWrap(card, tv("Music", 11, MUTED, true), m, 12);
+        placeWrap(card, tv("Audio", 11, MUTED, true), m, 12);
         sourceTv = tv("", 10, RED, true);
         sourceTv.setGravity(Gravity.RIGHT);
         sourceTv.setPadding(0, 0, (int) (4 * s), 0);
         place(card, sourceTv, w * 0.38f, 12, w * 0.62f - m + 4, 16);
         // horizontal: carátula un poco más chica para dejar aire entre la línea de tiempo y los botones
         float A = vertical ? Math.min(hh * 0.46f, w * 0.36f) : Math.min(hh * 0.39f, w * 0.34f), ay = vertical ? 32 : 30;
-        playerArt = new PlayerArt(this, s, asset("ic/music_note.png"));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         // carátula cuadrada con esquinas redondas y el avance alrededor con la misma forma (como la referencia)
         playerArt.setSquare(LIGHT ? 0x1F000000 : 0x2EFFFFFF, LIGHT ? 0x14000000 : 0x1AFFFFFF);
         place(card, playerArt, m, ay, A, A);
@@ -15972,7 +15972,7 @@ public class Main extends Activity {
             dockChanged(after);
         }};
         final List<String[]> extra = new ArrayList<String[]>();
-        extra.add(new String[]{"fns", "★  StradaOS functions (Music, Navigation, Android Auto…)", "apps"});
+        extra.add(new String[]{"fns", "★  StradaOS functions (Audio, Navigation, Android Auto…)", "apps"});
         pickApp("¿Qué abre el botón " + (i + 1) + "?", extra, null, true, new TargetCb() { public void on(String target) {
             if (!"fns".equals(target)) { save.on(target); return; }
             List<String[]> fns = new ArrayList<String[]>();
@@ -16122,7 +16122,7 @@ public class Main extends Activity {
         String p = firstInstalled(MUSIC_PKGS);
         if (p != null && launchPkg(p)) return;
         toast("Choose your music app");
-        pickFor("music_app", "Music", null);
+        pickFor("music_app", "Audio", null);
     }
 
     /** App de navegación elegida; si se elige integrada en el mapa, abre búsqueda/menú interno. */
@@ -18339,7 +18339,7 @@ public class Main extends Activity {
         playerArt.setViz(false, 0);
         if (curTitle == null && curArtist == null) {
             notifHint = wantsNotifAccess();
-            trackTv.setText(I18n.t(notifHint ? "Music playing" : "Nothing playing"));
+            trackTv.setText(I18n.t(notifHint ? "Audio playing" : "Nothing playing"));
             artistTv.setText(I18n.t(notifHint ? "Tap to see the song" : "Radio, Bluetooth or USB"));
             sourceTv.setText("");
             timePosTv.setText("");
@@ -19979,8 +19979,8 @@ public class Main extends Activity {
 
     // 2.20: Ajustes reordenados (Andrés): cada opción en el apartado donde uno la busca
     static final String[] CAT_NAMES = {"Back to home", "Your vehicle", "Maintenance", "Home screen", "App bar", "Appearance",
-        "Connection", "Map & weather", "Music", "System", "About", "Personalization", "Prayer times", "Quran"};
-    static final String[] CAT_ICONS = {"arrow_back", "directions_car", "car_repair", "dehaze", "apps", "palette", "usb", "map", "music_note", "tune", "info", "star", "location_on", "description"};
+        "Connection", "Map & weather", "Audio", "System", "About", "Personalization", "Prayer times", "Quran"};
+    static final String[] CAT_ICONS = {"arrow_back", "directions_car", "car_repair", "dehaze", "apps", "palette", "usb", "map", "volume_up", "tune", "info", "star", "location_on", "description"};
     static final int C_VEHICLE = 1, C_MAINT = 2, C_HOME = 3, C_DOCK = 4, C_LOOK = 5, C_CONN = 6, C_MAP = 7, C_MUSIC = 8, C_SYS = 9, C_ABOUT = 10,
         C_STYLE = 11, C_PRAYER = 12, C_QURAN = 13;
     /** Orden en pantalla (los números de categoría no cambian: los usan los ganchos de prueba «ajustes:N»). */
@@ -20224,24 +20224,24 @@ public class Main extends Activity {
     // navegador, panel de conexión y barra), para que la miniatura y la descripción coincidan con lo que se aplica.
     static final FreeTheme[] FREE_THEMES = {
         new FreeTheme("Classic",
-            "Vehicle on the left, map in the middle and music on the right",
-            "Map on top; below, vehicle on the left and music on the right",
+            "Vehicle on the left, map in the middle and audio on the right",
+            "Map on top; below, vehicle on the left and audio on the right",
             true, false, false, null, false, true, false),
-        new FreeTheme("Music on the left",
-            "Music on the left, map in the middle and vehicle on the right",
-            "Map on top; below, music on the left and vehicle on the right",
+        new FreeTheme("Audio on the left",
+            "Audio on the left, map in the middle and vehicle on the right",
+            "Map on top; below, audio on the left and vehicle on the right",
             true, true, false, null, false, true, false),
         new FreeTheme("Wide map",
-            "No vehicle card: wider map, speedometer bottom left and music on the right",
-            "No vehicle card: taller map with the speedometer bottom left and full-width music",
+            "No vehicle card: wider map, speedometer bottom left and audio on the right",
+            "No vehicle card: taller map with the speedometer bottom left and full-width audio",
             false, false, true, "bl", false, true, false),
         new FreeTheme("Minimal",
-            "Music on the left, speedometer bottom right, connection panel folded and compact bar",
-            "Almost full map: speedometer bottom right, connection panel folded, full-width music and compact bar",
+            "Audio on the left, speedometer bottom right, connection panel folded and compact bar",
+            "Almost full map: speedometer bottom right, connection panel folded, full-width audio and compact bar",
             false, true, true, "br", true, false, false),
         new FreeTheme("YouTube",
             "Map on the left and a YouTube window on the right with the prayer times bar and the remaining countdown on top; vehicle card hidden",
-            "Map and YouTube side by side on top with the prayer times bar inside the YouTube window; music bar below",
+            "Map and YouTube side by side on top with the prayer times bar inside the YouTube window; audio bar below",
             false, false, false, null, false, false, true),
     };
 
@@ -20368,7 +20368,7 @@ public class Main extends Activity {
             : "widget".equals(splitPref) ? 4 : 2;
         choice(look, "Extra window next to the map", premiumActive()
                 ? "Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme"
-                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)",
+                : "Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)",
             new String[]{"Off", "Prayer times", "Audio player", "YouTube", "Widget"}, splitSel, new IntCb() { public void on(int i) {
                 if (((i > 0 && i < 3) || i == 4) && premiumActive()) {
                     toast("The extra window needs a free theme. Switch to a free theme first");
@@ -21102,7 +21102,7 @@ public class Main extends Activity {
         // una sola fila para el lado del reproductor: el del diseño clásico o el propio de Premium Cards y Sport Cockpit
         final String psKey = Cockpit.ID.equals(tid) ? "ck_player" : Cards.ID.equals(tid) ? "cards_player" : "player_side";
         boolean psLeft = "left".equals(prefs.getString(psKey, "player_side".equals(psKey) ? "right" : "left"));
-        segmented(lay, "Music player", Cockpit.ID.equals(tid) ? "Maintenance goes on the other side." : "Put it on the driver's side to keep it within reach",
+        segmented(lay, "Audio player", Cockpit.ID.equals(tid) ? "Maintenance goes on the other side." : "Put it on the driver's side to keep it within reach",
             new String[]{"Left", "Right"}, psLeft ? 0 : 1, new IntCb() { public void on(int i) {
                 // botones en el orden de la pantalla: izquierda, derecha
                 prefs.edit().putString(psKey, i == 0 ? "left" : "right").apply(); rebuild();
@@ -21110,7 +21110,7 @@ public class Main extends Activity {
         dimLast(lay, themeOff("player_side"));
         final boolean prayerOnCard = prefs.getBoolean("music_prayer", true);
         toggle(lay, prayerOnCard ? "Prayer times card" : "Player card",
-            "The player card shows today's prayer times and iqama (with the cover and music behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the music player on that card", showPlayer, new IntCb() { public void on(int i) {
+            "The player card shows today's prayer times and iqama (with the cover and audio behind it). If you hide it, the map gets more space. Turn the prayer card off in Settings → Prayer times to keep the audio player on that card", showPlayer, new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("show_player", i == 1).apply(); rebuild();
         }});
         dimLast(lay, themeOff("show_player"));
@@ -21174,7 +21174,7 @@ public class Main extends Activity {
                 prefs.getInt("idle_speed", prefs.getInt("speedo", 0)), new IntCb() { public void on(int i) {
                     prefs.edit().putInt("idle_speed", i).apply(); showSettings(settingsCat);
                 }});
-            toggle(idl, "Audio on the idle screen", "Shows below the clock what audio is playing: Radio 51 with its connection state, the music player or the Quran recitation",
+            toggle(idl, "Audio on the idle screen", "Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation",
                 prefs.getBoolean("idle_audio", true), new IntCb() { public void on(int i) {
                     prefs.edit().putBoolean("idle_audio", i == 1).apply();
                     if (idleView != null) { hideIdle(); showIdle(); }
@@ -21695,7 +21695,7 @@ public class Main extends Activity {
         }
         if (limOn || alOn) {
             // 2.49 (#129, Critical-Signal): por dónde suenan los pitidos, y un botón para probarlo
-            choice(v, "How beeps sound", "Like navigation: lowers the music or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one",
+            choice(v, "How beeps sound", "Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one",
                 new String[]{"Like navigation", "Like a notification (before)"}, prefs.getInt("beep_route", 0), new IntCb() { public void on(int i) {
                     prefs.edit().putInt("beep_route", i).apply(); Beep.play(Main.this, Beep.TWO, 260); showSettings(settingsCat);
                 }});
@@ -22177,7 +22177,7 @@ public class Main extends Activity {
             }});
         LinearLayout ma = section(body, "Music app");
         row(ma, "Preferred music app", "Opens when you tap the player on the home screen", autoLabel("music_app", MUSIC_PKGS, "Tap to choose"),
-            new Runnable() { public void run() { pickFor("music_app", "Music"); } });
+            new Runnable() { public void run() { pickFor("music_app", "Audio"); } });
         LinearLayout c = section(body, "Now playing");
         // Play pide que la accesibilidad sea solo para personas con discapacidad: en esa versión no va (manifiesto de Play)
         if (!Canal.PLAY) row(c, "Android Auto album art", "Reads the Open Headunit notification (accessibility)", NotifArt.running ? "On" : "Off",
