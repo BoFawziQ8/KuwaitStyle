@@ -105,6 +105,8 @@ public class Main extends Activity {
     private FrameLayout drawer;
     private float s = 1f;
     private int builtW, builtH;
+    /** 1.0.28: un rebuild pedido a mitad de la construcción (p. ej. al cambiar la próxima oración) se aplaza. */
+    private boolean building, pendingRebuild;
     /** Ancho extra (en unidades de 1024x600) en pantallas más anchas. */
     private float ex;
     // ── diseño del inicio (Bloque 2) ──
@@ -311,7 +313,16 @@ public class Main extends Activity {
                     builtH = hh;
                     sizeStorm(w, hh);
                     final int fw = w, fh = hh;
-                    post(new Runnable() { public void run() { build(fw, fh); } });
+                    post(new Runnable() {
+                        public void run() {
+                            try { build(fw, fh); }
+                            catch (Throwable e) {
+                                // 1.0.28: un fallo al armar la pantalla ya no deja el tema en blanco ni cierra la app
+                                Guard.log("Error al construir la pantalla: " + android.util.Log.getStackTraceString(e));
+                                builtW = builtH = 0;
+                            }
+                        }
+                    });
                 }
             }
         };
@@ -3313,6 +3324,7 @@ public class Main extends Activity {
         h.removeCallbacks(prayerRealTick);
         h.removeCallbacks(progressTick);
         h.removeCallbacks(mosqueRefreshTick);
+        h.removeCallbacks(phoneAskRun);
     }
 
     @Override
@@ -4196,12 +4208,19 @@ public class Main extends Activity {
     // ───────────────────────── construcción de la UI ─────────────────────────
 
     private void build(int W, int H) {
-        build0(W, H);
-        attachVehicle();
-        attachPhone();
+        building = true;
+        try {
+            build0(W, H);
+            attachVehicle();
+            attachPhone();
+        } finally { building = false; }
         if (pendingMapsLink != null) {
             h.removeCallbacks(linkRun);
             h.post(linkRun);
+        }
+        if (pendingRebuild) {
+            pendingRebuild = false;
+            h.post(new Runnable() { public void run() { rebuild(); } });
         }
     }
 
@@ -4370,19 +4389,24 @@ public class Main extends Activity {
             buildAudioCard();
             if (!noDock) buildDock();
         }
-        buildYtTopPrayer();
-        if (!homeCustom() && ytFloat()) buildYouTubeFloat();
-        if (!showMap) updateNavHud();
+        step("yt-top", new Runnable() { public void run() { buildYtTopPrayer(); } });
+        if (!homeCustom() && ytFloat()) step("yt-flotante", new Runnable() { public void run() { buildYouTubeFloat(); } });
+        if (!showMap) step("nav", new Runnable() { public void run() { updateNavHud(); } });
         // vertical con solo la tarjeta del vehículo: flota encima del mapa
         if (!premium && vertical && showCar && !showPlayer && carCard != null) carCard.bringToFront();
 
         drawer = null;
         settingsView = null;
-        updateClock();
-        refreshStates();
-        updateStatusIcons();
-        showWeather();
-        if (settingsCat >= 0) showSettings(settingsCat);
+        step("reloj", new Runnable() { public void run() { updateClock(); } });
+        step("estado", new Runnable() { public void run() { refreshStates(); } });
+        step("iconos", new Runnable() { public void run() { updateStatusIcons(); } });
+        step("clima", new Runnable() { public void run() { showWeather(); } });
+        if (settingsCat >= 0) step("ajustes", new Runnable() { public void run() { showSettings(settingsCat); } });
+    }
+
+    /** 1.0.28: un paso que falla al armar la pantalla queda en el registro y el resto se dibuja igual. */
+    private void step(String name, Runnable r) {
+        try { r.run(); } catch (Throwable e) { Guard.log("Armado (" + name + "): " + android.util.Log.getStackTraceString(e)); }
     }
 
     /**
@@ -9769,24 +9793,31 @@ public class Main extends Activity {
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
         quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
 
-        buildOtisHeader();
-        buildOtisStatus();
-        if (!noDock) buildOtisRail();
-        buildAaCard();
+        otStep("cabecera", new Runnable() { public void run() { buildOtisHeader(); } });
+        otStep("estado", new Runnable() { public void run() { buildOtisStatus(); } });
+        if (!noDock) otStep("barra lateral", new Runnable() { public void run() { buildOtisRail(); } });
+        otStep("tarjeta AA", new Runnable() { public void run() { buildAaCard(); } });
         if (mapCardView instanceof FrameLayout) {
-            Otis.Frame fr = new Otis.Frame(this, s, LIGHT);
-            place((FrameLayout) mapCardView, fr, 0, 0, mapW, mapH);
+            try {
+                Otis.Frame fr = new Otis.Frame(this, s, LIGHT);
+                place((FrameLayout) mapCardView, fr, 0, 0, mapW, mapH);
+            } catch (Throwable e) { Guard.log("OTIS marco: " + android.util.Log.getStackTraceString(e)); }
         }
-        buildOtisPrayer();
-        if (showPlayer) buildOtisAudio();
+        otStep("oraciones", new Runnable() { public void run() { buildOtisPrayer(); } });
+        if (showPlayer) otStep("reproductor", new Runnable() { public void run() { buildOtisAudio(); } });
         else {
             trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null;
             cdPosTv = null; cdDurTv = null; faroBar = null; otViz = null;
         }
-        buildOtisGauge();
-        buildOtisOil();
-        updateOilBadge();
-        renderOtisWx();
+        otStep("tacómetro", new Runnable() { public void run() { buildOtisGauge(); } });
+        otStep("aceite", new Runnable() { public void run() { buildOtisOil(); } });
+        otStep("aceite 2", new Runnable() { public void run() { updateOilBadge(); } });
+        otStep("clima", new Runnable() { public void run() { renderOtisWx(); } });
+    }
+
+    /** 1.0.28: cada pieza del tema OTIS se arma por separado; si una falla queda en el registro y el resto sale igual. */
+    private void otStep(String name, Runnable r) {
+        try { r.run(); } catch (Throwable e) { Guard.log("OTIS " + name + ": " + android.util.Log.getStackTraceString(e)); }
     }
 
     private void buildOtisHeader() {
@@ -9950,9 +9981,13 @@ public class Main extends Activity {
         gear.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openSettings(); } });
         float sw = 220;
         place(board, st, (vertical ? W0 - 8 : W0 - 10) - sw, 1, sw, 32);
-        maybeAskPhoneState();
+        // 1.0.28: el permiso se pide con la pantalla ya armada, no a mitad de la construcción ni junto al de ubicación
+        h.removeCallbacks(phoneAskRun);
+        h.postDelayed(phoneAskRun, 1200);
         updateOtisCell();
     }
+
+    private final Runnable phoneAskRun = new Runnable() { public void run() { maybeAskPhoneState(); } };
 
     /** Pide READ_PHONE_STATE una sola vez (solo en los temas OTIS): hace falta para el tipo de red y la señal reales. */
     private void maybeAskPhoneState() {
@@ -10028,11 +10063,15 @@ public class Main extends Activity {
         return cellLegacyLevel;
     }
 
-    private int cellLegacyLevel;
+    private volatile int cellLegacyLevel;
 
     /** Android 4.x–5.x: la señal llega por PhoneStateListener (sin SignalStrength.getLevel). */
     private void listenLegacyCell() {
         if (SDK >= 23 || legacyPhoneListener != null) return;
+        if (android.os.Looper.myLooper() == null) {   // 1.0.28: el listener se crea en el hilo principal
+            h.post(new Runnable() { public void run() { listenLegacyCell(); } });
+            return;
+        }
         try {
             android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(Context.TELEPHONY_SERVICE);
             if (tm == null) return;
@@ -10057,12 +10096,42 @@ public class Main extends Activity {
         } catch (Throwable ignored) { }
     }
 
+    private boolean cellBusy;
+    private Object[] cellCache;
+
+    /** 1.0.28: la consulta a la telefonía va en un hilo aparte; un módem lento o ausente ya no traba el inicio. */
     private void updateOtisCell() {
         if (otSig == null && otNetTv == null) return;
-        Object[] cs = cellStatus();
+        if (cellCache != null) applyOtisCell(cellCache);
+        if (cellBusy) return;
+        cellBusy = true;
+        Thread t = new Thread(new Runnable() {
+            public void run() {
+                Object[] got = null;
+                try { got = cellStatus(); } catch (Throwable e) { got = null; }
+                final Object[] cs = got;
+                h.post(new Runnable() {
+                    public void run() {
+                        cellBusy = false;
+                        if (cs != null && cs.length >= 3) {
+                            cellCache = cs;
+                            applyOtisCell(cs);
+                        }
+                    }
+                });
+            }
+        }, "otis-cell");
+        t.setDaemon(true);
+        try { t.setPriority(Thread.MIN_PRIORITY); } catch (Throwable ignored) { }
+        t.start();
+    }
+
+    private void applyOtisCell(Object[] cs) {
+        if (otSig == null && otNetTv == null) return;
         boolean vis = ((Integer) cs[0]) == 1;
-        int level = (Integer) cs[1];
+        int level = ((Integer) cs[1]).intValue();
         String label = (String) cs[2];
+        if (label == null) label = "";
         if (otSig != null) {
             otSig.setVisibility(vis ? View.VISIBLE : View.GONE);
             otSig.setLevel(level);
@@ -18759,6 +18828,7 @@ public class Main extends Activity {
     }
 
     private void rebuild() {
+        if (building) { pendingRebuild = true; return; }
         builtW = 0;
         if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
     }

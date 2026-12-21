@@ -2,6 +2,13 @@
 
 Detailed notes for each release are on the [Releases](https://github.com/BoFawziQ8/KuwaitStyle/releases) page.
 
+## KuwaitStyle 1.0.28
+- **OTIS Style 1 no longer stops on a blank carbon screen**: after the 1.0.27 update some car units opened OTIS Style 1 (and the other OTIS themes) on the carbon background with nothing else drawn. The theme is now assembled piece by piece: if one piece fails, the failure is saved to the error log and the rest of the home screen still appears, so the theme can never freeze half-built again.
+- **Phone-state permission asked after the screen is ready**: in the OTIS themes the phone-state request (needed for the real network type and signal) could arrive together with the first-run location request while the screen was still being built. It now waits until the home screen has finished drawing, then asks once.
+- **Signal and network read off the main thread**: the real network type and signal level are now measured on a background thread and the last reading is reused, so a slow or missing modem on the unit can no longer hold up the launch.
+- **Safe redraws while the screen is building**: a redraw requested mid-build (for example when the next prayer changes) now waits until the current build finishes instead of nesting one build inside another.
+- **Error log**: if anything still misbehaves on a unit, the screen keeps working and the details are written to the crash log (**Settings → About → Crash log**, also copied to `StradaDiag/fallos.txt`).
+
 ## KuwaitStyle 1.0.27
 - **Required updates**: an update can now be marked as mandatory in its notes: when it is, the «New version» notice cannot be closed, skipped or postponed — its only button is «Download and install», and it comes back on every check until KuwaitStyle is updated. This 1.0.27 release is itself marked required, so the notice appears on the screen as soon as the home screen opens and keeps returning until the unit is updated.
 - **OTIS prayer card flips to the iqama**: in the three OTIS themes the prayer card now flips sideways like the rest of the themes. Swipe it to move from the prayer times page to the iqama page — nearest mosque with the refresh button, the iqama countdown (bar or ring according to your setting), the day's iqama times and the hint when no mosque is chosen — and swipe back to return; the last page you chose is saved.
