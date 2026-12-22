@@ -353,11 +353,9 @@ public class Nav {
         }).start();
     }
 
-    /** Idioma de los nombres de Photon (solo tiene estos; los demás reciben el nombre local). */
+    /** Idioma de los nombres de Photon (en inglés; en árabe no lo tiene y recibe el nombre local). */
     private static String photonLang() {
-        if ("en".equals(I18n.lang) || "de".equals(I18n.lang) || "fr".equals(I18n.lang) || "it".equals(I18n.lang)) {
-            return "&lang=" + I18n.lang;
-        }
+        if ("en".equals(I18n.lang)) return "&lang=en";
         return "";
     }
 
@@ -875,15 +873,7 @@ public class Nav {
     private static String tomtomLang() {
         String lang = I18n.lang != null ? I18n.lang : "en";
         String country = I18n.loc != null ? I18n.loc.getCountry() : "";
-        if ("es".equals(lang)) return "ES".equalsIgnoreCase(country) ? "es-ES" : "es-419";
         if ("en".equals(lang)) return "GB".equalsIgnoreCase(country) ? "en-GB" : "en-US";
-        if ("pt".equals(lang)) return "PT".equalsIgnoreCase(country) ? "pt-PT" : "pt-BR";
-        if ("fr".equals(lang)) return "fr-FR";
-        if ("de".equals(lang)) return "de-DE";
-        if ("it".equals(lang)) return "it-IT";
-        if ("hu".equals(lang)) return "hu-HU";
-        if ("pl".equals(lang)) return "pl-PL";
-        if ("ru".equals(lang)) return "ru-RU";
         return "en-US";
     }
 

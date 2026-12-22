@@ -371,10 +371,10 @@ public class CoverFetch {
         b.append("Fecha de la pantalla: ").append(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new java.util.Date()))
          .append(" (if wrong, certificates fail)\n");
         String a = clean(artist), t = clean(title);
-        if (a.length() == 0 || t.length() == 0) { a = "Juanes"; t = "La Camisa Negra"; b.append("No song with artist: using a sample one\n"); }
-        b.append("Song: ").append(t).append(" — ").append(a).append("\n\n");
+        if (a.length() == 0 || t.length() == 0) { a = "Juanes"; t = "La Camisa Negra"; b.append("No audio with artist: using a sample one\n"); }
+        b.append("Audio: ").append(t).append(" — ").append(a).append("\n\n");
         String group = null, art = null;
-        b.append("1. MusicBrainz (search the song)\n");
+        b.append("1. MusicBrainz (search the audio)\n");
         StringBuilder tr = new StringBuilder();
         try {
             JSONObject root = new JSONObject(new String(get("https://musicbrainz.org/ws/2/recording/?fmt=json&limit=5&query="
@@ -398,7 +398,7 @@ public class CoverFetch {
             b.append(tr).append("  imagen: ").append(img.length / 1024).append(" KB, ")
              .append(BitmapFactory.decodeByteArray(img, 0, img.length) != null ? "se ve bien" : "NO se pudo leer").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
-        b.append("3. iTunes (search the song)\n");
+        b.append("3. iTunes (search the audio)\n");
         try {
             tr.setLength(0);
             JSONObject root = new JSONObject(new String(get("https://itunes.apple.com/search?media=music&entity=song&limit=5&term="
@@ -420,7 +420,7 @@ public class CoverFetch {
              .append(BitmapFactory.decodeByteArray(img, 0, img.length) != null ? "se ve bien" : "NO se pudo leer").append('\n');
         } catch (Throwable e) { b.append(tr).append("  ERROR: ").append(brief(e)).append('\n'); }
         String dz = null;
-        b.append("5. Deezer (search the song)\n");
+        b.append("5. Deezer (search the audio)\n");
         try {
             tr.setLength(0);
             dz = deezerFind(t, a, 10000, tr);

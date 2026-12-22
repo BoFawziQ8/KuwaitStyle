@@ -13,8 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * KuwaitStyle languages (English base, Arabic, Portuguese, Italian, German, Malay, Turkish, French, Chinese,
- * Hungarian, Polish, Russian; Spanish only as an explicit choice). Text is written in English in the code and
+ * KuwaitStyle languages: English (base) and Arabic. Text is written in English in the code and
  * translated when shown (tv(), toast(), TB windows, etc.) looking it up in assets/i18n/LANG.txt.
  *
  * File format: one text per line, «English<TAB>translation». «\n» is a line break.
@@ -22,8 +21,8 @@ import java.util.regex.Pattern;
  * table. In the translation, {1}, {2}… reorder the parts. If a text is not in the table it stays as written.
  */
 public class I18n {
-    static final String[] CODES = {"en", "ar", "pt", "it", "de", "ms", "tr", "fr", "zh", "hu", "pl", "ru", "es"};
-    static final String[] NAMES = {"English", "العربية", "Português", "Italiano", "Deutsch", "Melayu", "Türkçe", "Français", "中文", "Magyar", "Polski", "Русский", "Español"};
+    static final String[] CODES = {"en", "ar"};
+    static final String[] NAMES = {"English", "العربية"};
 
     static String lang = "en";
     static Locale loc = Locale.US;
@@ -47,19 +46,16 @@ public class I18n {
     }
 
     /**
-     * Saved language («auto», «en», …, «ru», «es»). English by default. Old installs that had Spanish from the
-     * original project move to English; Spanish is used only when the user picks it (lang_es_ok).
+     * Saved language («auto», «en», «ar»). English by default. A saved language that is no longer available
+     * (older installs) goes back to «auto», so the system's language decides.
      */
     static String pref(SharedPreferences p) {
         String v = p.getString("lang", null);
         if (v == null) {
             v = p.getBoolean("setup_done", false) ? "en" : "auto";
             p.edit().putString("lang", v).apply();
-        } else if ("es".equals(v) && !p.getBoolean("lang_es_ok", false)) {
-            v = "en";
-            p.edit().putString("lang", v).apply();
         } else if (!"auto".equals(v) && !isCode(v)) {
-            v = "en";
+            v = "auto";
             p.edit().putString("lang", v).apply();
         }
         return v;
@@ -70,10 +66,9 @@ public class I18n {
         return false;
     }
 
-    /** System language if it is one of the available ones; Spanish only when the user picks it; else English. */
+    /** System language if it is one of the available ones (Arabic or English); else English. */
     static String system() {
         String l = Locale.getDefault().getLanguage();
-        if ("es".equals(l)) return "en";
         for (String c : CODES) if (c.equals(l)) return l;
         return "en";
     }
@@ -84,19 +79,12 @@ public class I18n {
     }
 
     static synchronized void set(Context c, String code) {
-        if (code == null) code = "en";
+        if (code == null || !isCode(code)) code = "en";
         if (c != null) appCtx = c;
         lang = code;
         audit = c != null && c.getPackageName().endsWith(".debug");
         missed.clear();
-        loc = "en".equals(code) ? Locale.US : "pt".equals(code) ? new Locale("pt", "BR")
-            : "it".equals(code) ? Locale.ITALY : "de".equals(code) ? Locale.GERMANY
-            : "ms".equals(code) ? new Locale("ms", "MY") : "ar".equals(code) ? new Locale("ar")
-            : "tr".equals(code) ? new Locale("tr", "TR") : "fr".equals(code) ? Locale.FRANCE
-            : "zh".equals(code) ? Locale.SIMPLIFIED_CHINESE : "hu".equals(code) ? new Locale("hu", "HU")
-            : "pl".equals(code) ? new Locale("pl", "PL") : "ru".equals(code) ? new Locale("ru", "RU")
-            : "es".equals(code) ? new Locale("es", "ES")
-            : Locale.US;
+        loc = "ar".equals(code) ? new Locale("ar") : Locale.US;
         num = "ar".equals(code) ? Locale.US : loc;
         map.clear();
         pats.clear();
@@ -277,14 +265,7 @@ public class I18n {
 
     /** Patrón de la fecha de la pantalla de inicio. */
     static String datePattern() {
-        if ("en".equals(lang)) return "EEEE, MMMM d";
-        if ("it".equals(lang) || "fr".equals(lang)) return "EEEE d MMMM";
-        if ("de".equals(lang)) return "EEEE, d. MMMM";
-        if ("ms".equals(lang) || "tr".equals(lang)) return "EEEE, d MMMM";
         if ("ar".equals(lang)) return "EEEE، d MMMM";
-        if ("zh".equals(lang)) return "EEEE, M月d日";
-        if ("hu".equals(lang)) return "MMMM d., EEEE";
-        if ("es".equals(lang)) return "EEEE, d 'de' MMMM";
-        return "EEEE, d MMMM";
+        return "EEEE, MMMM d";
     }
 }

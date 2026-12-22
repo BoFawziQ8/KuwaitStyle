@@ -8,8 +8,7 @@ Navigation	الملاحة
 Browser	المتصفح
 Web browser	متصفح الويب
 Head unit	جهاز السيارة
-First choose the Bluetooth music app	اختر أولاً تطبيق موسيقى البلوتوث
-Bluetooth music	موسيقى البلوتوث
+First choose the Bluetooth audio app	اختر أولاً تطبيق صوتيات البلوتوث
 Couldn't open the app	تعذّر فتح التطبيق
 My app	تطبيقي
 My vehicle	مركبتي
@@ -40,7 +39,7 @@ Button {} name (empty = the app's name)	اسم الزر {} (فارغ = اسم ا
 Save	حفظ
 Cancel	إلغاء
 Saved: {}	تم الحفظ: {}
-Choose your music app	اختر تطبيق الموسيقى
+Choose your audio app	اختر تطبيق الصوتيات
 Choose your navigation app	اختر تطبيق الملاحة
 Automatic · {}	تلقائي · {}
 {}\n    → {}	{}\n    → {}
@@ -194,36 +193,36 @@ Custom URL with {z}/{x}/{y}	رابط مخصص بصيغة {z}/{x}/{y}
 Custom	مخصص
 Tile URL {z}/{x}/{y} (empty = automatic)	رابط البلاطات {z}/{x}/{y} (فارغ = تلقائي)
 © OpenStreetMap contributors	© المساهمون في OpenStreetMap
-Music app	تطبيق الموسيقى
-Preferred music app	تطبيق الموسيقى المفضل
+Audio app	تطبيق الصوتيات
+Preferred audio app	تطبيق الصوتيات المفضل
 Opens when you tap the player on the home screen	يُفتح عند الضغط على المشغّل في الشاشة الرئيسية
 Now playing	قيد التشغيل الآن
 Android Auto album art	غلاف ألبوم Android Auto
 Reads the Open Headunit notification (accessibility)	يقرأ إشعار Open Headunit (إمكانية الوصول)
 On	مفعّلة
 Off	معطّلة
-Music from any app	موسيقى من أي تطبيق
+Audio from any app	صوتيات من أي تطبيق
 Android 5+: notification access	Android 5+: الوصول إلى الإشعارات
 Couldn't open the setting	تعذّر فتح الإعداد
 Active source, notification reader and Bluetooth	المصدر النشط وقارئ الإشعارات والبلوتوث
-Bluetooth audio	صوت البلوتوث
+Bluetooth audio	صوتيات البلوتوث
 Back to Bluetooth when Android Auto disconnects	العودة إلى البلوتوث عند فصل Android Auto
-When the cable is unplugged, briefly opens the Bluetooth music app so the sound keeps playing over Bluetooth	عند نزع الكابل، يفتح تطبيق موسيقى البلوتوث للحظة كي يستمر الصوت عبر البلوتوث
+When the cable is unplugged, briefly opens the Bluetooth audio app so the sound keeps playing over Bluetooth	عند نزع الكابل، يفتح تطبيق صوتيات البلوتوث للحظة كي يستمر الصوت عبر البلوتوث
 Listen to Bluetooth	الاستماع إلى البلوتوث
 On this screen, tap ▶ on the home screen: StradaOS switches the sound to Bluetooth (for example, coming from the radio)	في هذه الشاشة، اضغط ▶ في الرئيسية: يحوّل StradaOS الصوت إلى البلوتوث (مثلاً إذا كنت تستمع إلى الراديو)
 Switch to Bluetooth when you press play on the phone (beta)	التحويل إلى البلوتوث عند التشغيل من الهاتف (تجريبي)
-Briefly opens “Bluetooth audio” and comes back. Some screens don't detect play from the phone	يفتح «صوت البلوتوث» للحظة ثم يعود. بعض الشاشات لا تكتشف التشغيل من الهاتف
+Briefly opens “Bluetooth audio” and comes back. Some screens don't detect play from the phone	يفتح «صوتيات البلوتوث» للحظة ثم يعود. بعض الشاشات لا تكتشف التشغيل من الهاتف
 Try now	جرّب الآن
-Briefly opens “Bluetooth audio” and returns home	يفتح «صوت البلوتوث» للحظة ثم يعود إلى الرئيسية
-Open the Bluetooth music app when the phone connects	فتح تطبيق موسيقى البلوتوث عند توصيل الهاتف
+Briefly opens “Bluetooth audio” and returns home	يفتح «صوتيات البلوتوث» للحظة ثم يعود إلى الرئيسية
+Open the Bluetooth audio app when the phone connects	فتح تطبيق صوتيات البلوتوث عند توصيل الهاتف
 For screens that only play Bluetooth with their app open: opens it for a moment and returns home	للشاشات التي لا تشغّل البلوتوث إلا وتطبيقها مفتوح: يفتحه للحظة ثم يعود إلى الرئيسية
-Bluetooth music app	تطبيق موسيقى البلوتوث
+Bluetooth audio app	تطبيق صوتيات البلوتوث
 The one that plays Bluetooth on this screen	التطبيق الذي يشغّل البلوتوث في هذه الشاشة
 Time before returning home	المدة قبل العودة إلى الرئيسية
 Raise it if the audio cuts out when returning	زِدها إذا انقطع الصوت عند العودة
-Opens the Bluetooth music app and returns home	يفتح تطبيق موسيقى البلوتوث ثم يعود إلى الرئيسية
+Opens the Bluetooth audio app and returns home	يفتح تطبيق صوتيات البلوتوث ثم يعود إلى الرئيسية
 Advanced	متقدم
-Extra music broadcasts	بثّ موسيقى إضافي
+Extra audio broadcasts	بثّ صوتيات إضافي
 Broadcast names from other head units	أسماء البثّ (broadcast) من أجهزة أخرى
 Extra broadcast actions (comma separated)	إجراءات بثّ إضافية (مفصولة بفاصلة)
 Head unit settings	إعدادات جهاز السيارة
@@ -247,13 +246,13 @@ depends on the brand	يعتمد على الشركة المصنّعة
 Home ▶ button switches the sound to Bluetooth	زر ▶ في الرئيسية يحوّل الصوت إلى البلوتوث
 Clinkway / Autochips screens	شاشات Clinkway / Autochips
 works even coming from the radio	يعمل حتى لو كنت على الراديو
-on other brands: “Open the Bluetooth music app when the phone connects”	في الشركات الأخرى: «فتح تطبيق موسيقى البلوتوث عند توصيل الهاتف»
+on other brands: “Open the Bluetooth audio app when the phone connects”	في الشركات الأخرى: «فتح تطبيق صوتيات البلوتوث عند توصيل الهاتف»
 on	مفعّل
 off; some screens don't detect play from the phone	معطّل؛ بعض الشاشات لا تكتشف التشغيل من الهاتف
 Android Auto album art (Open Headunit)	غلاف ألبوم Android Auto (Open Headunit)
 Android 4.1+ · accessibility	Android 4.1+ · إمكانية الوصول
 accessibility not turned on yet	لم تُفعَّل إمكانية الوصول بعد
-Music from any app (Spotify, YouTube…)	موسيقى من أي تطبيق (Spotify، YouTube…)
+Audio from any app (Spotify, YouTube…)	صوتيات من أي تطبيق (Spotify، YouTube…)
 notification access not granted yet	لم يُمنح الوصول إلى الإشعارات بعد
 not available on {}	غير متاح على {}
 Android Auto with Open Headunit	Android Auto عبر Open Headunit
@@ -395,9 +394,9 @@ StradaOS ✓	StradaOS ✓
 Another · tap to change	أخرى · اضغط للتغيير
 Open StradaOS at startup	فتح StradaOS عند التشغيل
 For screens that always start on their factory menu (Android 4 to 9)	للشاشات التي تبدأ دائماً بقائمة المصنع (Android 4 إلى 9)
-Bluetooth music cuts out or doesn't show?	هل تنقطع موسيقى البلوتوث أو لا تظهر؟
+Bluetooth audio cuts out or doesn't show?	هل تنقطع صوتيات البلوتوث أو لا تظهر؟
 What to do in each case	ماذا تفعل في كل حالة
-• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the music with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth music app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The song doesn't show on the home screen (Android 5 or newer): turn on “Music from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth music” is your screen's Bluetooth app.	• تنقطع عند الخروج من تطبيق البلوتوث: اخرج بزر الرئيسية (البيت)، لا بزر الرجوع. زر الرجوع يغلق تطبيق المصنع ومعه الموسيقى.\n\n• لا يعمل الصوت حتى تفتح تطبيق البلوتوث: فعّل «فتح تطبيق موسيقى البلوتوث عند توصيل الهاتف» (هنا مباشرة). يفتح التطبيق للحظة ثم يعود إلى الرئيسية.\n\n• الأغنية لا تظهر في الرئيسية (Android 5 أو أحدث): فعّل «موسيقى من أي تطبيق» في الأعلى وامنح StradaOS الوصول إلى الإشعارات.\n\n• تحقق في الإعدادات ← الاختصارات والتطبيقات أن «موسيقى البلوتوث» هو تطبيق البلوتوث الخاص بشاشتك.
+• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the audio with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth audio app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The audio doesn't show on the home screen (Android 5 or newer): turn on “Audio from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth audio” is your screen's Bluetooth app.	• تنقطع عند الخروج من تطبيق البلوتوث: اخرج بزر الرئيسية (البيت)، لا بزر الرجوع. زر الرجوع يغلق تطبيق المصنع ومعه الصوتيات.\n\n• لا يعمل الصوت حتى تفتح تطبيق البلوتوث: فعّل «فتح تطبيق صوتيات البلوتوث عند توصيل الهاتف» (هنا مباشرة). يفتح التطبيق للحظة ثم يعود إلى الرئيسية.\n\n• الصوتيات لا تظهر في الرئيسية (Android 5 أو أحدث): فعّل «صوتيات من أي تطبيق» في الأعلى وامنح StradaOS الوصول إلى الإشعارات.\n\n• تحقق في الإعدادات ← الاختصارات والتطبيقات أن «صوتيات البلوتوث» هو تطبيق البلوتوث الخاص بشاشتك.
 No permission	بلا إذن
 GPS off	GPS متوقف
 Units	الوحدات
@@ -483,7 +482,6 @@ Disable StradaOS?	تعطيل StradaOS؟
 StradaOS stops being the home screen, no longer opens at startup and the factory launcher comes back. It doesn't need Android confirmations, so it works even if the screen got stuck.\n\nTo use it again later: uninstall it from the screen's settings and install it again.	يتوقف StradaOS عن كونه الشاشة الرئيسية، ولا يُفتح عند التشغيل، وتعود واجهة المصنع. لا يحتاج إلى تأكيدات Android، لذلك يعمل حتى لو علقت الشاشة.\n\nلاستخدامه مجدداً لاحقاً: ألغِ تثبيته من إعدادات الشاشة ثم ثبّته من جديد.
 Disable	تعطيل
 Home layout	تخطيط الرئيسية
-Music player	مشغّل الموسيقى
 Put it on the driver's side to keep it within reach	ضعه في جهة السائق ليكون في متناول يدك
 Right	يمين
 Left	يسار
@@ -577,7 +575,7 @@ This screen doesn't let other apps change Wi-Fi: opening its settings	هذه ا�
 Turning on Wi-Fi…	جارٍ تشغيل Wi-Fi…
 Wi-Fi off	تم إيقاف Wi-Fi
 Turn off Bluetooth?	إيقاف البلوتوث؟
-Your phone will disconnect (music and calls).	سينقطع اتصال الهاتف (الموسيقى والمكالمات).
+Your phone will disconnect (audio and calls).	سينقطع اتصال الهاتف (الصوتيات والمكالمات).
 This screen doesn't let other apps change Bluetooth: opening its settings	هذه الشاشة لا تسمح لتطبيق آخر بتغيير البلوتوث: سيتم فتح الإعدادات
 Turning on Bluetooth…	جارٍ تشغيل البلوتوث…
 Bluetooth off	تم إيقاف البلوتوث
@@ -786,7 +784,7 @@ Android Auto connected (for StradaOS): {}	Android Auto متصل (بالنسبة 
 Bluetooth app connected: {}	تطبيق البلوتوث متصل: {}
 Automatic Bluetooth audio: {}	صوت البلوتوث التلقائي: {}
 not applicable (other brand)	لا ينطبق (علامة تجارية أخرى)
-Bluetooth music app: {} · open on connect: {}	تطبيق موسيقى البلوتوث: {} · الفتح عند الاتصال: {}
+Bluetooth audio app: {} · open on connect: {}	تطبيق صوتيات البلوتوث: {} · الفتح عند الاتصال: {}
 Sound on Bluetooth (estimated): {} · app in front: {}	الصوت على البلوتوث (تقديري): {} · التطبيق في الواجهة: {}
 Activations: {}	مرات التفعيل: {}
 Bluetooth events:	أحداث البلوتوث:
@@ -1133,9 +1131,9 @@ No maintenance scheduled	لا توجد صيانة مجدولة
 Tap to add one	اضغط لإضافة واحدة
 Navigate	تنقّل
 Audio playing	صوتيات قيد التشغيل
-Tap to see the song	اضغط لرؤية الأغنية
-See the song from your apps	عرض أغنية تطبيقاتك
-To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	لعرض الأغنية والفنان والغلاف من Spotify وYouTube Music وتطبيقات أخرى، يحتاج StradaOS إلى «الوصول إلى الإشعارات». يستخدمه فقط لقراءة ما يتم تشغيله: لا يحفظ أو يرسل أي شيء.
+Tap to see what's playing	اضغط لرؤية الصوتيات
+See what's playing in your apps	عرض صوتيات تطبيقاتك
+To show the title, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	لعرض الصوتيات والفنان والغلاف من Spotify وYouTube Music وتطبيقات أخرى، يحتاج StradaOS إلى «الوصول إلى الإشعارات». يستخدمه فقط لقراءة ما يتم تشغيله: لا يحفظ أو يرسل أي شيء.
 Don't show again	عدم الإظهار مرة أخرى
 This screen doesn't have the “Notification access” setting. You can turn it on once from a computer with ADB:	هذه الشاشة لا تحتوي على إعداد «الوصول إلى الإشعارات». يمكن تفعيله مرة واحدة من كمبيوتر باستخدام ADB:
 Spotify, YouTube Music and other apps on the screen (notification access)	Spotify وYouTube Music وتطبيقات أخرى على الشاشة (الوصول إلى الإشعارات)
@@ -1204,7 +1202,7 @@ All normal for now	كل شيء طبيعي حتى الآن
 Alert	تنبيه
 Warning	تحذير
 Notices	تحذيرات
-Speaks even while you're in Waze or playing music	يتحدث حتى وأنت في Waze أو تستمع إلى الموسيقى
+Speaks even while you're in Waze or playing audio	يتحدث حتى وأنت في Waze أو تستمع إلى الصوتيات
 Open the panel on a serious alert	فتح اللوحة عند تنبيه خطير
 For example, the engine very hot or the battery not charging	مثلًا، المحرك ساخن جدًا أو البطارية لا تشحن
 More than 4 °C per minute with the engine warm	أكثر من 4 °م في الدقيقة والمحرك ساخن
@@ -1693,7 +1691,7 @@ How much the computer corrects the mixture. Positive = short of fuel (air leak);
 Information only: this value doesn't trigger alerts.	للمعلومة فقط: هذه القيمة لا تُصدر تنبيهات.
 VEHICLE	المركبة
 What each card shows	ماذا تعرض كل بطاقة
-Music, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart	الموسيقى أو مراقب المركبة (الحرارة والجهد والدورات والتنبيهات) أو رسم بياني مباشر
+Audio, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart	الصوتيات أو مراقب المركبة (الحرارة والجهد والدورات والتنبيهات) أو رسم بياني مباشر
 Live chart	رسم بياني مباشر
 Player card chart	رسم بطاقة المشغّل
 Scanner value to chart (last 5 minutes)	قيمة الماسح المعروضة في الرسم (آخر 5 دقائق)
@@ -1744,23 +1742,23 @@ Add a widget	إضافة أداة
 Adjust sizes by touch	ضبط الأحجام بالإصبع
 Remove this widget	إزالة هذه الأداة
 Shortcuts (apps)	اختصارات (تطبيقات)
-MUSIC	الموسيقى
-Music (song and controls)	الموسيقى (الأغنية وأزرار التحكم)
+AUDIO	الصوتيات
+Audio (playing info and controls)	الصوتيات (معلومات التشغيل وأزرار التحكم)
 Drag the handles to resize · drag a card to move it · tap a widget to change it · ✕ hides a card	اسحب المقابض لتغيير الأحجام · اسحب بطاقة لنقلها · اضغط على أداة لتغييرها · ✕ يخفي البطاقة
 Hide the vehicle card	إخفاء بطاقة المركبة
-Hide the music card	إخفاء بطاقة الموسيقى
+Hide the audio card	إخفاء بطاقة الصوتيات
 Show the vehicle card	إظهار بطاقة المركبة
-Show the music card	إظهار بطاقة الموسيقى
+Show the audio card	إظهار بطاقة الصوتيات
 The AI receives only the code, the vehicle you typed and the engine data; never your location. The VIN is sent only if you enable it here. Each query is charged by your provider with your API key.	يستلم الذكاء الاصطناعي الكود والمركبة التي كتبتها وبيانات المحرك فقط، ولا يستلم موقعك أبداً. لا يُرسل رقم VIN إلا إذا فعّلته هنا. كل استعلام يحاسبك عليه مزوّدك عبر مفتاح API الخاص بك.
 Android Auto / CarPlay apps with a notification: {} · media: {}	تطبيقات Android Auto / CarPlay مع إشعار: {} · وسائط: {}
-▶ with nothing playing opens your music app: {}	▶ بدون تشغيل يفتح تطبيق الموسيقى: {}
+▶ with nothing playing opens your audio app: {}	▶ بدون تشغيل يفتح تطبيق الصوتيات: {}
 no (Android Auto / CarPlay connected)	لا (Android Auto / CarPlay متصل)
-Music from any app (Android 5+): {}	موسيقى من أي تطبيق (Android 5+): {}
+Audio from any app (Android 5+): {}	صوتيات من أي تطبيق (Android 5+): {}
 not available on this Android	غير متاح في هذا الإصدار من Android
 notification access {} · reader connected {}	الوصول إلى الإشعارات {} · القارئ متصل {}
 YES	نعم
 NO	لا
-Music audio in the system: {}	صوت الموسيقى في النظام: {}
+Audio in the system: {}	تشغيل الصوتيات في النظام: {}
 Media sessions: {}	جلسات الوسائط: {}
 none (no app publishes what's playing)	لا شيء (لا يوجد تطبيق ينشر ما يُشغَّل)
 the reader didn't start	القارئ لم يبدأ
@@ -1861,13 +1859,13 @@ Thumbnail taken from the video	صورة مصغرة مأخوذة من الفيد�
 Huge	ضخم
 «Extra large» and «Huge» also make the names bigger	«كبير جدًا» و«ضخم» يكبّران الأسماء أيضًا
 Find album art online	البحث عن غلاف الألبوم على الإنترنت
-If a song arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent	إذا وصلت الأغنية بدون غلاف (مثلاً عبر البلوتوث)، يتم البحث عنه في MusicBrainz وCover Art Archive، وإن لم يوجد ففي iTunes أو Deezer. يُرسل العنوان والفنان فقط
+If audio arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent	إذا وصلت الصوتيات بدون غلاف (مثلاً عبر البلوتوث)، يتم البحث عنه في MusicBrainz وCover Art Archive، وإن لم يوجد ففي iTunes أو Deezer. يُرسل العنوان والفنان فقط
 Delete saved album art	حذف الأغلفة المحفوظة
 Covers downloaded from the internet and saved on this unit	التي نُزّلت من الإنترنت وحُفظت على الجهاز
 Album art deleted	تم حذف الأغلفة
 Testing…	جارٍ الاختبار…
 Test the album art search	اختبار البحث عن الأغلفة
-Tests each server with the song that's playing and shows the exact error	يختبر كل خادم بالأغنية المشغّلة ويعرض الخطأ بدقة
+Tests each server with what's playing and shows the exact error	يختبر كل خادم بالصوتيات المشغّلة ويعرض الخطأ بدقة
 Album art test	اختبار الأغلفة
 Saved to StradaDiag/caratulas.txt	يُحفظ في StradaDiag/caratulas.txt
 Navigate here	التنقّل إلى هنا
@@ -1883,10 +1881,10 @@ To be greeted by name, enter it in Your vehicle → Your name	لكي يرحب ب
 No voice was found on this screen	لم يُعثر على صوت في هذه الشاشة
 There's no voice for this language on this screen: only the text is shown	لا يوجد صوت لهذه اللغة في هذه الشاشة: يظهر النص فقط
 Export the factory Bluetooth app	تصدير تطبيق البلوتوث الأصلي
-If Bluetooth music doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed	إذا لم تظهر موسيقى البلوتوث في الشاشة الرئيسية: احفظ ذلك التطبيق في ملف ‎.zip (في الشاشة أو في ذاكرة USB) لإرساله حتى يتعلم StradaOS قراءته. دون ADB
+If Bluetooth audio doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed	إذا لم تظهر صوتيات البلوتوث في الشاشة الرئيسية: احفظ ذلك التطبيق في ملف ‎.zip (في الشاشة أو في ذاكرة USB) لإرساله حتى يتعلم StradaOS قراءته. دون ADB
 Export Bluetooth app	تصدير تطبيق البلوتوث
 No factory Bluetooth apps were found	لم يُعثر على تطبيقات بلوتوث أصلية
-All factory Bluetooth and music apps (recommended)	كل تطبيقات البلوتوث والموسيقى الأصلية (موصى به)
+All factory Bluetooth and audio apps (recommended)	كل تطبيقات البلوتوث والصوتيات الأصلية (موصى به)
 detected	مكتشف
 Which app should be exported?	أي تطبيق تريد تصديره؟
 Where should the file be saved?	أين تريد حفظ الملف؟
@@ -1927,7 +1925,7 @@ Light map from	خريطة فاتحة من
 Your dashboard's unit, for oil and maintenance (e.g. an imported car that shows miles)	وحدة لوحة العدادات، للزيت والصيانة (مثلاً سيارة مستوردة تعرض الأميال)
 Same as speed	مثل السرعة
 Play when opened	التشغيل عند الفتح
-Asks the app to start playing. Almost all music apps accept it; some factory radios don't	يطلب من التطبيق بدء التشغيل. تقبله معظم تطبيقات الموسيقى تقريبًا؛ بعض أجهزة الراديو الأصلية لا
+Asks the app to start playing. Almost all audio apps accept it; some factory radios don't	يطلب من التطبيق بدء التشغيل. تقبله معظم تطبيقات الصوتيات تقريبًا؛ بعض أجهزة الراديو الأصلية لا
 You didn't choose an image: the icon stays as it was. Tap Light or Dark to choose one	لم تختر أي صورة: تبقى الأيقونة كما كانت. اضغط على فاتح أو داكن لاختيار صورة
 Beware of scams	احذر من الاحتيال
 StradaOS is free and not for sale. stradaos.com and similar sites are not ours: don't pay or download anything there. The only official sources are:	StradaOS مجاني ولا يُباع. موقع stradaos.com والمواقع المشابهة ليست لنا: لا تدفع ولا تنزّل أي شيء منها. المصادر الرسمية الوحيدة هي:
@@ -2192,7 +2190,7 @@ Zoom out with speed	التصغير مع السرعة
 Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close	تلقائي: في الخرائط الصغيرة أو بوضع ثلاثي الأبعاد يصغّر قليلًا وعلى الطريق السريع فقط. دائمًا: كما في السابق. أبدًا: تبقى الخريطة قريبة
 Always	دائمًا
 Never	أبدًا
-Screen's music	موسيقى الشاشة
+Screen's audio	صوتيات الشاشة
 How beeps sound	كيف تُسمع الصفارات
 Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	مثل الملاحة: تخفض الصوتيات أو الراديو لحظة ثم تستمر. إذا لم تسمع الصفارة أو صمت الراديو، جرّب الخيار الآخر
 Like navigation	مثل الملاحة
@@ -2201,7 +2199,7 @@ Test the beep	تجربة الصفارة
 Sounds like when you go over the limit	مثل الصوت عند تجاوز الحد
 Prayer times	مواقيت الصلاة
 Table on the player	الجدول في المشغّل
-The home music card shows today's prayer times	تعرض بطاقة الموسيقى في الشاشة الرئيسية مواعيد الصلاة لليوم
+The home audio card shows today's prayer times	تعرض بطاقة الصوتيات في الشاشة الرئيسية مواعيد الصلاة لليوم
 On the screensaver	في شاشة السكون
 Times next to the clock and speed	المواعيد بجانب الساعة والسرعة
 Location	الموقع
@@ -2491,7 +2489,7 @@ Open Headunit corriendo: {} · celular por USB en modo Android Auto: {}	Open Hea
 Android Auto conectado (para StradaOS): {}	Android Auto متصل (بالنسبة إلى StradaOS): {}
 App Bluetooth conectada: {}	تطبيق البلوتوث متصل: {}
 Audio Bluetooth automático: {}	صوت البلوتوث التلقائي: {}
-App de música Bluetooth: {} · abrir al conectar: {}	تطبيق موسيقى البلوتوث: {} · الفتح عند الاتصال: {}
+App de música Bluetooth: {} · abrir al conectar: {}	تطبيق صوتيات البلوتوث: {} · الفتح عند الاتصال: {}
 Sonido en Bluetooth (estimado): {} · app al frente: {}	الصوت على البلوتوث (تقديري): {} · التطبيق في الواجهة: {}
 Activaciones: {}	مرات التفعيل: {}
 activar audio falló: {}	فشل تفعيل الصوت: {}
@@ -2555,10 +2553,10 @@ Copia el archivo que te enviamos (stradaos-licencia.txt) en la raíz de una USB,
 Hace {} min	منذ {} دقيقة
 Acceso directo {}	اختصار {}
 Apps de Android Auto / CarPlay con notificación: {} · multimedia: {}	تطبيقات Android Auto / CarPlay مع إشعار: {} · وسائط: {}
-▶ sin nada sonando abre tu app de música: {}	▶ بدون تشغيل يفتح تطبيق الموسيقى: {}
-Música de cualquier app (Android 5+): {}	موسيقى من أي تطبيق (Android 5+): {}
+▶ sin nada sonando abre tu app de música: {}	▶ بدون تشغيل يفتح تطبيق الصوتيات: {}
+Música de cualquier app (Android 5+): {}	صوتيات من أي تطبيق (Android 5+): {}
 acceso a notificaciones {} · lector conectado {}	الوصول إلى الإشعارات {} · القارئ متصل {}
-Sonido de música en el sistema: {}	صوت الموسيقى في النظام: {}
+Sonido de música en el sistema: {}	تشغيل الصوتيات في النظام: {}
 Sesiones multimedia: {}	جلسات الوسائط: {}
 sin acceso ({})	لا يوجد وصول ({})
 Pantalla HCN (servicio sourceinfo): {}	شاشة HCN (خدمة sourceinfo): {}
@@ -2600,7 +2598,7 @@ Más de {}	أكثر من {}
 StradaOS (original project)	StradaOS (المشروع الأصلي)
 Clear sky	صافٍ
 Mark as done	نعم، غيّرته
-Test song	أغنية تجريبية
+Test audio	صوتيات تجريبية
 Map style	شكل الخريطة
 The online map look. Without connection it uses the stored map or the last source that worked	شكل الخريطة عبر الإنترنت؛ وعند انقطاع الاتصال تُستخدم الخريطة المخزَّنة أو آخر مصدر يعمل
 Google-like (Esri)	قريب من Google (Esri)
@@ -2755,7 +2753,7 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	مشغّل الوسائط من Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google المستخدمة لتشغيل الفيديو داخل النافذة. رخصة Apache 2.0.
-In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	داخل النافذة يبحث ويشغّل يوتيوب دون حساب. صفحة الويب تفتح موقع يوتيوب للجوال. تطبيق يوتيوب يستخدم تطبيق يوتيوب المثبّت على الجهاز (ReVanced إن وُجد): يفتح مربع البحث والروابط في ذلك التطبيق
+In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	داخل النافذة يبحث ويشغّل يوتيوب دون حساب. متصفح Brave يفتح يوتيوب في متصفح Brave المثبّت على الجهاز مع مانع الإعلانات الخاص به. تطبيق يوتيوب يستخدم تطبيق يوتيوب المثبّت على الجهاز (ReVanced إن وُجد): يفتح مربع البحث والروابط في ذلك التطبيق
 Kuwait TV channels	قنوات تلفزيون الكويت
 Kuwait TV	قناة الكويت
 Kuwait News	قناة الأخبار
@@ -2830,7 +2828,7 @@ Could not play this station. Check the connection and try again	تعذّر تش�
 Main Program	البرنامج العام
 Kuwait FM	كويت إف إم
 Al Dana	الدانة
-Old Arabic Songs	الغناء العربي القديم
+Old Arabic Audio	الصوتيات العربية القديمة
 Holy Quran	القرآن الكريم
 Al Dhikr Al Hakim	الذكر الحكيم
 Second Program	البرنامج الثاني
@@ -2932,5 +2930,48 @@ Search by surah name or number	ابحث باسم السورة أو رقمها
 Search by track name	ابحث باسم المقطع
 Kuwait Sky	سماء الكويت
 A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.	ثيم حيّ يتبع الطقس من أرصاد الكويت: السماء والشمس أو القمر والغيوم والمطر والغبار والرياح والرطوبة تتحرك وتتغير مع الجو الفعلي ومع الليل والنهار. وتأخذ الإطارات والأيقونات والأضواء لون السماء، وتترك البطاقات الزجاجية الأجواء تظهر من خلفها.
-Block ads in the YouTube web page	حجب الإعلانات في صفحة يوتيوب
-Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	يتخطى إعلانات الفيديو ويغلق الإعلانات الجانبية ويخفي البطاقات المموّلة في صفحة يوتيوب
+Let's set up the launcher your way: your name, your vehicle, the color, the theme and the photo. It takes less than a minute and you can change it later with the gear ⚙.	لنضبط الواجهة على ذوقك: اسمك، مركبتك، اللون والسمة والصورة. يستغرق ذلك أقل من دقيقة ويمكنك تغييره لاحقاً من الترس ⚙.
+Choose your theme	اختر السمة
+Name, vehicle, color, theme and photo	الاسم والمركبة واللون والسمة والصورة
+Ideas & suggestions	الأفكار والاقتراحات
+App idea & OTIS themes	فكرة البرنامج وثيمات أوتيس
+Suggested by Abu Abdulrahman Al-Failakawi (Abdullah Abdulhamid Hussein Mahmoud)	من اقتراحات أبي عبدالرحمن الفيلكاوي (عبدالله عبدالحميد حسين محمود)
+Kuwait Sky theme	ثيم سماء الكويت
+Idea by Abdulatif Abdulhamid Hussein Mahmoud	فكرة عبداللطيف عبدالحميد حسين محمود
+Show the speedometer	إظهار عداد السرعة
+In the vehicle card, on the map or in the top bar, depending on the theme. If you turn it off, the photo or the map takes its place and maintenance stays	في بطاقة المركبة أو على الخريطة أو في الشريط العلوي حسب الثيم. إذا أوقفته، تأخذ الصورة أو الخريطة مكانه وتبقى الصيانة
+You see the closest one (oil or another). Alerts still show up even if you hide it	ترى الأقرب (الزيت أو غيره). التنبيهات تظهر وإن أخفيته
+OTIS Nights	أوتيس الليالي
+A night drive: a full-screen navy city map with soft vignette edges, glass cards with gold touches. On the left, a round speedometer with a glowing teal-to-gold ring, needle, gear and Kuwait shield, and below it the filter and oil status with its ring. On the right, the prayer times card with the golden crescent, the mosque, the next prayer and the ring countdown beside the six prayers, and the player with the waveform, controls and a volume slider. A search pill and the weather card float over the map, the speed-limit sign sits by the player, and the apps ride in a bottom pill.	قيادة ليلية: خريطة مدينة كحلية بملء الشاشة مع أطراف بحواف ناعمة، وبطاقات زجاجية بلمسات ذهبية. على اليسار عداد سرعة دائري بحلقة متوهجة تتدرج من الفيروزي إلى الذهبي وإبرة وترس ودرع الكويت، وتحته حالة الفلتر والزيت مع حلقته. على اليمين بطاقة مواقيت الصلاة بالهلال الذهبي والمسجد والصلاة القادمة وحلقة العد التنازلي بجانب الصلوات الست، والمشغّل بالموجة والأزرار وشريط الصوت. تطفو فوق الخريطة حبة البحث وبطاقة الطقس، ولوحة حد السرعة عند المشغّل، والتطبيقات في شريط سفلي.
+Safe trip	رحلة آمنة
+Filter & oil status	حالة الفلتر والزيت
+Filter change:	تبديل الفلتر:
+Remaining life:	العمر المتبقي:
+Scheduled periodic maintenance	صيانة دورية مجدولة
+(Next)	(القادم)
+Search for a destination…	ابحث عن وجهة...
+Weather in the top bar	الطقس في الشريط العلوي
+Shows the temperature and sky icon at the top of every theme. Tap it to open the full forecast	يعرض درجة الحرارة وأيقونة السماء أعلى جميع الثيمات. اضغط عليه لعرض التوقعات الكاملة
+How often the weather updates from the internet	كم مرة يتحدث الطقس من الإنترنت
+Every 10 minutes	كل 10 دقائق
+Every 30 minutes	كل 30 دقيقة
+Every 2 hours	كل ساعتين
+Remove this window	إلغاء هذه النافذة
+Brave browser	متصفح Brave
+Brave browser is not installed	متصفح Brave غير مثبت
+Install Brave browser on this device, then choose it here	ثبّت متصفح Brave على هذا الجهاز ثم اختره هنا
+Search or paste a link above; it opens in Brave with ad blocking	ابحث أو الصق رابطًا في الأعلى، وسيُفتح في Brave مع حجب الإعلانات
+Could not open Brave browser	تعذّر فتح متصفح Brave
+Recitation test	التسميع
+Recite	تسميع
+Recitation test app	تطبيق التسميع
+The Recitation test button in the Recitation cell opens the chosen app	زر التسميع في خانة التلاوة يفتح التطبيق المختار
+Quran Tracker	Quran Tracker
+Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.	تطبيق Quran Tracker غير مثبّت على هذا الجهاز. ثبّته من متجر Google Play ثم اضغط زر التسميع في خانة التلاوة.
+Quran Tracker is not installed	تطبيق Quran Tracker غير مثبّت
+Install it from Google Play, then tap the Recitation test button in the Recitation cell	ثبّته من متجر Google Play ثم اضغط زر التسميع في خانة التلاوة
+Open Google Play	فتح متجر Google Play
+Open Quran Tracker	فتح Quran Tracker
+Opens the app now; if it is not installed, offers Google Play	يفتح التطبيق الآن؛ وإذا لم يكن مثبّتًا يعرض متجر Google Play
+Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com	تطبيق التسميع · من تطوير علي سمير العنزي أبومحمد · play.google.com
+Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.	Quran Tracker تطبيق للتسميع من تطوير علي سمير العنزي أبومحمد. عند تفعيل خيار التسميع، يفتح زر التسميع في خانة التلاوة في KuwaitStyle تطبيق Quran Tracker. شكرًا جزيلًا للمبرمج.\n\nKuwaitStyle لا يتضمّن تطبيق Quran Tracker ولا يعيد توزيعه، ولا يتبعه رسميًا.

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="acc_desc">Permet à KuwaitStyle d\'afficher la pochette et la piste d\'Android Auto en lisant la notification d\'Open Headunit. Il ne lit rien d\'autre. Si tu actives «Revenir à KuwaitStyle avec Accueil», il voit aussi quelle app s\'ouvre, uniquement pour revenir à KuwaitStyle quand le menu d\'usine apparaît. Il n\'enregistre et n\'envoie rien.</string>
-    <string name="acc_label">Pochette Android Auto</string>
-    <string name="obd_label">Véhicule</string>
-</resources>

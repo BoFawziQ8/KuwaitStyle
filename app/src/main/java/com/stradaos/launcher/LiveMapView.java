@@ -213,6 +213,7 @@ public class LiveMapView extends View {
     /** Pellizco en curso: escala sobre el zoom entero (entre 0,5 y 2) alrededor del punto entre los dedos. */
     private float pinch = 1f, pinchX, pinchY;
     private float ctlTop, ctlBottom, navTopY = -1, navReserve;
+    private float navShift, navHudBottom;   // 1.0.34: con la guía de navegación arriba, los botones bajan (px)
     /** Lado del botón redondo del navegador: 1 derecha, -1 izquierda, 0 no hay. */
     private int navSide;
     private int pressedBtn = -1;
@@ -1126,6 +1127,10 @@ public class LiveMapView extends View {
         invalidate();
     }
 
+    /** 1.0.34: con la guía de navegación visible arriba, los botones bajan (px). */
+    void setNavShift(float px) { if (navShift != px) { navShift = px; invalidate(); } }
+    void setNavHudBottom(float px) { if (navHudBottom != px) { navHudBottom = px; invalidate(); } }
+
     /** Main: el mapa pasa a ocupar toda la ventana (topPx = dónde va el botón de salir, debajo de la guía si la hay). */
     void setFullscreen(boolean on, float topPx) {
         if (fullscreen == on) return;
@@ -1289,9 +1294,11 @@ public class LiveMapView extends View {
         });
     }
 
-    /** Botones + − centrar y flechas: con el arrastre libre solo en «Explorar»; sin él (carrusel con video), siempre.
+    /** 1.0.34: + − centrar siempre que los dibuje el mapa (también en «Seguir»: en Carlinkit no hay pinza).
+     *  Las flechas solo donde hacen falta (pantalla completa, «Explorar» o carrusel sin arrastre libre).
      *  En pantalla completa los dibuja el propio mapa (los botones propios de cada tema se quedan en la tarjeta). */
-    private boolean zoomVisible() { return fullscreen || (!ownButtons && (exploring || !dragExplores)); }
+    private boolean zoomVisible() { return fullscreen || !ownButtons; }
+    private boolean arrowsVisible() { return zoomVisible() && (fullscreen || exploring || !dragExplores); }
 
     /** Un toque en una flecha: entra a «Explorar» si hace falta y corre el mapa un cuarto de la vista. */
     private void panStep(int dir) {
@@ -1320,6 +1327,7 @@ public class LiveMapView extends View {
             if (r.isEmpty()) continue;
             if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) return i;
         }
+        if (!arrowsVisible()) return -1;
         for (int i = 0; i < arrowBtn.length; i++) {
             RectF r = arrowBtn[i];
             if (r.isEmpty()) continue;
@@ -1373,8 +1381,17 @@ public class LiveMapView extends View {
         int side = left ? -1 : 1;
         float edge = left ? 12 * s : w - 12 * s;          // borde exterior de la columna
         float top = ctlTop + 8 * s, bottom = h - ctlBottom - 8 * s;
+        if (!fullscreen) {
+            top += navShift;
+            if (navHudBottom > 0) top = Math.max(top, navHudBottom + 8 * s);
+        }
         if (fadeEdge == 2 && fadeLen > 0) bottom = Math.min(bottom, h - fadeLen * 0.6f);
-        if (fsToggle != null && side == 1) top = Math.max(top, (fsTop >= 0 ? fsTop : ctlTop + 8 * s) + b + gap);
+        float fsTopNow = fsTop >= 0 ? fsTop : ctlTop + 8 * s;
+        if (!fullscreen) {
+            fsTopNow += navShift;
+            if (navHudBottom > 0) fsTopNow = Math.max(fsTopNow, navHudBottom + 8 * s);
+        }
+        if (fsToggle != null && side == 1) top = Math.max(top, fsTopNow + b + gap);
         boolean navHere = navSide == side && navTopY >= 0;
         float above = navHere ? Math.min(bottom, navTopY - 8 * s) : bottom;
         float x0, y0;
@@ -1391,32 +1408,37 @@ public class LiveMapView extends View {
             float bx = row ? x0 - side * i * (b + gap) : x0, by = row ? y0 : y0 + i * (b + gap);
             if (side > 0) btn[i].set(bx - b, by, bx, by + b); else btn[i].set(bx, by, bx + b, by + b);
         }
-        // Cruceta de flechas al lado contrario: mover el mapa sin arrastrar (el carrusel con video se lleva el arrastre)
-        int pside = -side;
-        float pb = 40 * s, pg = 6 * s, ps = 3 * pb + 2 * pg;
-        float pEdge = pside < 0 ? 12 * s : w - 12 * s;
-        boolean pNavHere = navSide == pside && navTopY >= 0;
-        float pAbove = pNavHere ? Math.min(bottom, navTopY - 8 * s) : bottom;
-        if (pAbove - top < ps) {
-            float k = pAbove - top > 0 ? Math.max(0.55f, Math.min(1f, (pAbove - top) / ps)) : 0.55f;
-            pb *= k; pg *= k; ps = 3 * pb + 2 * pg;
-        }
-        float px0, py0;
-        if (pAbove - top >= ps) {
-            px0 = pside < 0 ? pEdge : pEdge - ps;
-            py0 = top + (pAbove - top - ps) / 2f;
-        } else if (pNavHere && bottom - top >= ps) {
-            px0 = pside < 0 ? pEdge + navReserve : pEdge - navReserve - ps;
-            py0 = top + (bottom - top - ps) / 2f;
+        float pb = 40 * s, pg = 6 * s;
+        if (arrowsVisible()) {
+            // Cruceta de flechas al lado contrario: mover el mapa sin arrastrar (el carrusel con video se lleva el arrastre)
+            int pside = -side;
+            float ps = 3 * pb + 2 * pg;
+            float pEdge = pside < 0 ? 12 * s : w - 12 * s;
+            boolean pNavHere = navSide == pside && navTopY >= 0;
+            float pAbove = pNavHere ? Math.min(bottom, navTopY - 8 * s) : bottom;
+            if (pAbove - top < ps) {
+                float k = pAbove - top > 0 ? Math.max(0.55f, Math.min(1f, (pAbove - top) / ps)) : 0.55f;
+                pb *= k; pg *= k; ps = 3 * pb + 2 * pg;
+            }
+            float px0, py0;
+            if (pAbove - top >= ps) {
+                px0 = pside < 0 ? pEdge : pEdge - ps;
+                py0 = top + (pAbove - top - ps) / 2f;
+            } else if (pNavHere && bottom - top >= ps) {
+                px0 = pside < 0 ? pEdge + navReserve : pEdge - navReserve - ps;
+                py0 = top + (bottom - top - ps) / 2f;
+            } else {
+                px0 = pside < 0 ? pEdge : pEdge - ps;
+                py0 = top;
+            }
+            float c1 = pb + pg, c2 = 2 * (pb + pg);
+            arrowBtn[0].set(px0 + c1, py0, px0 + c1 + pb, py0 + pb);
+            arrowBtn[1].set(px0 + c1, py0 + c2, px0 + c1 + pb, py0 + c2 + pb);
+            arrowBtn[2].set(px0, py0 + c1, px0 + pb, py0 + c1 + pb);
+            arrowBtn[3].set(px0 + c2, py0 + c1, px0 + c2 + pb, py0 + c1 + pb);
         } else {
-            px0 = pside < 0 ? pEdge : pEdge - ps;
-            py0 = top;
+            for (int i = 0; i < arrowBtn.length; i++) arrowBtn[i].setEmpty();
         }
-        float c1 = pb + pg, c2 = 2 * (pb + pg);
-        arrowBtn[0].set(px0 + c1, py0, px0 + c1 + pb, py0 + pb);
-        arrowBtn[1].set(px0 + c1, py0 + c2, px0 + c1 + pb, py0 + c2 + pb);
-        arrowBtn[2].set(px0, py0 + c1, px0 + pb, py0 + c1 + pb);
-        arrowBtn[3].set(px0 + c2, py0 + c1, px0 + c2 + pb, py0 + c1 + pb);
         btnBg.setColor(Main.MAP_LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
         int fg = Main.MAP_LIGHT ? 0xFF1A1D24 : 0xFFFFFFFF;
         btnFg.setStrokeWidth(2.4f * s);
@@ -1447,6 +1469,7 @@ public class LiveMapView extends View {
         btnFg.setStyle(Paint.Style.STROKE);
         for (int i = 0; i < 4; i++) {
             RectF r = arrowBtn[i];
+            if (r.isEmpty()) continue;
             btnBg.setAlpha(pressedBtn == 3 + i ? 150 : 255);
             c.drawRoundRect(r, pb / 2, pb / 2, btnBg);
             float mx = r.centerX(), my = r.centerY(), l = pb * 0.2f;
@@ -1472,6 +1495,10 @@ public class LiveMapView extends View {
         float b = 40 * s;
         float right = (fullscreen ? 12 * s : (fsRight > 0 ? fsRight : 12 * s) + rightInset);
         float top = fsTop >= 0 ? fsTop : ctlTop + 8 * s;
+        if (!fullscreen) {
+            top += navShift;
+            if (navHudBottom > 0) top = Math.max(top, navHudBottom + 8 * s);
+        }
         fsBtn.set(w - right - b, top, w - right, top + b);
         btnBg.setColor(Main.MAP_LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
         btnBg.setAlpha(pressedBtn == 10 ? 150 : 255);

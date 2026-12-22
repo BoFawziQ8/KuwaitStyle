@@ -175,10 +175,9 @@ public class MapDownload {
         return b.toString();
     }
 
-    /** Separador de listas: «، » en árabe, «、» en chino, «, » en los demás. */
+    /** Separador de listas: «، » en árabe, «, » en inglés. */
     private static String sep() {
-        String l = I18n.loc.getLanguage();
-        return "ar".equals(l) ? "، " : "zh".equals(l) ? "、" : ", ";
+        return "ar".equals(I18n.loc.getLanguage()) ? "، " : ", ";
     }
 
     private static String pretty(String slug) {

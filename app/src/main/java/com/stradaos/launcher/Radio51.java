@@ -36,7 +36,7 @@ final class Radio51 {
         {"Kuwait FM", "kfmrdo"},
         {"Al Dana", "ofmrdo"},
         {"Super Station", "suprdo"},
-        {"Old Arabic Songs", "olrdo"},
+        {"Old Arabic Audio", "olrdo"},
         {"Holy Quran", "qrrdo"},
         {"Al Dhikr Al Hakim", "daraerdo"},
         {"Second Program", "k2rdo"},

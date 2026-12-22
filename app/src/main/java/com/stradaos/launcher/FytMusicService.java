@@ -32,7 +32,7 @@ public class FytMusicService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (Build.VERSION.SDK_INT >= 26 && !Main.isFront()) {
             try {
-                Notification n = FgNote.build(this, "KuwaitStyle", I18n.t("Screen's music"));
+                Notification n = FgNote.build(this, "KuwaitStyle", I18n.t("Screen's audio"));
                 startForeground(ID, n);
                 fg = true;
             } catch (Throwable e) { Guard.log("FYT música: " + e); }

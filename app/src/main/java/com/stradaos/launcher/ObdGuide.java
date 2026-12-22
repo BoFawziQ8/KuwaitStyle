@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * Guía del escáner OBD-II (2.26): textos cortos dentro del launcher, sin internet, en el idioma elegido.
  *
- * Cada idioma tiene su archivo en assets/guide/obd-LANG.txt (si falta, se usa el inglés y después el español).
+ * Cada idioma tiene su archivo en assets/guide/obd-LANG.txt (si falta, se usa el inglés).
  * Formato, una línea por elemento:
  *   # comentario
  *   == id | Título | Resumen corto (se ve en el índice)

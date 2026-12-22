@@ -8,8 +8,7 @@ Navigation	Navigation
 Browser	Browser
 Web browser	Web browser
 Head unit	Head unit
-First choose the Bluetooth music app	First choose the Bluetooth music app
-Bluetooth music	Bluetooth music
+First choose the Bluetooth audio app	First choose the Bluetooth audio app
 Couldn't open the app	Couldn't open the app
 My app	My app
 My vehicle	My vehicle
@@ -40,7 +39,7 @@ Button {} name (empty = the app's name)	Button {} name (empty = the app's name)
 Save	Save
 Cancel	Cancel
 Saved: {}	Saved: {}
-Choose your music app	Choose your music app
+Choose your audio app	Choose your audio app
 Choose your navigation app	Choose your navigation app
 Automatic · {}	Automatic · {}
 {}\n    → {}	{}\n    → {}
@@ -194,36 +193,36 @@ Custom URL with {z}/{x}/{y}	Custom URL with {z}/{x}/{y}
 Custom	Custom
 Tile URL {z}/{x}/{y} (empty = automatic)	Tile URL {z}/{x}/{y} (empty = automatic)
 © OpenStreetMap contributors	© OpenStreetMap contributors
-Music app	Music app
-Preferred music app	Preferred music app
+Audio app	Audio app
+Preferred audio app	Preferred audio app
 Opens when you tap the player on the home screen	Opens when you tap the player on the home screen
 Now playing	Now playing
 Android Auto album art	Android Auto album art
 Reads the Open Headunit notification (accessibility)	Reads the Open Headunit notification (accessibility)
 On	On
 Off	Off
-Music from any app	Music from any app
+Audio from any app	Audio from any app
 Android 5+: notification access	Android 5+: notification access
 Couldn't open the setting	Couldn't open the setting
 Active source, notification reader and Bluetooth	Active source, notification reader and Bluetooth
 Bluetooth audio	Bluetooth audio
 Back to Bluetooth when Android Auto disconnects	Back to Bluetooth when Android Auto disconnects
-When the cable is unplugged, briefly opens the Bluetooth music app so the sound keeps playing over Bluetooth	When the cable is unplugged, briefly opens the Bluetooth music app so the sound keeps playing over Bluetooth
+When the cable is unplugged, briefly opens the Bluetooth audio app so the sound keeps playing over Bluetooth	When the cable is unplugged, briefly opens the Bluetooth audio app so the sound keeps playing over Bluetooth
 Listen to Bluetooth	Listen to Bluetooth
 On this screen, tap ▶ on the home screen: StradaOS switches the sound to Bluetooth (for example, coming from the radio)	On this screen, tap ▶ on the home screen: StradaOS switches the sound to Bluetooth (for example, coming from the radio)
 Switch to Bluetooth when you press play on the phone (beta)	Switch to Bluetooth when you press play on the phone (beta)
 Briefly opens “Bluetooth audio” and comes back. Some screens don't detect play from the phone	Briefly opens “Bluetooth audio” and comes back. Some screens don't detect play from the phone
 Try now	Try now
 Briefly opens “Bluetooth audio” and returns home	Briefly opens “Bluetooth audio” and returns home
-Open the Bluetooth music app when the phone connects	Open the Bluetooth music app when the phone connects
+Open the Bluetooth audio app when the phone connects	Open the Bluetooth audio app when the phone connects
 For screens that only play Bluetooth with their app open: opens it for a moment and returns home	For screens that only play Bluetooth with their app open: opens it for a moment and returns home
-Bluetooth music app	Bluetooth music app
+Bluetooth audio app	Bluetooth audio app
 The one that plays Bluetooth on this screen	The one that plays Bluetooth on this screen
 Time before returning home	Time before returning home
 Raise it if the audio cuts out when returning	Raise it if the audio cuts out when returning
-Opens the Bluetooth music app and returns home	Opens the Bluetooth music app and returns home
+Opens the Bluetooth audio app and returns home	Opens the Bluetooth audio app and returns home
 Advanced	Advanced
-Extra music broadcasts	Extra music broadcasts
+Extra audio broadcasts	Extra audio broadcasts
 Broadcast names from other head units	Broadcast names from other head units
 Extra broadcast actions (comma separated)	Extra broadcast actions (comma separated)
 Head unit settings	Head unit settings
@@ -247,13 +246,13 @@ depends on the brand	depends on the brand
 Home ▶ button switches the sound to Bluetooth	Home ▶ button switches the sound to Bluetooth
 Clinkway / Autochips screens	Clinkway / Autochips screens
 works even coming from the radio	works even coming from the radio
-on other brands: “Open the Bluetooth music app when the phone connects”	on other brands: “Open the Bluetooth music app when the phone connects”
+on other brands: “Open the Bluetooth audio app when the phone connects”	on other brands: “Open the Bluetooth audio app when the phone connects”
 on	on
 off; some screens don't detect play from the phone	off; some screens don't detect play from the phone
 Android Auto album art (Open Headunit)	Android Auto album art (Open Headunit)
 Android 4.1+ · accessibility	Android 4.1+ · accessibility
 accessibility not turned on yet	accessibility not turned on yet
-Music from any app (Spotify, YouTube…)	Music from any app (Spotify, YouTube…)
+Audio from any app (Spotify, YouTube…)	Audio from any app (Spotify, YouTube…)
 notification access not granted yet	notification access not granted yet
 not available on {}	not available on {}
 Android Auto with Open Headunit	Android Auto with Open Headunit
@@ -395,9 +394,9 @@ StradaOS ✓	StradaOS ✓
 Another · tap to change	Another · tap to change
 Open StradaOS at startup	Open StradaOS at startup
 For screens that always start on their factory menu (Android 4 to 9)	For screens that always start on their factory menu (Android 4 to 9)
-Bluetooth music cuts out or doesn't show?	Bluetooth music cuts out or doesn't show?
+Bluetooth audio cuts out or doesn't show?	Bluetooth audio cuts out or doesn't show?
 What to do in each case	What to do in each case
-• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the music with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth music app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The song doesn't show on the home screen (Android 5 or newer): turn on “Music from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth music” is your screen's Bluetooth app.	• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the music with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth music app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The song doesn't show on the home screen (Android 5 or newer): turn on “Music from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth music” is your screen's Bluetooth app.
+• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the audio with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth audio app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The audio doesn't show on the home screen (Android 5 or newer): turn on “Audio from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth audio” is your screen's Bluetooth app.	• It cuts out when you leave the Bluetooth app: leave with the Home button (the house), not Back. Back closes the factory app, and the audio with it.\n\n• It doesn't play until you open the Bluetooth app: turn on “Open the Bluetooth audio app when the phone connects” (right here). It opens the app for a moment and returns home.\n\n• The audio doesn't show on the home screen (Android 5 or newer): turn on “Audio from any app” above and give StradaOS notification access.\n\n• Check in Settings → Shortcuts & apps that “Bluetooth audio” is your screen's Bluetooth app.
 No permission	No permission
 GPS off	GPS off
 Units	Units
@@ -483,7 +482,6 @@ Disable StradaOS?	Disable StradaOS?
 StradaOS stops being the home screen, no longer opens at startup and the factory launcher comes back. It doesn't need Android confirmations, so it works even if the screen got stuck.\n\nTo use it again later: uninstall it from the screen's settings and install it again.	StradaOS stops being the home screen, no longer opens at startup and the factory launcher comes back. It doesn't need Android confirmations, so it works even if the screen got stuck.\n\nTo use it again later: uninstall it from the screen's settings and install it again.
 Disable	Disable
 Home layout	Home layout
-Music player	Music player
 Put it on the driver's side to keep it within reach	Put it on the driver's side to keep it within reach
 Right	Right
 Left	Left
@@ -577,7 +575,7 @@ This screen doesn't let other apps change Wi-Fi: opening its settings	This scree
 Turning on Wi-Fi…	Turning on Wi-Fi…
 Wi-Fi off	Wi-Fi off
 Turn off Bluetooth?	Turn off Bluetooth?
-Your phone will disconnect (music and calls).	Your phone will disconnect (music and calls).
+Your phone will disconnect (audio and calls).	Your phone will disconnect (audio and calls).
 This screen doesn't let other apps change Bluetooth: opening its settings	This screen doesn't let other apps change Bluetooth: opening its settings
 Turning on Bluetooth…	Turning on Bluetooth…
 Bluetooth off	Bluetooth off
@@ -786,7 +784,7 @@ Android Auto connected (for StradaOS): {}	Android Auto connected (for StradaOS):
 Bluetooth app connected: {}	Bluetooth app connected: {}
 Automatic Bluetooth audio: {}	Automatic Bluetooth audio: {}
 not applicable (other brand)	not applicable (other brand)
-Bluetooth music app: {} · open on connect: {}	Bluetooth music app: {} · open on connect: {}
+Bluetooth audio app: {} · open on connect: {}	Bluetooth audio app: {} · open on connect: {}
 Sound on Bluetooth (estimated): {} · app in front: {}	Sound on Bluetooth (estimated): {} · app in front: {}
 Activations: {}	Activations: {}
 Bluetooth events:	Bluetooth events:
@@ -1132,9 +1130,9 @@ No maintenance scheduled	No maintenance scheduled
 Tap to add one	Tap to add one
 Navigate	Navigate
 Audio playing	Audio playing
-Tap to see the song	Tap to see the song
-See the song from your apps	See the song from your apps
-To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	To show the song, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.
+Tap to see what's playing	Tap to see what's playing
+See what's playing in your apps	See what's playing in your apps
+To show the title, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.	To show the title, artist and cover from Spotify, YouTube Music and other apps, StradaOS needs “Notification access”. It only uses it to read what's playing: nothing is stored or sent.
 Don't show again	Don't show again
 This screen doesn't have the “Notification access” setting. You can turn it on once from a computer with ADB:	This screen doesn't have the “Notification access” setting. You can turn it on once from a computer with ADB:
 Spotify, YouTube Music and other apps on the screen (notification access)	Spotify, YouTube Music and other apps on the screen (notification access)
@@ -1393,7 +1391,7 @@ Monitor off · tap to connect	Monitor off · tap to connect
 monitor off	monitor off
 VEHICLE	VEHICLE
 What each card shows	What each card shows
-Music, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart	Music, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart
+Audio, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart	Audio, the vehicle monitor (temperature, voltage, RPM and alerts) or a live chart
 Live chart	Live chart
 Player card chart	Player card chart
 Scanner value to chart (last 5 minutes)	Scanner value to chart (last 5 minutes)
@@ -1449,13 +1447,13 @@ Add a widget	Add a widget
 Adjust sizes by touch	Adjust sizes by touch
 Remove this widget	Remove this widget
 Shortcuts (apps)	Shortcuts (apps)
-MUSIC	MUSIC
-Music (song and controls)	Music (song and controls)
+AUDIO	AUDIO
+Audio (playing info and controls)	Audio (playing info and controls)
 Drag the handles to resize · drag a card to move it · tap a widget to change it · ✕ hides a card	Drag the handles to resize · drag a card to move it · tap a widget to change it · ✕ hides a card
 Hide the vehicle card	Hide the vehicle card
-Hide the music card	Hide the music card
+Hide the audio card	Hide the audio card
 Show the vehicle card	Show the vehicle card
-Show the music card	Show the music card
+Show the audio card	Show the audio card
 Ignition timing	Ignition timing
 O2 sensor bank 1	O2 sensor bank 1
 O2 sensor bank 1 sensor 2	O2 sensor bank 1 sensor 2
@@ -1510,7 +1508,7 @@ All normal for now	All normal for now
 Alert	Alert
 Warning	Warning
 Notices	Notices
-Speaks even while you're in Waze or playing music	Speaks even while you're in Waze or playing music
+Speaks even while you're in Waze or playing audio	Speaks even while you're in Waze or playing audio
 Open the panel on a serious alert	Open the panel on a serious alert
 For example, the engine very hot or the battery not charging	For example, the engine very hot or the battery not charging
 More than 4 °C per minute with the engine warm	More than 4 °C per minute with the engine warm
@@ -1753,14 +1751,14 @@ Another app is using the USB cable	Another app is using the USB cable
 The USB cable didn't accept the speed	The USB cable didn't accept the speed
 The USB cable was disconnected	The USB cable was disconnected
 Android Auto / CarPlay apps with a notification: {} · media: {}	Android Auto / CarPlay apps with a notification: {} · media: {}
-▶ with nothing playing opens your music app: {}	▶ with nothing playing opens your music app: {}
+▶ with nothing playing opens your audio app: {}	▶ with nothing playing opens your audio app: {}
 no (Android Auto / CarPlay connected)	no (Android Auto / CarPlay connected)
-Music from any app (Android 5+): {}	Music from any app (Android 5+): {}
+Audio from any app (Android 5+): {}	Audio from any app (Android 5+): {}
 not available on this Android	not available on this Android
 notification access {} · reader connected {}	notification access {} · reader connected {}
 YES	YES
 NO	NO
-Music audio in the system: {}	Music audio in the system: {}
+Audio in the system: {}	Audio in the system: {}
 Media sessions: {}	Media sessions: {}
 none (no app publishes what's playing)	none (no app publishes what's playing)
 the reader didn't start	the reader didn't start
@@ -1861,13 +1859,13 @@ Thumbnail taken from the video	Thumbnail taken from the video
 Huge	Huge
 «Extra large» and «Huge» also make the names bigger	«Extra large» and «Huge» also make the names bigger
 Find album art online	Find album art online
-If a song arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent	If a song arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent
+If audio arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent	If audio arrives without album art (e.g. over Bluetooth), it is looked up on MusicBrainz and Cover Art Archive and, if not found, on iTunes or Deezer. Only the title and artist are sent
 Delete saved album art	Delete saved album art
 Covers downloaded from the internet and saved on this unit	Covers downloaded from the internet and saved on this unit
 Album art deleted	Album art deleted
 Testing…	Testing…
 Test the album art search	Test the album art search
-Tests each server with the song that's playing and shows the exact error	Tests each server with the song that's playing and shows the exact error
+Tests each server with what's playing and shows the exact error	Tests each server with what's playing and shows the exact error
 Album art test	Album art test
 Saved to StradaDiag/caratulas.txt	Saved to StradaDiag/caratulas.txt
 Navigate here	Navigate here
@@ -1883,10 +1881,10 @@ To be greeted by name, enter it in Your vehicle → Your name	To be greeted by n
 No voice was found on this screen	No voice was found on this screen
 There's no voice for this language on this screen: only the text is shown	There's no voice for this language on this screen: only the text is shown
 Export the factory Bluetooth app	Export the factory Bluetooth app
-If Bluetooth music doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed	If Bluetooth music doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed
+If Bluetooth audio doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed	If Bluetooth audio doesn't show on the home screen: save that app to a .zip file (on the screen or a USB drive) so you can send it and StradaOS can learn to read it. No ADB needed
 Export Bluetooth app	Export Bluetooth app
 No factory Bluetooth apps were found	No factory Bluetooth apps were found
-All factory Bluetooth and music apps (recommended)	All factory Bluetooth and music apps (recommended)
+All factory Bluetooth and audio apps (recommended)	All factory Bluetooth and audio apps (recommended)
 detected	detected
 Which app should be exported?	Which app should be exported?
 Where should the file be saved?	Where should the file be saved?
@@ -1927,7 +1925,7 @@ Light map from	Light map from
 Your dashboard's unit, for oil and maintenance (e.g. an imported car that shows miles)	Your dashboard's unit, for oil and maintenance (e.g. an imported car that shows miles)
 Same as speed	Same as speed
 Play when opened	Play when opened
-Asks the app to start playing. Almost all music apps accept it; some factory radios don't	Asks the app to start playing. Almost all music apps accept it; some factory radios don't
+Asks the app to start playing. Almost all audio apps accept it; some factory radios don't	Asks the app to start playing. Almost all audio apps accept it; some factory radios don't
 You didn't choose an image: the icon stays as it was. Tap Light or Dark to choose one	You didn't choose an image: the icon stays as it was. Tap Light or Dark to choose one
 Beware of scams	Beware of scams
 StradaOS is free and not for sale. stradaos.com and similar sites are not ours: don't pay or download anything there. The only official sources are:	StradaOS is free and not for sale. stradaos.com and similar sites are not ours: don't pay or download anything there. The only official sources are:
@@ -2192,7 +2190,7 @@ Zoom out with speed	Zoom out with speed
 Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close	Automatic: on small maps or in 3D it zooms out a little and only on the highway. Always: as before. Never: the map stays close
 Always	Always
 Never	Never
-Screen's music	Screen's music
+Screen's audio	Screen's audio
 How beeps sound	How beeps sound
 Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one	Like navigation: lowers the audio or radio for a moment and then it continues. If you don't hear the beep or the radio goes silent, try the other one
 Like navigation	Like navigation
@@ -2201,7 +2199,7 @@ Test the beep	Test the beep
 Sounds like when you go over the limit	Sounds like when you go over the limit
 Prayer times	Prayer times
 Table on the player	Table on the player
-The home music card shows today's prayer times	The home music card shows today's prayer times
+The home audio card shows today's prayer times	The home audio card shows today's prayer times
 On the screensaver	On the screensaver
 Times next to the clock and speed	Times next to the clock and speed
 Location	Location
@@ -2491,7 +2489,7 @@ Open Headunit corriendo: {} · celular por USB en modo Android Auto: {}	Open Hea
 Android Auto conectado (para StradaOS): {}	Android Auto connected (for StradaOS): {}
 App Bluetooth conectada: {}	Bluetooth app connected: {}
 Audio Bluetooth automático: {}	Automatic Bluetooth audio: {}
-App de música Bluetooth: {} · abrir al conectar: {}	Bluetooth music app: {} · open on connect: {}
+App de música Bluetooth: {} · abrir al conectar: {}	Bluetooth audio app: {} · open on connect: {}
 Sonido en Bluetooth (estimado): {} · app al frente: {}	Sound on Bluetooth (estimated): {} · app in front: {}
 Activaciones: {}	Activations: {}
 activar audio falló: {}	enabling audio failed: {}
@@ -2555,10 +2553,10 @@ Copia el archivo que te enviamos (stradaos-licencia.txt) en la raíz de una USB,
 {} quedó desbloqueado en esta pantalla. Gracias por apoyar StradaOS.	{} is now unlocked on this screen. Thanks for supporting StradaOS.
 1. Dona en Ko-fi 5 USD por un tema o 8 USD por dos: escanea el código con tu celular o entra a {}.	1. Donate on Ko-fi, 5 USD for one theme or 8 USD for two: scan the code with your phone or go to {}.
 Apps de Android Auto / CarPlay con notificación: {} · multimedia: {}	Android Auto / CarPlay apps with a notification: {} · media: {}
-▶ sin nada sonando abre tu app de música: {}	▶ with nothing playing opens your music app: {}
-Música de cualquier app (Android 5+): {}	Music from any app (Android 5+): {}
+▶ sin nada sonando abre tu app de música: {}	▶ with nothing playing opens your audio app: {}
+Música de cualquier app (Android 5+): {}	Audio from any app (Android 5+): {}
 acceso a notificaciones {} · lector conectado {}	notification access {} · reader connected {}
-Sonido de música en el sistema: {}	Music audio in the system: {}
+Sonido de música en el sistema: {}	Audio in the system: {}
 Sesiones multimedia: {}	Media sessions: {}
 sin acceso ({})	no access ({})
 Pantalla HCN (servicio sourceinfo): {}	HCN screen (sourceinfo service): {}
@@ -2689,7 +2687,7 @@ OTIS: deep dark cockpit colors with mint accents and a split home screen (map + 
 Prayer times card (player)	Prayer times card (player)
 If you hide it, the map gets more space. It is also the card where the prayer times appear	If you hide it, the map gets more space. It is also the card where the prayer times appear
 Prayer times on the player card	Prayer times on the player card
-The home player card (the one with the cover and the music again) shows today's prayer times	The home player card (the one with the cover and the music again) shows today's prayer times
+The home player card (the one with the cover and the audio again) shows today's prayer times	The home player card (the one with the cover and the audio again) shows today's prayer times
 YouTube is not installed	YouTube is not installed
 Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here	Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here
 Choose a mosque in Settings → Prayer times to see its iqama here	Choose a mosque in Settings → Prayer times to see its iqama here
@@ -2720,7 +2718,7 @@ Search YouTube or paste a link	Search YouTube or paste a link
 Could not open YouTube here	Could not open YouTube here
 Popup	Popup
 Split	Split
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: the complete YouTube theme (map + YouTube window with the prayer times bar on top), also in the Themes list. With the Classic style both are available
 Exit full screen	Exit full screen
 The YouTube window floats over this theme. Switch to a free theme to dock it beside the map	The YouTube window floats over this theme. Switch to a free theme to dock it beside the map
 The extra window needs a free theme. Switch to a free theme first	The extra window needs a free theme. Switch to a free theme first
@@ -2729,7 +2727,7 @@ YouTube opens as a floating window in this theme. Drag it by the prayer bar	YouT
 The Quran bar is not shown in this theme	The Quran bar is not shown in this theme
 This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.	This theme's home screen has no top bar, so the Quran bar is not shown there. Open the player from here or switch to another theme.
 Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme	Custom theme styles build their own home screen. YouTube opens as a floating window over any premium theme (drag it by the prayer bar); the Prayer times, Audio player and Widget extra windows need a free theme
-Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Music on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)
+Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)	Shrinks the live map and opens a second window next to it. Audio player (default with the Classic layout): the player stays in view while the card on the right shows the prayer times and iqama. Prayer times: today's prayer times and iqama move to that second window while the player keeps its place in the theme (Audio on the left, Wide map and Minimal use this one by default). YouTube: a second window next to the map in any free theme, or a floating window over premium theme styles; the complete YouTube theme is also in the Themes list. Widget: Android widgets in that second window as extra pages you swipe (Android only allows them if KuwaitStyle is the home screen)
 YouTube window player	YouTube window player
 In the window	In the window
 Web page	Web page
@@ -2746,7 +2744,7 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	Media player by Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.
-In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app
+In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app
 Kuwait TV channels	Kuwait TV channels
 Kuwait TV	Kuwait TV
 Kuwait News	Kuwait News
@@ -2822,7 +2820,7 @@ Could not play this station. Check the connection and try again	Could not play t
 Main Program	Main Program
 Kuwait FM	Kuwait FM
 Al Dana	Al Dana
-Old Arabic Songs	Old Arabic Songs
+Old Arabic Audio	Old Arabic Audio
 Holy Quran	Holy Quran
 Al Dhikr Al Hakim	Al Dhikr Al Hakim
 Second Program	Second Program
@@ -2912,5 +2910,48 @@ Search by surah name or number	Search by surah name or number
 Search by track name	Search by track name
 Kuwait Sky	Kuwait Sky
 A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.	A living theme that follows the weather from Kuwait Met: the sky, the sun or moon, the clouds, the rain, the dust, the wind and the humidity move and change with the real weather and with day and night. The frames, icons and lights take the color of the sky, and the glass cards let the atmosphere show through.
-Block ads in the YouTube web page	Block ads in the YouTube web page
-Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page
+Let's set up the launcher your way: your name, your vehicle, the color, the theme and the photo. It takes less than a minute and you can change it later with the gear ⚙.	Let's set up the launcher your way: your name, your vehicle, the color, the theme and the photo. It takes less than a minute and you can change it later with the gear ⚙.
+Choose your theme	Choose your theme
+Name, vehicle, color, theme and photo	Name, vehicle, color, theme and photo
+Ideas & suggestions	Ideas & suggestions
+App idea & OTIS themes	App idea & OTIS themes
+Suggested by Abu Abdulrahman Al-Failakawi (Abdullah Abdulhamid Hussein Mahmoud)	Suggested by Abu Abdulrahman Al-Failakawi (Abdullah Abdulhamid Hussein Mahmoud)
+Kuwait Sky theme	Kuwait Sky theme
+Idea by Abdulatif Abdulhamid Hussein Mahmoud	Idea by Abdulatif Abdulhamid Hussein Mahmoud
+Show the speedometer	Show the speedometer
+In the vehicle card, on the map or in the top bar, depending on the theme. If you turn it off, the photo or the map takes its place and maintenance stays	In the vehicle card, on the map or in the top bar, depending on the theme. If you turn it off, the photo or the map takes its place and maintenance stays
+You see the closest one (oil or another). Alerts still show up even if you hide it	You see the closest one (oil or another). Alerts still show up even if you hide it
+OTIS Nights	OTIS Nights
+A night drive: a full-screen navy city map with soft vignette edges, glass cards with gold touches. On the left, a round speedometer with a glowing teal-to-gold ring, needle, gear and Kuwait shield, and below it the filter and oil status with its ring. On the right, the prayer times card with the golden crescent, the mosque, the next prayer and the ring countdown beside the six prayers, and the player with the waveform, controls and a volume slider. A search pill and the weather card float over the map, the speed-limit sign sits by the player, and the apps ride in a bottom pill.	A night drive: a full-screen navy city map with soft vignette edges, glass cards with gold touches. On the left, a round speedometer with a glowing teal-to-gold ring, needle, gear and Kuwait shield, and below it the filter and oil status with its ring. On the right, the prayer times card with the golden crescent, the mosque, the next prayer and the ring countdown beside the six prayers, and the player with the waveform, controls and a volume slider. A search pill and the weather card float over the map, the speed-limit sign sits by the player, and the apps ride in a bottom pill.
+Safe trip	Safe trip
+Filter & oil status	Filter & oil status
+Filter change:	Filter change:
+Remaining life:	Remaining life:
+Scheduled periodic maintenance	Scheduled periodic maintenance
+(Next)	(Next)
+Search for a destination…	Search for a destination…
+Weather in the top bar	Weather in the top bar
+Shows the temperature and sky icon at the top of every theme. Tap it to open the full forecast	Shows the temperature and sky icon at the top of every theme. Tap it to open the full forecast
+How often the weather updates from the internet	How often the weather updates from the internet
+Every 10 minutes	Every 10 minutes
+Every 30 minutes	Every 30 minutes
+Every 2 hours	Every 2 hours
+Remove this window	Remove this window
+Brave browser	Brave browser
+Brave browser is not installed	Brave browser is not installed
+Install Brave browser on this device, then choose it here	Install Brave browser on this device, then choose it here
+Search or paste a link above; it opens in Brave with ad blocking	Search or paste a link above; it opens in Brave with ad blocking
+Could not open Brave browser	Could not open Brave browser
+Recitation test	Recitation test
+Recite	Recite
+Recitation test app	Recitation test app
+The Recitation test button in the Recitation cell opens the chosen app	The Recitation test button in the Recitation cell opens the chosen app
+Quran Tracker	Quran Tracker
+Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.	Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.
+Quran Tracker is not installed	Quran Tracker is not installed
+Install it from Google Play, then tap the Recitation test button in the Recitation cell	Install it from Google Play, then tap the Recitation test button in the Recitation cell
+Open Google Play	Open Google Play
+Open Quran Tracker	Open Quran Tracker
+Opens the app now; if it is not installed, offers Google Play	Opens the app now; if it is not installed, offers Google Play
+Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com	Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com
+Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.	Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.
