@@ -2753,7 +2753,6 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	مشغّل الوسائط من Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google المستخدمة لتشغيل الفيديو داخل النافذة. رخصة Apache 2.0.
-In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	داخل النافذة يبحث ويشغّل يوتيوب دون حساب. متصفح Brave يفتح يوتيوب في متصفح Brave المثبّت على الجهاز مع مانع الإعلانات الخاص به. تطبيق يوتيوب يستخدم تطبيق يوتيوب المثبّت على الجهاز (ReVanced إن وُجد): يفتح مربع البحث والروابط في ذلك التطبيق
 Kuwait TV channels	قنوات تلفزيون الكويت
 Kuwait TV	قناة الكويت
 Kuwait News	قناة الأخبار
@@ -2957,21 +2956,22 @@ Every 10 minutes	كل 10 دقائق
 Every 30 minutes	كل 30 دقيقة
 Every 2 hours	كل ساعتين
 Remove this window	إلغاء هذه النافذة
-Brave browser	متصفح Brave
-Brave browser is not installed	متصفح Brave غير مثبت
-Install Brave browser on this device, then choose it here	ثبّت متصفح Brave على هذا الجهاز ثم اختره هنا
-Search or paste a link above; it opens in Brave with ad blocking	ابحث أو الصق رابطًا في الأعلى، وسيُفتح في Brave مع حجب الإعلانات
-Could not open Brave browser	تعذّر فتح متصفح Brave
-Recitation test	التسميع
-Recite	تسميع
-Recitation test app	تطبيق التسميع
-The Recitation test button in the Recitation cell opens the chosen app	زر التسميع في خانة التلاوة يفتح التطبيق المختار
-Quran Tracker	Quran Tracker
-Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.	تطبيق Quran Tracker غير مثبّت على هذا الجهاز. ثبّته من متجر Google Play ثم اضغط زر التسميع في خانة التلاوة.
-Quran Tracker is not installed	تطبيق Quran Tracker غير مثبّت
-Install it from Google Play, then tap the Recitation test button in the Recitation cell	ثبّته من متجر Google Play ثم اضغط زر التسميع في خانة التلاوة
-Open Google Play	فتح متجر Google Play
-Open Quran Tracker	فتح Quran Tracker
-Opens the app now; if it is not installed, offers Google Play	يفتح التطبيق الآن؛ وإذا لم يكن مثبّتًا يعرض متجر Google Play
-Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com	تطبيق التسميع · من تطوير علي سمير العنزي أبومحمد · play.google.com
-Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.	Quran Tracker تطبيق للتسميع من تطوير علي سمير العنزي أبومحمد. عند تفعيل خيار التسميع، يفتح زر التسميع في خانة التلاوة في KuwaitStyle تطبيق Quran Tracker. شكرًا جزيلًا للمبرمج.\n\nKuwaitStyle لا يتضمّن تطبيق Quran Tracker ولا يعيد توزيعه، ولا يتبعه رسميًا.
+Weather background	الطقس خلفية
+Always on	دائمًا
+Kuwait Sky always paints the live sky behind its glass windows, following the weather from Kuwait Met and the time of day	سماء الكويت يرسم دائمًا السماء الحية خلف نوافذه الزجاجية، تتبع الطقس الرسمي ووقت اليوم
+The live sky of Kuwait Sky (sun or moon, stars, clouds, rain, dust, wind and humidity) behind this theme's windows. Each theme has its own switch: it can be on in one theme and off in another	السماء الحية لثيم سماء الكويت (الشمس أو القمر، النجوم، السحب، المطر، الغبار، الرياح والرطوبة) خلف نوافذ هذا الثيم. لكل ثيم مفتاحه الخاص: يمكن أن يكون مفعّلًا في ثيم ومطفأً في آخر
+In the idle screen only	في شاشة السكون فقط
+On the home screen (in the vehicle card, on the map or in the top bar, depending on the theme) and on the idle screen. “In the idle screen only” hides it on the home screen and shows it only when the screen rests. Its style is chosen in Settings → System → Idle screen, where the idle screen is also turned on	في الشاشة الرئيسية (في بطاقة المركبة أو على الخريطة أو في الشريط العلوي حسب الثيم) وفي شاشة السكون. «في شاشة السكون فقط» يخفيه من الشاشة الرئيسية ويُظهره فقط عند سكون الشاشة. نمطه يُختار من الإعدادات ← النظام ← شاشة السكون، ومنها أيضًا يُفعَّل سكون الشاشة
+In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	داخل النافذة يبحث ويشغّل يوتيوب دون حساب. صفحة الويب تفتح موقع يوتيوب للجوال. تطبيق يوتيوب يستخدم تطبيق يوتيوب المثبّت على الجهاز (ReVanced إن وُجد): يفتح مربع البحث والروابط في ذلك التطبيق
+Block ads in the YouTube web page	حجب الإعلانات في صفحة يوتيوب
+Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	يتخطى إعلانات الفيديو ويغلق الإعلانات الجانبية ويخفي البطاقات المموّلة في صفحة يوتيوب
+Stops video ads from starting and hides banner ads and sponsored cards in the YouTube web page	يمنع إعلانات الفيديو من البداية ويخفي الإعلانات الجانبية والبطاقات المموّلة في صفحة يوتيوب
+Swap with	تبديل مع
+Reset layout	استعادة الترتيب
+Window hidden. Long-press another window to bring it back	أُخفيت النافذة. اضغط مطولًا على نافذة أخرى لإعادتها
+Swap places	تبديل الأماكن
+Map app	تطبيق الخريطة
+Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen	المدمجة: الخريطة تعمل داخل الثيم. خرائط Google: يفتح تطبيق خرائط Google الأصلي بجانب الثيم بنفس تقسيم الشاشة الذي يستخدمه زر «تقسيم الشاشة» (Android 12L فأحدث)؛ وفي الشاشات الأقدم يفتح بملء الشاشة
+The original app, next to the theme	التطبيق الأصلي، بجانب الثيم
+Open Google Maps	افتح خرائط Google
+Opening Google Maps full screen: the split needs Android 12L or newer	يفتح خرائط Google بملء الشاشة: التقسيم يحتاج Android 12L أو أحدث

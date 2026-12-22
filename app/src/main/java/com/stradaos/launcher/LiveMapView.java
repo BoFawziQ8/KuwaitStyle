@@ -476,6 +476,40 @@ public class LiveMapView extends View {
         roadTxt.setFakeBoldText(true);
     }
 
+    /**
+     * La misma vista se reengancha cuando el inicio se rearma (deslizar un tamaño, cambiar un ajuste…):
+     * conserva la posición, el zoom, las teselas y la ruta, y se limpia lo que cada tema configuraba encima.
+     */
+    void resetForReuse() {
+        if (fullscreen) setFullscreen(false, 0);
+        fadeEdge = 0; fadeLen = 0;
+        attrX = -1; attrY = -1; attrCenter = false; attrMaxW = 0;
+        focusOn = false;
+        ctlTop = 0; ctlBottom = 0; navSide = 0; navTopY = -1; navReserve = 0;
+        navShift = 0; navHudBottom = 0;
+        coverB = 0; leftInset = 0; rightInset = 0;
+        zoomBias = 0; lowY = -1; pressedBtn = -1; pinch = 1f;
+        ownButtons = false; dragExplores = true; exploreListener = null;
+        fsToggle = null; fsTop = -1; fsRight = 0; fsShow = true;
+        backdrop = null; backHolder = null;
+        back.setShader(null); back.setAlpha(255);
+        tile.setAlpha(255);
+        toned = false; tileTone.setColorFilter(null);
+        bright = sp.getInt("map_bright", 1);
+        tilt3d = sp.getBoolean("map_tilt", false);
+        speedZoom = sp.getInt("map_speed_zoom", 0);
+        roadLabel = sp.getBoolean("map_road_name", true);
+        crossLabels = sp.getBoolean("map_cross_names", true);
+        fileBackup = sp.getBoolean("map_file_backup", false);
+        grid.setColor(Main.MAP_LIGHT ? 0xFFD5D9E0 : 0xFF22252C);
+        text.setColor(Main.MAP_LIGHT ? 0x99000000 : 0x99FFFFFF);
+        corner.setColor(Main.BG);
+        loadFile(getContext());
+        if (exploring) { ui.removeCallbacks(returnCheck); ui.postDelayed(returnCheck, 1000); }
+        buildCorners(getWidth(), getHeight());
+        invalidate();
+    }
+
     private final android.content.SharedPreferences sp;
 
     // ── 2.43 (#62): vista inclinada («3D») ──
@@ -710,7 +744,7 @@ public class LiveMapView extends View {
     }
 
     public boolean hasFix() { return !Double.isNaN(tLat); }
-    private final int bright;
+    private int bright;
 
     /** ¿La posición actual se dibuja desde el mapa sin conexión? */
     public boolean usingFile() {

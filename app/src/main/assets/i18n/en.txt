@@ -2744,7 +2744,6 @@ NewPipeExtractor is a free library from Team NewPipe that reads YouTube search r
 ExoPlayer	ExoPlayer
 Media player by Google · Apache 2.0	Media player by Google · Apache 2.0
 ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.
-In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	In the window searches and plays YouTube without an account. Brave browser opens YouTube in the Brave browser installed on the device, with its ad blocker. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app
 Kuwait TV channels	Kuwait TV channels
 Kuwait TV	Kuwait TV
 Kuwait News	Kuwait News
@@ -2937,21 +2936,22 @@ Every 10 minutes	Every 10 minutes
 Every 30 minutes	Every 30 minutes
 Every 2 hours	Every 2 hours
 Remove this window	Remove this window
-Brave browser	Brave browser
-Brave browser is not installed	Brave browser is not installed
-Install Brave browser on this device, then choose it here	Install Brave browser on this device, then choose it here
-Search or paste a link above; it opens in Brave with ad blocking	Search or paste a link above; it opens in Brave with ad blocking
-Could not open Brave browser	Could not open Brave browser
-Recitation test	Recitation test
-Recite	Recite
-Recitation test app	Recitation test app
-The Recitation test button in the Recitation cell opens the chosen app	The Recitation test button in the Recitation cell opens the chosen app
-Quran Tracker	Quran Tracker
-Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.	Quran Tracker is not installed on this device. Install it from Google Play, then tap the Recitation test button in the Recitation cell.
-Quran Tracker is not installed	Quran Tracker is not installed
-Install it from Google Play, then tap the Recitation test button in the Recitation cell	Install it from Google Play, then tap the Recitation test button in the Recitation cell
-Open Google Play	Open Google Play
-Open Quran Tracker	Open Quran Tracker
-Opens the app now; if it is not installed, offers Google Play	Opens the app now; if it is not installed, offers Google Play
-Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com	Recitation test app · by Ali Samer Al-Enezi (Abu Muhammad) · play.google.com
-Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.	Quran Tracker is an app for testing Quran recitation from memory, by Ali Samer Al-Enezi (Abu Muhammad). When the Recitation test option is on, the Recitation cell in KuwaitStyle opens Quran Tracker. Many thanks to the developer.\n\nKuwaitStyle does not include or redistribute Quran Tracker, and is not affiliated with it.
+Weather background	Weather background
+Always on	Always on
+Kuwait Sky always paints the live sky behind its glass windows, following the weather from Kuwait Met and the time of day	Kuwait Sky always paints the live sky behind its glass windows, following the weather from Kuwait Met and the time of day
+The live sky of Kuwait Sky (sun or moon, stars, clouds, rain, dust, wind and humidity) behind this theme's windows. Each theme has its own switch: it can be on in one theme and off in another	The live sky of Kuwait Sky (sun or moon, stars, clouds, rain, dust, wind and humidity) behind this theme's windows. Each theme has its own switch: it can be on in one theme and off in another
+In the idle screen only	In the idle screen only
+On the home screen (in the vehicle card, on the map or in the top bar, depending on the theme) and on the idle screen. “In the idle screen only” hides it on the home screen and shows it only when the screen rests. Its style is chosen in Settings → System → Idle screen, where the idle screen is also turned on	On the home screen (in the vehicle card, on the map or in the top bar, depending on the theme) and on the idle screen. “In the idle screen only” hides it on the home screen and shows it only when the screen rests. Its style is chosen in Settings → System → Idle screen, where the idle screen is also turned on
+In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app	In the window searches and plays YouTube without an account. Web page loads the YouTube mobile site. YouTube app uses the YouTube app installed on the device (ReVanced when installed): the search box and links open in that app
+Block ads in the YouTube web page	Block ads in the YouTube web page
+Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page	Skips video ads, closes banner ads and hides sponsored cards in the YouTube web page
+Stops video ads from starting and hides banner ads and sponsored cards in the YouTube web page	Stops video ads from starting and hides banner ads and sponsored cards in the YouTube web page
+Swap with	Swap with
+Reset layout	Reset layout
+Window hidden. Long-press another window to bring it back	Window hidden. Long-press another window to bring it back
+Swap places	Swap places
+Map app	Map app
+Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen	Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen
+The original app, next to the theme	The original app, next to the theme
+Open Google Maps	Open Google Maps
+Opening Google Maps full screen: the split needs Android 12L or newer	Opening Google Maps full screen: the split needs Android 12L or newer

@@ -1,5 +1,6 @@
 package com.stradaos.launcher;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.content.Context;
@@ -32,6 +33,13 @@ import android.view.SurfaceView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -67,6 +75,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.extractor.stream.VideoStream;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -79,14 +88,15 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.zip.GZIPInputStream;
 
 /**
  * 1.0.16: ventana de YouTube para el tema «YouTube». Arriba lleva la barra de oraciones (los cinco horarios y lo que
  * falta para la próxima) y debajo el buscador y el reproductor. Se usa pegada al mapa (mitad del tema)
  * o como ventana flotante que se arrastra desde la barra de oraciones.
- * 1.0.18: reproductor propio dentro de la ventana (NewPipeExtractor + ExoPlayer) o la app instalada, integrados.
- * 1.0.34: la página web integrada se sustituye por el navegador Brave (motor «brave», con su bloqueo de anuncios).
+ * 1.0.18: reproductor propio dentro de la ventana (NewPipeExtractor + ExoPlayer) o la página web mobile, integrados.
  */
+@SuppressLint("SetJavaScriptEnabled")
 final class YouTubePane extends FrameLayout {
 
     interface Listener {
@@ -108,6 +118,7 @@ final class YouTubePane extends FrameLayout {
     private final Listener listener;
     private final boolean floating;
     private final String engine;
+    private final String homeUrl;
     /** 1.0.18: la fuente del video del carrusel es TikTok Lite (abre la app instalada, no una web). */
     private final boolean tiktok;
     private final LinearLayout column;
@@ -120,15 +131,30 @@ final class YouTubePane extends FrameLayout {
     private TextView toggleTv, closeTv;
     private TextView appStatusTv;
     private String ytAppPkgCache;
-    private String bravePkgCache;
     private String lastAppQuery;
     private boolean narrowLayout;
     private float respPw = -1f;
+    private WebView web;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customCallback;
     private FsIcon fsIcon;
+    private volatile String curUrl;
+    private String resumeUrl;
+    private long resumeMs;
+    private boolean resumePlay;
+    private boolean resumeUsed;
     private boolean userFull, paused;
-    private boolean callHeld;   // 1.0.30: pausado por una llamada en curso
+    private boolean callHeld, webCallResume;   // 1.0.30: pausado por una llamada en curso
     private int callResumeGen;
+    private volatile boolean webPlaying;
+    private volatile String webTitle, webArtist;
+    private volatile long webPosMs, webDurMs, webPosAtMs, webStamp;
     private volatile boolean destroyed;
+
+    /** Avisa al inicio cuando cambia lo que suena en la página web (título, canal, video, estado). */
+    interface WebCb { void onWebChanged(YouTubePane p); }
+    private volatile WebCb webCb;
+    void setWebCb(WebCb c) { webCb = c; }
 
     // ---- in-window player ----
     private LinearLayout nativeCol, homeBox, listRows, infoBox, relatedRows;
@@ -219,14 +245,13 @@ final class YouTubePane extends FrameLayout {
         this.floating = floating;
         this.tiktok = tiktok;
         boolean ar = isAr();
+        homeUrl = tiktok ? "https://www.tiktok.com/" : "https://m.youtube.com/?hl=" + (ar ? "ar" : "en");
         String eng = "native";
         if (tiktok) eng = "app";
         else {
             try { eng = prefs.getString("yt_engine", "native"); } catch (Throwable ignored) { }
             if (eng == null) eng = "native";
-            // 1.0.34: la página web integrada se sustituye por el navegador Brave (con su bloqueo de anuncios)
-            if ("web".equals(eng)) eng = "brave";
-            if (!"brave".equals(eng) && !"app".equals(eng)) eng = "native";
+            if (!"web".equals(eng) && !"app".equals(eng)) eng = "native";
         }
         engine = eng;
 
@@ -243,7 +268,8 @@ final class YouTubePane extends FrameLayout {
         header = buildHeader(host, ar);
         column.addView(header, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        if (isApp() || isBrave()) initAppBody(host);
+        if ("web".equals(engine)) initWebBody(host);
+        else if (isApp()) initAppBody(host);
         else buildNativeBody(host);
     }
 
@@ -262,11 +288,6 @@ final class YouTubePane extends FrameLayout {
 
     private boolean isApp() {
         return "app".equals(engine);
-    }
-
-    /** 1.0.34: motor Brave: el buscador y los enlaces se abren en el navegador Brave instalado (con su bloqueo de anuncios). */
-    private boolean isBrave() {
-        return "brave".equals(engine);
     }
 
     // ------------------------- header (search bar + controls) -------------------------
@@ -393,7 +414,7 @@ final class YouTubePane extends FrameLayout {
             xlp.leftMargin = (int) (3 * s);
             toolButtons.addView(x, xlp);
         }
-        if (isApp() || isBrave()) {
+        if (isApp()) {
             if (backBtn != null) backBtn.setVisibility(View.GONE);
             if (reloadBtn != null) reloadBtn.setVisibility(View.GONE);
             if (externalBtn != null) externalBtn.setVisibility(View.GONE);
@@ -454,7 +475,7 @@ final class YouTubePane extends FrameLayout {
         }
         float k = Math.max(0.72f, Math.min(1f, pw / 360f));
         float bk = Math.max(0.82f, Math.min(1f, pw / 340f));
-        if (externalBtn != null) externalBtn.setVisibility(isApp() || isBrave() ? View.GONE : pw < 260f ? View.GONE : View.VISIBLE);
+        if (externalBtn != null) externalBtn.setVisibility(isApp() ? View.GONE : pw < 260f ? View.GONE : View.VISIBLE);
         input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * Math.max(0.82f, k) * s);
         if (prayerBar != null) prayerBar.setTextScale(k);
         if (toggleTv != null) {
@@ -584,6 +605,101 @@ final class YouTubePane extends FrameLayout {
         }
     }
 
+    // ------------------------- web engine (original built-in) -------------------------
+
+    private final class YtBridge {
+        @android.webkit.JavascriptInterface
+        public void state(String url, double timeSec, double durSec, boolean playing, String title, String artist) {
+            onWebState(url, timeSec, durSec, playing, title, artist);
+        }
+    }
+
+    private void initWebBody(Activity host) {
+        WebView w;
+        try { w = new WebView(host); } catch (Throwable e) { w = null; }
+        if (w == null) {
+            TextView err = text(host, "Could not open YouTube here", 13, Main.MUTED, false);
+            err.setGravity(Gravity.CENTER);
+            column.addView(err, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            return;
+        }
+        web = w;
+        configureWeb(host, w);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        int m = (int) (4 * s);
+        lp.leftMargin = lp.rightMargin = m;
+        lp.bottomMargin = m;
+        column.addView(w, lp);
+        String saved = prefs.getString(K_URL, null);
+        String start = saved != null && (saved.startsWith("http://") || saved.startsWith("https://")) ? saved : homeUrl;
+        curUrl = start;
+        String posUrl = prefs.getString(K_POS_URL, null);
+        long posMs = prefs.getLong(K_POS_MS, 0L);
+        boolean posPlay = prefs.getBoolean(K_POS_PLAY, false);
+        boolean canResume = posMs >= 3000 && sameVideo(posUrl, start);
+        resumeUrl = canResume ? posUrl : null;
+        resumeMs = canResume ? posMs : 0L;
+        resumePlay = canResume && posPlay;
+        try { w.loadUrl(start); } catch (Throwable ignored) { }
+    }
+
+    private void onWebState(String url, double timeSec, double durSec, boolean playing, String title, String artist) {
+        if (destroyed) return;
+        webPlaying = playing;
+        long now = android.os.SystemClock.elapsedRealtime();
+        webPosAtMs = now;
+        webPosMs = Double.isNaN(timeSec) || Double.isInfinite(timeSec) || timeSec < 0 ? 0L : Math.round(timeSec * 1000.0);
+        webDurMs = Double.isNaN(durSec) || Double.isInfinite(durSec) || durSec < 0 ? 0L : Math.round(durSec * 1000.0);
+        webTitle = title != null ? title.trim() : "";
+        webArtist = artist != null ? artist.trim() : "";
+        webStamp = now;
+        if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+            try {
+                SharedPreferences.Editor e = prefs.edit();
+                e.putString(K_URL, url);
+                if (videoId(url) != null && webDurMs > 0) {
+                    long t = webPosMs;
+                    if (t >= webDurMs - 2000) t = 0;
+                    e.putString(K_POS_URL, url).putLong(K_POS_MS, t).putLong("yt_pos_dur_ms", webDurMs)
+                        .putBoolean(K_POS_PLAY, playing && t > 0);
+                }
+                e.apply();
+                curUrl = url;
+            } catch (Throwable ignored) { }
+        }
+        notifyWebChanged();
+    }
+
+    private void notifyWebChanged() {
+        if (webCb == null) return;
+        post(new Runnable() { public void run() {
+            WebCb c = webCb;
+            if (c != null && !destroyed) c.onWebChanged(YouTubePane.this);
+        }});
+    }
+
+    /** Motor web: hay una página de video de YouTube abierta en esta ventana. */
+    boolean webVideo() {
+        return !destroyed && web != null && "web".equals(engine) && videoId(curUrl) != null;
+    }
+
+    boolean webIsPlaying() { return webVideo() && webPlaying; }
+    String webTitle() { return webTitle; }
+    String webArtist() { return webArtist; }
+    long webStamp() { return webStamp; }
+    long webDurMs() { return webDurMs; }
+
+    long webPosNow() {
+        long p = webPosMs;
+        if (webPlaying) p += Math.max(0, android.os.SystemClock.elapsedRealtime() - webPosAtMs);
+        return webDurMs > 0 && p > webDurMs ? webDurMs : Math.max(0L, p);
+    }
+
+    String webThumbUrl() {
+        String id = videoId(curUrl);
+        return id != null ? "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg" : null;
+    }
+
     private static String videoId(String url) {
         if (url == null) return null;
         try {
@@ -624,6 +740,11 @@ final class YouTubePane extends FrameLayout {
         return ia != null && ib != null && ia.equals(ib);
     }
 
+    private static String jsQuote(String v) {
+        if (v == null) return "''";
+        return "'" + v.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "\\r") + "'";
+    }
+
     private Bitmap asset(String name) {
         try {
             InputStream in = getContext().getAssets().open("ic/" + name + ".png");
@@ -633,8 +754,383 @@ final class YouTubePane extends FrameLayout {
         } catch (Throwable e) { return null; }
     }
 
+    private void configureWeb(Activity host, WebView w) {
+        try {
+            WebSettings ws = w.getSettings();
+            ws.setJavaScriptEnabled(true);
+            ws.setDomStorageEnabled(true);
+            ws.setDatabaseEnabled(true);
+            ws.setLoadWithOverviewMode(true);
+            ws.setUseWideViewPort(true);
+            ws.setBuiltInZoomControls(false);
+            ws.setDisplayZoomControls(false);
+            ws.setSupportZoom(false);
+            ws.setAllowFileAccess(false);
+            // Solo se anuncia un Chrome actual si el motor del WebView lo es: con un WebView antiguo
+            // (Chromium < 90) YouTube enviaría JavaScript moderno que ese motor no ejecuta y la página
+            // queda en blanco; con su UA real recibe la versión compatible.
+            String defUa = ws.getUserAgentString();
+            int major = 0;
+            try {
+                if (defUa != null) {
+                    int ci = defUa.indexOf("Chrome/");
+                    if (ci >= 0) {
+                        int from = ci + 7, dot = defUa.indexOf('.', from);
+                        major = Integer.parseInt(dot > 0 ? defUa.substring(from, dot) : defUa.substring(from));
+                    }
+                }
+            } catch (Throwable ignored) { }
+            if (major >= 90)
+                ws.setUserAgentString(UA);
+            if (Build.VERSION.SDK_INT >= 17) ws.setMediaPlaybackRequiresUserGesture(false);
+            if (Build.VERSION.SDK_INT >= 21) ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+            CookieManager cm = CookieManager.getInstance();
+            if (cm != null) {
+                try { cm.setAcceptCookie(true); } catch (Throwable ignored) { }
+                if (Build.VERSION.SDK_INT >= 21) { try { cm.setAcceptThirdPartyCookies(w, true); } catch (Throwable ignored) { } }
+            }
+            if (Build.VERSION.SDK_INT >= 17) {
+                try { w.addJavascriptInterface(new YtBridge(), "KSYT"); } catch (Throwable ignored) { }
+            }
+        } catch (Throwable ignored) { }
+        w.setBackgroundColor(Color.BLACK);
+        w.setWebViewClient(Build.VERSION.SDK_INT >= 21 ? new Web21Client() : new WebBaseClient());
+        w.setWebChromeClient(new WebChromeClient() {
+            @Override public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) { try { callback.onCustomViewHidden(); } catch (Throwable ignored) { } return; }
+                customView = view;
+                customCallback = callback;
+                header.setVisibility(View.GONE);
+                if (web != null) web.setVisibility(View.GONE);
+                try {
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                    addView(customView, lp);
+                    view.setKeepScreenOn(true);
+                    notifyFullscreen();
+                } catch (Throwable e) { customView = null; header.setVisibility(View.VISIBLE); if (web != null) web.setVisibility(View.VISIBLE); }
+            }
+            @Override public void onHideCustomView() { hideCustom(); }
+        });
+    }
+
+    /** Cliente web: enlaces externos, estado de la página y bloqueo de anuncios en Android 4.x. */
+    private class WebBaseClient extends WebViewClient {
+        @Override public boolean shouldOverrideUrlLoading(WebView view, String url) {
+            return handleUrl(url);
+        }
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            if (adBlockOn() && blockedAdUrl(url)) {
+                debugAd("blocked " + url);
+                return adEmptyResponse();
+            }
+            return null;
+        }
+        @Override public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            if (url != null && url.startsWith("http")) {
+                curUrl = url;
+                webPlaying = false;
+                notifyWebChanged();
+                if (adBlockOn() && isYtPage(url)) injectAdBlock();
+            }
+        }
+        @Override public void onPageFinished(WebView view, String url) {
+            if (url != null && url.startsWith("http")) {
+                curUrl = url;
+                try { prefs.edit().putString(K_URL, url).apply(); } catch (Throwable ignored) { }
+                injectTracker(url);
+                if (adBlockOn() && isYtPage(url)) injectAdBlock();
+                notifyWebChanged();
+            }
+        }
+    }
+
+    /** Cliente web en Android 5+: además mete el bloqueador dentro del HTML de YouTube antes de que corra
+     *  cualquier script de la página, para quitar los anuncios de las respuestas antes de que se programen. */
+    private final class Web21Client extends WebBaseClient {
+        @Override public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
+            try {
+                if (adBlockOn() && req != null) {
+                    String url = req.getUrl() != null ? req.getUrl().toString() : null;
+                    if (blockedAdUrl(url)) {
+                        debugAd("blocked " + url);
+                        return adEmptyResponse();
+                    }
+                    if (isYtPage(url) && req.isForMainFrame() && "GET".equalsIgnoreCase(req.getMethod())) {
+                        WebResourceResponse r = adBlockHtml(url);
+                        if (r != null) return r;
+                    }
+                }
+            } catch (Throwable ignored) { }
+            return null;
+        }
+    }
+
+    private void hideCustom() {
+        if (customView != null) {
+            try { customView.setKeepScreenOn(false); } catch (Throwable ignored) { }
+            try { removeView(customView); } catch (Throwable ignored) { }
+            customView = null;
+        }
+        header.setVisibility(View.VISIBLE);
+        syncPrayerBar();
+        if (web != null) web.setVisibility(View.VISIBLE);
+        if (customCallback != null) { try { customCallback.onCustomViewHidden(); } catch (Throwable ignored) { } customCallback = null; }
+        notifyFullscreen();
+    }
+
+    private void injectTracker(String pageUrl) {
+        if (web == null || destroyed || Build.VERSION.SDK_INT < 17) return;
+        long targetMs = 0;
+        boolean playOn = false;
+        if (!resumeUsed && resumeMs >= 3000 && sameVideo(resumeUrl, pageUrl)) {
+            targetMs = resumeMs;
+            playOn = resumePlay;
+            resumeUsed = true;
+        }
+        String rid = videoId(pageUrl);
+        String code = "(function(){try{" +
+            "var B=window.KSYT;if(!B)return;" +
+            "var h=window.__ksYtHook;" +
+            "if(!h){" +
+            "h=window.__ksYtHook={last:0,lastUrl:'',urlAt:0};" +
+            "h.meta=function(){try{var t='',a='';" +
+            "var ae=document.querySelector('yt-video-metadata-view-model yt-video-subtitle-view-model span.ytAttributedStringHost, ytm-slim-video-information-renderer #channel-name a, ytm-slim-video-information-renderer a.slim-video-information-channel-vendor, ytm-slim-video-metadata-section-renderer #channel-name a, ytm-slim-owner-renderer #channel-name a, #owner-name a, a.ytp-title-channel-name');" +
+            "if(!ae)ae=document.querySelector('ytm-slim-video-information-renderer .slim-video-information-channel-vendor, ytm-slim-video-information-renderer #channel-name, ytm-channel-name');" +
+            "if(ae)a=(ae.textContent||'').replace(/\\s+/g,' ').trim().slice(0,80);" +
+            "t=(document.title||'').replace(/\\s*[-\u2013\u2014|]\\s*YouTube\\s*$/i,'').trim();" +
+            "if(!t||/^YouTube$/i.test(t)){var te=document.querySelector('yt-video-metadata-view-model h1, ytm-slim-video-information-renderer .slim-video-information-title, h1.title');if(te)t=(te.textContent||'').replace(/\\s+/g,' ').trim();}" +
+            "return [t,a];}catch(e){return ['',''];}};" +
+            "h.report=function(force){try{var now=Date.now();if(!force&&now-h.last<1500)return;h.last=now;" +
+            "var u=location.href;var m=h.meta();var ti=m[0],ar=m[1];" +
+            "if(h.lastUrl!==u){h.lastUrl=u;h.urlAt=now;B.state(u,0,0,false,ti,ar);return;}" +
+            "if(now-h.urlAt<1500)return;" +
+            "if(document.querySelector('.ad-showing')||document.querySelector('.ad-interrupting'))return;" +
+            "var v=document.querySelector('video');" +
+            "if(v){var d=(v.duration>0&&isFinite(v.duration))?v.duration:0;B.state(u,v.currentTime||0,d,!(v.paused||v.ended),ti,ar);}" +
+            "else{B.state(u,0,0,false,ti,ar);}}catch(e){}};" +
+            "window.__ksYtReport=function(){h.report(true);};" +
+            "var push=history.pushState;if(push){history.pushState=function(){var r=push.apply(this,arguments);setTimeout(function(){h.report(true);},500);return r;};}" +
+            "var rep=history.replaceState;if(rep){history.replaceState=function(){var r=rep.apply(this,arguments);setTimeout(function(){h.report(true);},500);return r;};}" +
+            "window.addEventListener('popstate',function(){setTimeout(function(){h.report(true);},500);});" +
+            "document.addEventListener('yt-navigate-finish',function(){setTimeout(function(){h.report(true);},500);},true);" +
+            "document.addEventListener('visibilitychange',function(){h.report(true);});" +
+            "window.addEventListener('pagehide',function(){h.report(true);});" +
+            "window.addEventListener('beforeunload',function(){h.report(true);});" +
+            "h.attach=function(v){if(!v||v.__ksAttached)return;v.__ksAttached=true;" +
+            "['loadedmetadata','durationchange','play','playing','pause','seeked','ended','timeupdate'].forEach(function(ev){v.addEventListener(ev,function(){h.report(ev!=='timeupdate');});});};" +
+            "h.scan=function(){try{var vs=document.querySelectorAll('video');for(var i=0;i<vs.length;i++)h.attach(vs[i]);}catch(e){}};" +
+            "setInterval(h.scan,1000);" +
+            "}" +
+            "h.scan();h.report(true);" +
+            "var target=" + (targetMs / 1000.0) + ";" +
+            "if(target>3&&!window.__ksYtResumed){" +
+            "var tries=0;" +
+            "var trySeek=function(){try{h.scan();" +
+            (rid != null && rid.length() > 0 ? "if(location.href.indexOf(" + jsQuote(rid) + ")<0)return;" : "") +
+            "if(document.querySelector('.ad-showing')||document.querySelector('.ad-interrupting'))return;" +
+            "var v=document.querySelector('video');if(!v)return;var d=v.duration||0;if(!(d>0)||target>=d-2)return;" +
+            "if(Math.abs((v.currentTime||0)-target)>2){try{v.currentTime=target;}catch(e){}}" +
+            "window.__ksYtResumed=true;" +
+            (playOn ? "if(v.paused){try{var p=v.play();if(p&&p.catch)p.catch(function(){});}catch(e){}}" : "") +
+            "clearInterval(iv);}catch(e){}};" +
+            "var iv=setInterval(function(){trySeek();if(++tries>70)clearInterval(iv);},500);" +
+            "setTimeout(trySeek,200);" +
+            "}" +
+            "}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(code, null);
+            else web.loadUrl("javascript:" + code);
+        } catch (Throwable ignored) { }
+    }
+
+    // ------------------------- YouTube web ad blocker -------------------------
+
+    private static final String[] AD_HOSTS = {
+        "doubleclick.net", "googlesyndication.com", "googleadservices.com", "adservice.google.com",
+        "2mdn.net", "googletagservices.com", "moatads.com", "adsafeprotected.com",
+        "doubleverify.com", "serving-sys.com", "adnxs.com", "scorecardresearch.com", "quantserve.com"
+    };
+    private static volatile String adBlockJsCache;
+    private static int adLogCount;
+
+    /** Diagnóstico del bloqueador (logcat): solo las primeras señales, para no llenar el registro. */
+    private static void debugAd(String msg) {
+        try { if (adLogCount++ < 60) android.util.Log.i("KSYT", "adblock " + msg); } catch (Throwable ignored) { }
+    }
+
+    private boolean adBlockOn() {
+        if (tiktok) return false;
+        try { return prefs.getBoolean("yt_adblock", true); } catch (Throwable ignored) { return true; }
+    }
+
+    private static boolean isYtPage(String url) {
+        if (url == null) return false;
+        try {
+            String h = Uri.parse(url).getHost();
+            if (h == null) return false;
+            h = h.toLowerCase(Locale.US);
+            return h.equals("youtube.com") || h.endsWith(".youtube.com") || h.equals("youtu.be") || h.endsWith(".youtu.be");
+        } catch (Throwable ignored) { return false; }
+    }
+
+    private static boolean adHost(String host) {
+        for (String h : AD_HOSTS) if (host.equals(h) || host.endsWith("." + h)) return true;
+        return false;
+    }
+
+    private static boolean blockedAdUrl(String url) {
+        if (url == null) return false;
+        try {
+            Uri u = Uri.parse(url);
+            String host = u.getHost();
+            if (host == null) return false;
+            host = host.toLowerCase(Locale.US);
+            if (adHost(host)) return true;
+            if (host.equals("youtube.com") || host.endsWith(".youtube.com")) {
+                String p = u.getPath();
+                if (p != null) {
+                    p = p.toLowerCase(Locale.US);
+                    if (p.startsWith("/pagead/") || p.startsWith("/api/stats/ads") || p.startsWith("/get_midroll_info")
+                        || p.startsWith("/youtubei/v1/player/ad_break") || p.startsWith("/pcs/activeview")
+                        || p.equals("/sw.js")) return true;
+                }
+            }
+        } catch (Throwable ignored) { }
+        return false;
+    }
+
+    private static WebResourceResponse adEmptyResponse() {
+        return new WebResourceResponse("text/plain", "utf-8", new ByteArrayInputStream(new byte[0]));
+    }
+
+    private static String adBlockJs(Context c) {
+        if (c == null) return null;
+        String s = adBlockJsCache;
+        if (s != null) return s;
+        try {
+            InputStream in = c.getAssets().open("yt_adblock.js");
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            in.close();
+            s = new String(bo.toByteArray(), "UTF-8");
+            adBlockJsCache = s;
+            return s;
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private void injectAdBlock() {
+        if (web == null || destroyed || !adBlockOn()) return;
+        String code = adBlockJs(getContext());
+        if (code == null) return;
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(code, null);
+            else web.loadUrl("javascript:" + code);
+        } catch (Throwable ignored) { }
+    }
+
+    private static final int AD_MAX_HTML = 6 * 1024 * 1024;
+
+    /** 1.0.35: descarga el HTML de la página de YouTube y le mete el bloqueador como primer script, antes de
+     *  los scripts de YouTube, para que limpie los anuncios de las respuestas (video y portada) antes de que el
+     *  reproductor los use. Si algo falla devuelve null y la página carga normal; el bloqueador se inyecta
+     *  igualmente al empezar y al terminar de cargar. */
+    private WebResourceResponse adBlockHtml(String url) {
+        if (web == null || url == null) return null;
+        if (!url.startsWith("https://") && !url.startsWith("http://")) return null;
+        String js = adBlockJs(getContext());
+        if (js == null || js.length() == 0) return null;
+        HttpURLConnection c = null;
+        try {
+            c = (HttpURLConnection) new URL(url).openConnection();
+            c.setInstanceFollowRedirects(true);
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(12000);
+            c.setUseCaches(false);
+            c.setRequestProperty("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+            c.setRequestProperty("Accept-Encoding", "identity");
+            try {
+                String ua = web.getSettings().getUserAgentString();
+                if (ua != null && ua.length() > 0) c.setRequestProperty("User-Agent", ua);
+            } catch (Throwable ignored) { }
+            try {
+                String ck = CookieManager.getInstance().getCookie(url);
+                if (ck != null && ck.length() > 0) c.setRequestProperty("Cookie", ck);
+            } catch (Throwable ignored) { }
+            int code = c.getResponseCode();
+            if (code != 200) return null;
+            String ct = c.getContentType();
+            if (ct == null) return null;
+            ct = ct.toLowerCase(Locale.US);
+            if (!ct.startsWith("text/html") && !ct.startsWith("application/xhtml")) return null;
+            InputStream in = c.getInputStream();
+            String enc = c.getContentEncoding();
+            if (enc != null && enc.toLowerCase(Locale.US).contains("gzip")) in = new GZIPInputStream(in);
+            ByteArrayOutputStream bo = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n, total = 0;
+            while ((n = in.read(buf)) > 0) {
+                total += n;
+                if (total > AD_MAX_HTML) { try { in.close(); } catch (Throwable ignored) { } return null; }
+                bo.write(buf, 0, n);
+            }
+            try { in.close(); } catch (Throwable ignored) { }
+            // cookies nuevos de la respuesta, que el reproductor necesita
+            try {
+                String finalUrl = c.getURL() != null ? c.getURL().toString() : url;
+                CookieManager cm = CookieManager.getInstance();
+                Map<String, List<String>> hf = c.getHeaderFields();
+                if (hf != null) {
+                    for (Map.Entry<String, List<String>> e : hf.entrySet()) {
+                        if (e.getKey() != null && e.getKey().equalsIgnoreCase("Set-Cookie") && e.getValue() != null) {
+                            for (String v : e.getValue()) if (v != null) cm.setCookie(finalUrl, v);
+                        }
+                    }
+                }
+            } catch (Throwable ignored) { }
+            String html = new String(bo.toByteArray(), "UTF-8");
+            if (html.indexOf("__ksAdBlock") >= 0) return null;
+            String tag = "<script>" + js + "</script>";
+            String low = html.toLowerCase(Locale.US);
+            int at = -1;
+            int hd = low.indexOf("<head");
+            while (hd >= 0) {
+                int after = hd + 5;
+                char ch = after < low.length() ? low.charAt(after) : '>';
+                if (ch == '>' || Character.isWhitespace(ch)) {
+                    int gt = low.indexOf('>', hd);
+                    if (gt >= 0) at = gt + 1;
+                    break;
+                }
+                hd = low.indexOf("<head", after);
+            }
+            if (at < 0) {
+                int dt = low.indexOf("<!doctype");
+                if (dt >= 0) { int gt = low.indexOf('>', dt); if (gt >= 0) at = gt + 1; }
+            }
+            if (at < 0 || at > html.length()) at = 0;
+            String out = html.substring(0, at) + tag + html.substring(at);
+            debugAd("html " + url);
+            return new WebResourceResponse("text/html", "UTF-8", new ByteArrayInputStream(out.getBytes("UTF-8")));
+        } catch (Throwable ignored) {
+            return null;
+        } finally {
+            try { if (c != null) c.disconnect(); } catch (Throwable ignored) { }
+        }
+    }
+
+    private void captureNow() {
+        if (web == null || destroyed) return;
+        String code = "(function(){try{if(window.__ksYtReport)window.__ksYtReport();}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(code, null);
+            else web.loadUrl("javascript:" + code);
+        } catch (Throwable ignored) { }
+    }
+
     private void notifyFullscreen() {
-        if (!destroyed && listener != null) listener.onFullscreen(userFull);
+        if (!destroyed && listener != null) listener.onFullscreen(userFull || customView != null);
     }
 
     private boolean immersiveFull() {
@@ -694,6 +1190,7 @@ final class YouTubePane extends FrameLayout {
     }
 
     void exitFullscreen() {
+        if (customView != null) { try { hideCustom(); } catch (Throwable ignored) { } }
         if (userFull) {
             userFull = false;
             applyUserFull();
@@ -702,9 +1199,34 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void toggleUserFull() {
+        if (customView != null) return;
         userFull = !userFull;
         applyUserFull();
         notifyFullscreen();
+    }
+
+    private boolean handleUrl(String url) {
+        if (url == null) return false;
+        if (url.startsWith("http://") || url.startsWith("https://")) return false;
+        try {
+            Intent i;
+            if (url.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.setComponent(null);
+            } else {
+                i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            }
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
+        } catch (Throwable ignored) { }
+        return true;
+    }
+
+    private void load(String url) {
+        if (web == null || url == null) return;
+        curUrl = url;
+        try { web.loadUrl(url); } catch (Throwable ignored) { }
     }
 
     // ------------------------- in-window player + app engines (1.0.18) -------------------------
@@ -1406,10 +1928,11 @@ final class YouTubePane extends FrameLayout {
 
     // ------------------------- 1.0.18: botones multimedia del coche -------------------------
 
-    /** true si la ventana tiene algo que los botones del coche puedan controlar (video o en vivo). */
+    /** true si la ventana tiene algo que los botones del coche puedan controlar (video, en vivo o página web). */
     boolean carActive() {
-        if (destroyed || !isNative()) return false;
-        return current != null || isLive;
+        if (destroyed || isApp()) return false;
+        if (isNative()) return current != null || isLive;
+        return web != null;
     }
 
     /** Botones del coche: siguiente/anterior recorren resultados, historial o relacionados; play-pausa alterna. */
@@ -1417,7 +1940,10 @@ final class YouTubePane extends FrameLayout {
         if (destroyed) return;
         boolean next = keyCode == KeyEvent.KEYCODE_MEDIA_NEXT || keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
         boolean prev = keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS || keyCode == KeyEvent.KEYCODE_MEDIA_REWIND;
-        if (!isNative()) return;
+        if (!isNative()) {
+            carWebKey(next ? KeyEvent.KEYCODE_MEDIA_NEXT : prev ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            return;
+        }
         if (next || prev) {
             if (isLive) return;
             if (next) carNext(); else carPrev();
@@ -1474,6 +2000,31 @@ final class YouTubePane extends FrameLayout {
             player.seekTo(0);
             player.setPlayWhenReady(true);
             updatePlayIcon();
+        } catch (Throwable ignored) { }
+    }
+
+    /** Motor web de YouTube: play-pausa sobre el video y siguiente/anterior con los botones de la página. */
+    private void carWebKey(int keyCode) {
+        if (web == null) return;
+        String js;
+        if (keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) {
+            js = "(function(){try{var b=document.querySelector('.next-button');if(b){b.click();return;}" +
+                "var as=document.querySelectorAll('ytm-item-section-renderer a[href*=\"/watch?v=\"]');" +
+                "if(!as.length)as=document.querySelectorAll('a[href*=\"/watch?v=\"]');" +
+                "var here=location.href;for(var i=0;i<as.length;i++){var a=as[i];var h=a.getAttribute('href')||'';" +
+                "var m=h.match(/v=([A-Za-z0-9_-]{6,})/);if(!m||here.indexOf(m[1])>=0)continue;" +
+                "if(a.getClientRects().length===0)continue;" +
+                "var t=(a.innerText||a.textContent||'').replace(/\\s+/g,' ').trim();if(!t)continue;" +
+                "a.click();return;}}catch(e){}})()";
+        } else if (keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+            js = "(function(){try{var b=document.querySelector('.previous-button');if(b){b.click();return;}" +
+                "if(history.length>1)history.back();}catch(e){}})()";
+        } else {
+            js = "(function(){try{var v=document.querySelector('video');if(!v)return;if(v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}else v.pause();}catch(e){}})()";
+        }
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
+            else web.loadUrl("javascript:" + js);
         } catch (Throwable ignored) { }
     }
 
@@ -1690,6 +2241,7 @@ final class YouTubePane extends FrameLayout {
         if (timeTv != null) timeTv.setText(fmtTime(Math.max(0, startMs)));
         resetVideoFit();
         final String url = "https://www.youtube.com/watch?v=" + v.id;
+        curUrl = url;
         try { prefs.edit().putString(K_URL, url).apply(); } catch (Throwable ignored) { }
         showView(2);
         updatePlayIcon();
@@ -1936,38 +2488,19 @@ final class YouTubePane extends FrameLayout {
         return null;
     }
 
-    /** 1.0.34: navegador Brave instalado (estable, beta o nightly). */
-    private String bravePkg() {
-        if (bravePkgCache != null) return bravePkgCache.length() == 0 ? null : bravePkgCache;
-        Context c = getContext();
-        String found = "";
-        if (c != null) {
-            PackageManager pm = c.getPackageManager();
-            for (String p : new String[]{"com.brave.browser", "com.brave.browser_beta", "com.brave.browser_nightly"}) {
-                try {
-                    pm.getPackageInfo(p, 0);
-                    if (pm.getLaunchIntentForPackage(p) != null) { found = p; break; }
-                } catch (Throwable ignored) { }
-            }
-        }
-        bravePkgCache = found;
-        return found.length() == 0 ? null : found;
-    }
-
     private String appPkg() {
-        if (isBrave()) return bravePkg();
         return tiktok ? ttAppPkg() : ytAppPkg();
     }
 
     private String ytAppLabel(String pkg) {
         Context c = getContext();
-        if (c == null || pkg == null) return isBrave() ? "Brave" : tiktok ? "TikTok Lite" : "YouTube";
+        if (c == null || pkg == null) return tiktok ? "TikTok Lite" : "YouTube";
         try {
             PackageManager pm = c.getPackageManager();
             CharSequence cs = pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0));
             if (cs != null && cs.length() > 0) return cs.toString();
         } catch (Throwable ignored) { }
-        return isBrave() ? "Brave" : tiktok ? "TikTok Lite" : "YouTube";
+        return tiktok ? "TikTok Lite" : "YouTube";
     }
 
     private void initAppBody(Activity host) {
@@ -1988,8 +2521,8 @@ final class YouTubePane extends FrameLayout {
                 body.addView(iv, new LinearLayout.LayoutParams(isz, isz));
             } catch (Throwable ignored) { }
         }
-        final String label = pkg != null ? ytAppLabel(pkg) : I18n.t(isBrave() ? "Brave browser" : tiktok ? "TikTok Lite" : "YouTube app");
-        TextView title = rawText(host, pkg != null ? label : I18n.t(isBrave() ? "Brave browser is not installed" : tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), 16f, Main.TEXT, true);
+        final String label = pkg != null ? ytAppLabel(pkg) : I18n.t(tiktok ? "TikTok Lite" : "YouTube app");
+        TextView title = rawText(host, pkg != null ? label : I18n.t(tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), 16f, Main.TEXT, true);
         title.setGravity(Gravity.CENTER);
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -1998,10 +2531,8 @@ final class YouTubePane extends FrameLayout {
         body.addView(title, tlp);
 
         TextView sub = rawText(host, pkg != null
-                ? I18n.t(isBrave() ? "Search or paste a link above; it opens in Brave with ad blocking" : "Search or paste a video link above; it opens in the app")
-                : I18n.t(isBrave()
-                    ? "Install Brave browser on this device, then choose it here"
-                    : tiktok
+                ? I18n.t("Search or paste a video link above; it opens in the app")
+                : I18n.t(tiktok
                     ? "Install TikTok Lite on this device, then choose it here"
                     : "Install ReVanced or YouTube on this device, then choose it here"), 11.5f, Main.MUTED, false);
         sub.setGravity(Gravity.CENTER);
@@ -2044,13 +2575,13 @@ final class YouTubePane extends FrameLayout {
         catch (Throwable ignored) { return false; }
     }
 
-    /** Abre la app instalada (YouTube/ReVanced, TikTok Lite o Brave) con un enlace, o en su pantalla principal si url es null. */
+    /** Abre la app instalada (YouTube/ReVanced o TikTok Lite) con un enlace, o en su pantalla principal si url es null. */
     private void openInApp(String url) {
         Context c = getContext();
         if (c == null) return;
         String pkg = appPkg();
         if (pkg == null) {
-            try { android.widget.Toast.makeText(c, I18n.t(isBrave() ? "Brave browser is not installed" : tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+            try { android.widget.Toast.makeText(c, I18n.t(tiktok ? "TikTok Lite is not installed" : "YouTube app is not installed"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
             return;
         }
         if (url != null && url.length() > 0 && lastAppQuery != null && appStatusTv != null) {
@@ -2091,7 +2622,7 @@ final class YouTubePane extends FrameLayout {
                     return;
                 }
             } catch (Throwable ignored) { }
-            try { android.widget.Toast.makeText(c, I18n.t(isBrave() ? "Could not open Brave browser" : tiktok ? "Could not open TikTok Lite" : "Could not open YouTube app"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+            try { android.widget.Toast.makeText(c, I18n.t(tiktok ? "Could not open TikTok Lite" : "Could not open YouTube app"), android.widget.Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
         }
     }
 
@@ -2099,7 +2630,7 @@ final class YouTubePane extends FrameLayout {
 
     private void go() {
         String q = input != null && input.getText() != null ? input.getText().toString().trim() : "";
-        if (isApp() || isBrave()) {
+        if (isApp()) {
             if (q.length() == 0) { openInApp(null); return; }
             String url = null;
             if (tiktok) {
@@ -2109,19 +2640,26 @@ final class YouTubePane extends FrameLayout {
                     catch (Throwable ignored) { }
                 }
             } else {
-                String host = isBrave() ? "https://m.youtube.com" : "https://www.youtube.com";
                 String vid = videoId(q);
-                if (vid != null) url = host + "/watch?v=" + vid;
+                if (vid != null) url = "https://www.youtube.com/watch?v=" + vid;
                 else if (q.matches("(?i)^https?://\\S+$")) url = q;
-                else if (q.matches("^[A-Za-z0-9_-]{11}$")) url = host + "/watch?v=" + q;
+                else if (q.matches("^[A-Za-z0-9_-]{11}$")) url = "https://www.youtube.com/watch?v=" + q;
                 else {
-                    try { url = host + "/results?search_query=" + URLEncoder.encode(q, "UTF-8"); }
+                    try { url = "https://www.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8"); }
                     catch (Throwable ignored) { }
                 }
             }
             if (url == null) return;
             lastAppQuery = q;
             openInApp(url);
+            return;
+        }
+        if (!isNative()) {
+            if (q.length() == 0) { load(homeUrl); return; }
+            if (q.matches("(?i)^https?://\\S+$")) { load(q); return; }
+            if (q.matches("^[A-Za-z0-9_-]{11}$")) { load("https://m.youtube.com/watch?v=" + q); return; }
+            try { load("https://m.youtube.com/results?search_query=" + URLEncoder.encode(q, "UTF-8")); }
+            catch (Throwable e) { load(homeUrl); }
             return;
         }
         if (q.length() == 0) {
@@ -2142,36 +2680,52 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void back() {
-        if (!isNative()) return;
-        if (viewMode == 2) { leavePlayer(); return; }
-        if (viewMode == 1) {
-            ++opGen;
-            refreshHome();
-            showView(0);
+        if (isNative()) {
+            if (viewMode == 2) { leavePlayer(); return; }
+            if (viewMode == 1) {
+                ++opGen;
+                refreshHome();
+                showView(0);
+            }
+            return;
         }
+        if (web == null) return;
+        try {
+            if (web.canGoBack()) web.goBack();
+            else web.loadUrl(homeUrl);
+        } catch (Throwable ignored) { }
     }
 
     private void reload() {
-        if (!isNative()) return;
-        if (viewMode == 2 && isLive) {
-            playLive(liveName, liveUrl, true);
-        } else if (viewMode == 2 && current != null) {
-            long pos = 0;
-            if (player != null) {
-                try { pos = Math.max(0, player.getCurrentPosition()); } catch (Throwable ignored) { }
+        if (isNative()) {
+            if (viewMode == 2 && isLive) {
+                playLive(liveName, liveUrl, true);
+            } else if (viewMode == 2 && current != null) {
+                long pos = 0;
+                if (player != null) {
+                    try { pos = Math.max(0, player.getCurrentPosition()); } catch (Throwable ignored) { }
+                }
+                playVid(currentVid(), pos, true, false);
+            } else if (viewMode == 1 && lastQuery != null && lastQuery.length() > 0) {
+                doSearch(lastQuery);
             }
-            playVid(currentVid(), pos, true, false);
-        } else if (viewMode == 1 && lastQuery != null && lastQuery.length() > 0) {
-            doSearch(lastQuery);
+            return;
         }
+        if (web == null) return;
+        try { web.reload(); } catch (Throwable ignored) { }
     }
 
     private void openExternal() {
         Context c = getContext();
         if (c == null) return;
-        if (!isNative()) { openInApp(null); return; }
-        if (current == null) return;
-        String url = "https://www.youtube.com/watch?v=" + current.id;
+        if (isApp()) { openInApp(null); return; }
+        String url;
+        if (isNative()) {
+            if (current == null) return;
+            url = "https://www.youtube.com/watch?v=" + current.id;
+        } else {
+            url = curUrl != null ? curUrl : homeUrl;
+        }
         Uri u = Uri.parse(url);
         // Si el usuario tiene PipePipe/NewPipe (para videos/canales) o la app de YouTube, se abre ahí
         String low = url.toLowerCase(java.util.Locale.US);
@@ -2280,18 +2834,24 @@ final class YouTubePane extends FrameLayout {
 
     /** 1.0.30: hay una llamada en curso: pausa el video si estaba sonando y recuerda reanudarlo al colgar. */
     void callPause() {
-        if (destroyed || callHeld || !isNative()) return;
-        if (player == null) return;
-        try {
-            int st = player.getPlaybackState();
-            boolean want = player.getPlayWhenReady() || playedBeforePause;
-            if (!want || st == Player.STATE_IDLE || st == Player.STATE_ENDED) return;
-            callHeld = true;
-            callResumeGen++;
-            player.setPlayWhenReady(false);
-            stopTicker();
-            updatePlayIcon();
-        } catch (Throwable ignored) { }
+        if (destroyed || callHeld) return;
+        if (isNative()) {
+            if (player == null) return;
+            try {
+                int st = player.getPlaybackState();
+                boolean want = player.getPlayWhenReady() || playedBeforePause;
+                if (!want || st == Player.STATE_IDLE || st == Player.STATE_ENDED) return;
+                callHeld = true;
+                callResumeGen++;
+                player.setPlayWhenReady(false);
+                stopTicker();
+                updatePlayIcon();
+            } catch (Throwable ignored) { }
+            return;
+        }
+        if (isApp() || web == null || !webPlaying) return;
+        callHeld = true;
+        webCallScript(false);
     }
 
     /** 1.0.30: terminó la llamada: reanuda solo el video que la llamada pausó. */
@@ -2299,19 +2859,25 @@ final class YouTubePane extends FrameLayout {
         if (!callHeld) return;
         callHeld = false;
         callResumeGen++;
-        if (destroyed || !isNative()) return;
-        if (player == null) return;
-        if (paused || viewMode != 2) { playedBeforePause = true; return; }   // vuelve al primer plano: onResume lo reanuda
-        try {
-            int st = player.getPlaybackState();
-            if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
-                player.setPlayWhenReady(true);
-                scheduleCallResumeRetries(callResumeGen);
-            }
-            playedBeforePause = false;
-        } catch (Throwable ignored) { }
-        updatePlayIcon();
-        startTicker();
+        if (destroyed) return;
+        if (isNative()) {
+            if (player == null) return;
+            if (paused || viewMode != 2) { playedBeforePause = true; return; }   // vuelve al primer plano: onResume lo reanuda
+            try {
+                int st = player.getPlaybackState();
+                if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
+                    player.setPlayWhenReady(true);
+                    scheduleCallResumeRetries(callResumeGen);
+                }
+                playedBeforePause = false;
+            } catch (Throwable ignored) { }
+            updatePlayIcon();
+            startTicker();
+            return;
+        }
+        if (isApp() || web == null) return;
+        if (paused) { webCallResume = true; return; }
+        webCallScript(true);
     }
 
     /**
@@ -2344,40 +2910,73 @@ final class YouTubePane extends FrameLayout {
         }, delayMs);
     }
 
+    private void webCallScript(boolean play) {
+        if (web == null) return;
+        String js = play
+            ? "(function(){try{var v=document.querySelector('video');if(v&&v.paused){var p=v.play();if(p&&p.catch)p.catch(function(){});}}catch(e){}})()"
+            : "(function(){try{var v=document.querySelector('video');if(v&&!v.paused)v.pause();}catch(e){}})()";
+        try {
+            if (Build.VERSION.SDK_INT >= 19) web.evaluateJavascript(js, null);
+            else web.loadUrl("javascript:" + js);
+        } catch (Throwable ignored) { }
+    }
+
     void onPause() {
         paused = true;
         callResumeGen++;
-        if (!isNative()) return;
-        cancelControlsHide();
-        savePos(true);
-        if (player != null) {
-            try {
-                int st = player.getPlaybackState();
-                playedBeforePause = player.getPlayWhenReady() && st != Player.STATE_IDLE && st != Player.STATE_ENDED;
-                player.setPlayWhenReady(false);
-            } catch (Throwable ignored) { }
+        if (isNative()) {
+            cancelControlsHide();
+            if (isNative()) {
+                savePos(true);
+                if (player != null) {
+                    try {
+                        int st = player.getPlaybackState();
+                        playedBeforePause = player.getPlayWhenReady() && st != Player.STATE_IDLE && st != Player.STATE_ENDED;
+                        player.setPlayWhenReady(false);
+                    } catch (Throwable ignored) { }
+                }
+            }
+            stopTicker();
+            return;
         }
-        stopTicker();
+        if (web == null) return;
+        captureNow();
+        try {
+            web.onPause();
+            web.pauseTimers();
+        } catch (Throwable ignored) { }
     }
 
     void onResume() {
         if (destroyed) return;
-        paused = false;
-        if (!isNative()) return;
-        if (playedBeforePause && viewMode == 2 && player != null && !callHeld && !Main.callAudioOn) {
-            try {
-                int st = player.getPlaybackState();
-                if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
-                    player.setPlayWhenReady(true);
-                    scheduleCallResumeRetries(++callResumeGen);
-                }
-            } catch (Throwable ignored) { }
-            updatePlayIcon();
-            playedBeforePause = false;
+        if (isNative()) {
+            paused = false;
+            if (playedBeforePause && viewMode == 2 && player != null && !callHeld && !Main.callAudioOn) {
+                try {
+                    int st = player.getPlaybackState();
+                    if (st != Player.STATE_IDLE && st != Player.STATE_ENDED) {
+                        player.setPlayWhenReady(true);
+                        scheduleCallResumeRetries(++callResumeGen);
+                    }
+                } catch (Throwable ignored) { }
+                updatePlayIcon();
+                playedBeforePause = false;
+            }
+            if (!Main.callAudioOn) playedBeforePause = false;
+            if (viewMode == 2) startTicker();
+            if (controlsBar != null && immersiveFull()) showControls();
+            return;
         }
-        if (!Main.callAudioOn) playedBeforePause = false;
-        if (viewMode == 2) startTicker();
-        if (controlsBar != null && immersiveFull()) showControls();
+        if (web == null) return;
+        paused = false;
+        try {
+            web.resumeTimers();
+            web.onResume();
+        } catch (Throwable ignored) { }
+        if (webCallResume && !callHeld && !Main.callAudioOn) {
+            webCallResume = false;
+            webCallScript(true);
+        }
     }
 
     void destroy() {
@@ -2394,10 +2993,25 @@ final class YouTubePane extends FrameLayout {
             if (mainHandler != null) mainHandler.removeCallbacksAndMessages(null);
             return;
         }
+        if (!destroyed) captureNow();
         destroyed = true;
+        webPlaying = false;
         stopTicker();
         try { if (ioExec != null) ioExec.shutdownNow(); } catch (Throwable ignored) { }
         try { if (thumbExec != null) thumbExec.shutdownNow(); } catch (Throwable ignored) { }
         if (mainHandler != null) mainHandler.removeCallbacksAndMessages(null);
+        try { if (customView != null) hideCustom(); } catch (Throwable ignored) { }
+        if (web != null) {
+            try { web.stopLoading(); } catch (Throwable ignored) { }
+            try { web.setWebChromeClient(null); } catch (Throwable ignored) { }
+            try { web.setWebViewClient(new WebViewClient()); } catch (Throwable ignored) { }
+            try { web.loadUrl("about:blank"); } catch (Throwable ignored) { }
+            try {
+                ViewGroup p = (ViewGroup) web.getParent();
+                if (p != null) p.removeView(web);
+            } catch (Throwable ignored) { }
+            try { web.destroy(); } catch (Throwable ignored) { }
+            web = null;
+        }
     }
 }
