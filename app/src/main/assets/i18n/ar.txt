@@ -2975,3 +2975,24 @@ Built-in: the map runs inside the theme. Google Maps: the original Google Maps a
 The original app, next to the theme	التطبيق الأصلي، بجانب الثيم
 Open Google Maps	افتح خرائط Google
 Opening Google Maps full screen: the split needs Android 12L or newer	يفتح خرائط Google بملء الشاشة: التقسيم يحتاج Android 12L أو أحدث
+Punisher	بنشر
+Wind	الرياح
+Humidity	الرطوبة
+Feels like	الإحساس
+Limit	الحد
+Arrival	الوصول
+Remaining until	المتبقي على
+Route info	معلومات المسار
+Low {} High {}	الصغرى {} الكبرى {}
+min.	د
+h	س
+Temperature	درجة الحرارة
+Shuffle	عشوائي
+Repeat	تكرار
+Volume	الصوت
+Previous	السابق
+Zoom in	تكبير
+Zoom out	تصغير
+My location	موقعي
+Bluetooth	البلوتوث
+A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.	لوحة قيادة ليلية فاخرة فوق خريطة كحلية داكنة تملأ الشاشة: عدّاد سرعة بإطار ذهبي مع حدّ السرعة والسيارة بأوراقها الخضراء أسفل اليسار، وبجانبه بطاقة معلومات المسار، وبطاقة مواقيت صلاة زجاجية فيها المسجد والصلوات الست مع تمييز الصلاة القادمة بالذهبي، وبطاقة الساعة والطقس بقراءاتها الأربع، والمشغّل بموجة ذهبية وشريط صوت. وتكتمل اللوحة بحقل بحث وبوصلة وشريط تكبير وعلم الكويت وشريط تطبيقات بأسمائها. يتحول الوضع الفاتح إلى أبيض لؤلؤي بحدود ذهبية.

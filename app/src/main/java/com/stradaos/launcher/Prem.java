@@ -10,10 +10,10 @@ import android.graphics.Canvas;
 final class Prem {
     private Prem() { }
 
-    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID, Otis.ID, Otis.ID1, Otis.ID2, Otis.IDW, Nights.ID};
+    static final String[] IDS = {Aurora.ID, Cobalto.ID, Faro.ID, Carbono.ID, Cards.ID, Cockpit.ID, Mirage.ID, Otis.ID, Otis.ID1, Otis.ID2, Otis.IDW, Nights.ID, Punisher.ID};
     static String style = Aurora.ID;
 
-    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Nights.ID.equals(id) || Otis.owns(id); }
+    static boolean known(String id) { return Aurora.ID.equals(id) || Cobalto.ID.equals(id) || Faro.ID.equals(id) || Carbono.ID.equals(id) || Cards.ID.equals(id) || Cockpit.ID.equals(id) || Mirage.ID.equals(id) || Nights.ID.equals(id) || Punisher.ID.equals(id) || Otis.owns(id); }
 
     /** KuwaitStyle: todos los temas incluidos, sin pagos ni códigos. */
     static boolean free(String id) { return known(id); }
@@ -41,13 +41,17 @@ final class Prem {
     static boolean sky() { return Otis.IDW.equals(style); }
     /** OTIS Nights: mapa nocturno a pantalla completa con tarjetas de vidrio azul noche y toques dorados. */
     static boolean nights() { return Nights.ID.equals(style); }
-    /** Faro, Carbono, Premium Cards, Sport Cockpit, OTIS Style y OTIS Nights comparten el mapa limpio y las piezas de las tarjetas. */
-    static boolean faroFam() { return faro() || carb() || cards() || cockpit() || otFam() || nights(); }
+    /** Punisher (بنشر): mapa nocturno azul marino a pantalla completa, tarjetas de vidrio con bordes dorados y velocímetro dorado. */
+    static boolean pun() { return Punisher.ID.equals(style); }
+    /** Faro, Carbono, Premium Cards, Sport Cockpit, OTIS Style, OTIS Nights y Punisher comparten el mapa limpio y las piezas de las tarjetas. */
+    static boolean faroFam() { return faro() || carb() || cards() || cockpit() || otFam() || nights() || pun(); }
     /** Solo Aurora tiene «Solo mapa» (Cobalto y Faro son fijos). */
     static boolean mapOnlyOk() { return Aurora.ID.equals(style); }
 
-    static String name(String id) { return Nights.ID.equals(id) ? "OTIS Nights" : Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : Otis.IDW.equals(id) ? "Kuwait Sky" : Otis.ID.equals(id) ? "OTIS Style" : Otis.ID1.equals(id) ? "OTIS Style 1" : Otis.ID2.equals(id) ? "OTIS Style 2" : "Aurora"; }
+    static String name(String id) { return Punisher.ID.equals(id) ? "Punisher" : Nights.ID.equals(id) ? "OTIS Nights" : Cobalto.ID.equals(id) ? "Cobalt" : Faro.ID.equals(id) ? "Faro" : Carbono.ID.equals(id) ? "Carbono" : Cards.ID.equals(id) ? "Premium Cards" : Cockpit.ID.equals(id) ? "Sport Cockpit" : Mirage.ID.equals(id) ? "Mirage Glass" : Otis.IDW.equals(id) ? "Kuwait Sky" : Otis.ID.equals(id) ? "OTIS Style" : Otis.ID1.equals(id) ? "OTIS Style 1" : Otis.ID2.equals(id) ? "OTIS Style 2" : "Aurora"; }
     static String desc(String id) {
+        if (Punisher.ID.equals(id))
+            return "A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.";
         if (Nights.ID.equals(id))
             return "A night drive: a full-screen navy city map with soft vignette edges, glass cards with gold touches. On the left, a round speedometer with a glowing teal-to-gold ring, needle, gear and Kuwait shield, and below it the filter and oil status with its ring. On the right, the prayer times card with the golden crescent, the mosque, the next prayer and the ring countdown beside the six prayers, and the player with the waveform, controls and a volume slider. A search pill and the weather card float over the map, the speed-limit sign sits by the player, and the apps ride in a bottom pill.";
         if (Otis.IDW.equals(id))
@@ -73,14 +77,14 @@ final class Prem {
             : "Background with a soft, grainy color arc, translucent cards, a big clock with audio, vehicle and weather on top, a full-width map and a pill-shaped bar. The «Map only» button enlarges the map.";
     }
 
-    static int base(boolean l) { return nights() ? Nights.base(l) : otFam() ? Otis.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
-    static int glass(boolean l) { return nights() ? Nights.glass(l) : otFam() ? Otis.glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
-    static int glassEdge(boolean l) { return nights() ? Nights.glassEdge(l) : otFam() ? Otis.glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
-    static int pill(boolean l) { return nights() ? Nights.pill(l) : otFam() ? Otis.pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
-    static int pillEdge(boolean l) { return nights() ? Nights.pillEdge(l) : otFam() ? Otis.pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
-    static int pillIcon(boolean l) { return nights() ? Nights.pillIcon(l) : otFam() ? Otis.pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
-    static int soft(boolean l) { return nights() ? Nights.softCol(l) : otFam() ? Otis.softCol(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
-    static float mapAlpha(boolean l) { return nights() ? Nights.mapAlpha(l) : otFam() ? Otis.mapAlpha(l) : faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
+    static int base(boolean l) { return pun() ? Punisher.base(l) : nights() ? Nights.base(l) : otFam() ? Otis.base(l) : mirage() ? Mirage.base(l) : faroFam() ? Faro.base(l) : cob() ? Cobalto.base(l) : Aurora.base(l); }
+    static int glass(boolean l) { return pun() ? Punisher.glass(l) : nights() ? Nights.glass(l) : otFam() ? Otis.glass(l) : faroFam() ? Faro.glass(l) : cob() ? Cobalto.glassTop(l) : Aurora.glass(l); }
+    static int glassEdge(boolean l) { return pun() ? Punisher.glassEdge(l) : nights() ? Nights.glassEdge(l) : otFam() ? Otis.glassEdge(l) : faroFam() ? Faro.glassEdge(l) : cob() ? Cobalto.glassEdge(l) : Aurora.glassEdge(l); }
+    static int pill(boolean l) { return pun() ? Punisher.pill(l) : nights() ? Nights.pill(l) : otFam() ? Otis.pill(l) : faroFam() ? Faro.pill(l) : cob() ? Cobalto.pill(l) : Aurora.pill(l); }
+    static int pillEdge(boolean l) { return pun() ? Punisher.pillEdge(l) : nights() ? Nights.pillEdge(l) : otFam() ? Otis.pillEdge(l) : faroFam() ? Faro.pillEdge(l) : cob() ? Cobalto.pillEdge(l) : Aurora.pillEdge(l); }
+    static int pillIcon(boolean l) { return pun() ? Punisher.pillIcon(l) : nights() ? Nights.pillIcon(l) : otFam() ? Otis.pillIcon(l) : faroFam() ? Faro.pillIcon(l) : cob() ? Cobalto.pillIcon(l) : Aurora.pillIcon(l); }
+    static int soft(boolean l) { return pun() ? Punisher.softCol(l) : nights() ? Nights.softCol(l) : otFam() ? Otis.softCol(l) : faroFam() ? Faro.soft(l) : cob() ? Cobalto.soft(l) : Aurora.soft(l); }
+    static float mapAlpha(boolean l) { return pun() ? Punisher.mapAlpha(l) : nights() ? Nights.mapAlpha(l) : otFam() ? Otis.mapAlpha(l) : faroFam() ? Faro.mapAlpha(l) : cob() ? Cobalto.mapAlpha(l) : Aurora.mapAlpha(l); }
 
     private static Bitmap cache;
     private static String cacheKey;
@@ -108,7 +112,8 @@ final class Prem {
             return b;
         }
         Canvas c = new Canvas(b);
-        if (nights()) Nights.paint(c, bw, bh, light, accent);
+        if (pun()) Punisher.paint(c, bw, bh, light, accent);
+        else if (nights()) Nights.paint(c, bw, bh, light, accent);
         else if (otFam()) Otis.paint(c, bw, bh, light, accent);
         else if (cockpit()) Cockpit.paint(c, bw, bh, light, accent);
         else if (cards()) Cards.paint(c, bw, bh, light, accent);
@@ -117,6 +122,7 @@ final class Prem {
         else if (cob()) Cobalto.paint(c, bw, bh, light, accent);
         else Aurora.paint(c, bw, bh, light, accent);
         if (otFam()) Aurora.grain(b, Otis.grain(light));
+        else if (pun()) Aurora.grain(b, Punisher.grain(light));
         else if (nights()) Aurora.grain(b, Nights.grain(light));
         else if (cockpit()) Aurora.grain(b, Cockpit.grain(light));
         else if (cards()) Aurora.grain(b, Cards.grain(light));

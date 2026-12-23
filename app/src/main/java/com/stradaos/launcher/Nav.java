@@ -2927,6 +2927,7 @@ public class Nav {
 
     public static class ManeuverView extends View {
         private int icon = 0;
+        private int color = Color.WHITE;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
 
@@ -2936,6 +2937,10 @@ public class Nav {
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeCap(Paint.Cap.ROUND);
             p.setStrokeJoin(Paint.Join.ROUND);
+        }
+
+        public void setColor(int c) {
+            if (color != c) { color = c; invalidate(); }
         }
 
         public void setIcon(int ic) {
@@ -2948,6 +2953,7 @@ public class Nav {
         protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight();
             if (w <= 0 || h <= 0) return;
+            p.setColor(color);
             float u = Math.min(w, h) / 24f;
             p.setStrokeWidth(2.6f * u);
             path.reset();

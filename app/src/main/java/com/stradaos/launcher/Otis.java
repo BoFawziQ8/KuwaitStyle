@@ -489,11 +489,16 @@ final class Otis {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF r = new RectF();
         private int level = 0;
+        private int color = Main.TEXT;
 
         Signal(Context c, float scale) {
             super(c);
             k = scale;
-            p.setColor(Main.TEXT);
+            p.setColor(color);
+        }
+
+        void setColor(int c) {
+            if (color != c) { color = c; invalidate(); }
         }
 
         void setLevel(int l) {
@@ -509,7 +514,7 @@ final class Otis {
                 float bh = h * (0.32f + 0.226f * i);
                 float x = i * (bw + gap);
                 r.set(x, h - bh, x + bw, h);
-                p.setColor(Main.TEXT);
+                p.setColor(color);
                 p.setAlpha(i < level ? 255 : 70);
                 c.drawRoundRect(r, rad, rad, p);
             }

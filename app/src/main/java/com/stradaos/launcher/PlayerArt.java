@@ -144,6 +144,10 @@ public class PlayerArt extends View {
     /** Visualizador (Radio 51): barras animadas en el centro; level 0 = quietas, 1 = emisión en directo. */
     protected boolean viz;
     protected float vizLevel;
+    private int vizColor = Main.RED;
+    void setVizColor(int c) {
+        if (vizColor != c) { vizColor = c; invalidate(); }
+    }
     private final Paint vizP = new Paint(Paint.ANTI_ALIAS_FLAG);
     void setViz(boolean on, float level) {
         if (viz == on && vizLevel == level) return;
@@ -162,7 +166,7 @@ public class PlayerArt extends View {
         float lvl = Math.max(0f, Math.min(1f, vizLevel));
         long t = System.nanoTime() / 1000000L;
         vizP.setStyle(Paint.Style.FILL);
-        vizP.setColor(Main.RED);
+        vizP.setColor(vizColor);
         RectF b = new RectF();
         for (int i = 0; i < n; i++) {
             float ph = i * 1.7f;

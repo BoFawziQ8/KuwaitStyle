@@ -2955,3 +2955,24 @@ Built-in: the map runs inside the theme. Google Maps: the original Google Maps a
 The original app, next to the theme	The original app, next to the theme
 Open Google Maps	Open Google Maps
 Opening Google Maps full screen: the split needs Android 12L or newer	Opening Google Maps full screen: the split needs Android 12L or newer
+Punisher	Punisher
+Wind	Wind
+Humidity	Humidity
+Feels like	Feels like
+Limit	Limit
+Arrival	Arrival
+Remaining until	Remaining until
+Route info	Route info
+Low {} High {}	Low {} High {}
+min.	min.
+h	h
+Temperature	Temperature
+Shuffle	Shuffle
+Repeat	Repeat
+Volume	Volume
+Previous	Previous
+Zoom in	Zoom in
+Zoom out	Zoom out
+My location	My location
+Bluetooth	Bluetooth
+A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.	A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.
