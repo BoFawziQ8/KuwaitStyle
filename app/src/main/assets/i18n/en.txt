@@ -1055,6 +1055,15 @@ Avoid highways	Avoid highways
 Try to avoid motorways or freeways	Try to avoid motorways or freeways
 Alternative routes	Alternative routes
 Show 2 or 3 route options before starting	Show 2 or 3 route options before starting
+Google traffic alternatives	Google traffic alternatives
+During navigation, checks Google Maps traffic and suggests a faster route when there is congestion (loads the public Google Maps page; uses internet data)	During navigation, checks Google Maps traffic and suggests a faster route when there is congestion (loads the public Google Maps page; uses internet data)
+Faster route available	Faster route available
+Google Maps suggests a faster route:	Google Maps suggests a faster route:
+Saves about {} min	Saves about {} min
+Take the alternative	Take the alternative
+Switched to the faster route	Switched to the faster route
+Looking for the faster route…	Looking for the faster route…
+Couldn't find the alternative route	Couldn't find the alternative route
 Show estimated arrival clock time instead of remaining duration	Show estimated arrival clock time instead of remaining duration
 Check closures or accidents once when routing (TomTom)	Check closures or accidents once when routing (TomTom)
 Speed limit & alert	Speed limit & alert
@@ -2739,11 +2748,11 @@ Could not play this video	Could not play this video
 Could not load search results	Could not load search results
 Play	Play
 NewPipeExtractor	NewPipeExtractor
-YouTube extraction library used by the in-window player · GPL-3.0	YouTube extraction library used by the in-window player · GPL-3.0
-NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.	NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.
+Bundled in the app · YouTube extraction library used by the in-window player · GPL-3.0	Bundled in the app · YouTube extraction library used by the in-window player · GPL-3.0
+NewPipeExtractor is a free library from Team NewPipe, bundled inside the app. It reads YouTube search results, streams and related videos for the in-window player; it is not affiliated with YouTube.	NewPipeExtractor is a free library from Team NewPipe, bundled inside the app. It reads YouTube search results, streams and related videos for the in-window player; it is not affiliated with YouTube.
 ExoPlayer	ExoPlayer
-Media player by Google · Apache 2.0	Media player by Google · Apache 2.0
-ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.
+Bundled in the app · media player by Google · Apache 2.0	Bundled in the app · media player by Google · Apache 2.0
+ExoPlayer is the media playback library by Google, bundled inside the app. It plays the videos of the in-window player, the Kuwait TV channels and Radio 51. Apache 2.0.	ExoPlayer is the media playback library by Google, bundled inside the app. It plays the videos of the in-window player, the Kuwait TV channels and Radio 51. Apache 2.0.
 Kuwait TV channels	Kuwait TV channels
 Kuwait TV	Kuwait TV
 Kuwait News	Kuwait News
@@ -2754,8 +2763,8 @@ Al Arabi	Al Arabi
 Al Qurain	Al Qurain
 KTV2	KTV2
 Could not play this channel	Could not play this channel
-Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)
-The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.
+Built into the in-window player: live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	Built into the in-window player: live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)
+The eight official television channels of the Kuwait Ministry of Information, shown in the Kuwait TV channels section of the in-window player and played from the public live streams of the official 51 service (51.com.kw). The channels are streamed, not stored in the app. KuwaitStyle is not affiliated with the Ministry.	The eight official television channels of the Kuwait Ministry of Information, shown in the Kuwait TV channels section of the in-window player and played from the public live streams of the official 51 service (51.com.kw). The channels are streamed, not stored in the app. KuwaitStyle is not affiliated with the Ministry.
 Search TikTok Lite or paste a link	Search TikTok Lite or paste a link
 TikTok Lite is not installed	TikTok Lite is not installed
 Could not open TikTok Lite	Could not open TikTok Lite
@@ -2776,8 +2785,6 @@ Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
 Open-Meteo	Open-Meteo
 Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/
 TikTok Lite	TikTok Lite
-Optional video source · opens your installed TikTok Lite app	Optional video source · opens your installed TikTok Lite app
-When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.	When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.
 Install TikTok Lite on this device, then choose it here	Install TikTok Lite on this device, then choose it here
 YouTube app	YouTube app
 YouTube app is not installed	YouTube app is not installed
@@ -2785,9 +2792,6 @@ Could not open YouTube app	Could not open YouTube app
 Search or paste a video link above; it opens in the app	Search or paste a video link above; it opens in the app
 Install ReVanced or YouTube on this device, then choose it here	Install ReVanced or YouTube on this device, then choose it here
 Open {}	Open {}
-ReVanced	ReVanced
-Optional: opens your installed ReVanced YouTube app · revanced.app	Optional: opens your installed ReVanced YouTube app · revanced.app
-ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.	ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.
 Audio player	Audio player
 Home from scratch	Home from scratch
 Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app	Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app
@@ -2825,8 +2829,8 @@ Al Dhikr Al Hakim	Al Dhikr Al Hakim
 Second Program	Second Program
 Dar Al Itha'a	Dar Al Itha'a
 Kuwait radio stations	Kuwait radio stations
-Live radio stations via the official 51 service (51.com.kw/radio-live)	Live radio stations via the official 51 service (51.com.kw/radio-live)
-The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.
+Built into Radio 51: live radio stations via the official 51 service (51.com.kw/radio-live)	Built into Radio 51: live radio stations via the official 51 service (51.com.kw/radio-live)
+The ten radio stations of the official 51 service (51.com.kw/radio-live), played in the built-in Radio 51 from their public live streams. The stations are streamed, not stored in the app. KuwaitStyle is not affiliated with the 51 service.	The ten radio stations of the official 51 service (51.com.kw/radio-live), played in the built-in Radio 51 from their public live streams. The stations are streamed, not stored in the app. KuwaitStyle is not affiliated with the 51 service.
 Audio on the idle screen	Audio on the idle screen
 Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation	Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation
 One-button split	One-button split

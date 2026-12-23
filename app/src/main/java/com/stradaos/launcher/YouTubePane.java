@@ -207,6 +207,20 @@ final class YouTubePane extends FrameLayout {
         {"Al Qurain", "https://kwtktvaqta.cdn.mangomolo.com/ktvaq/smil:tktvaq.stream.smil/chunklist.m3u8"},
         {"KTV2", "https://kwtktv2ta.cdn.mangomolo.com/ktv2/smil:ktv2.stream.smil/chunklist.m3u8"},
     };
+    // 1.0.38: escala dinámica del contenido de la ventana (flotante 460×390 = 1): crece al agrandarla y encoge al reducirla
+    private static final float DYN_REF_W = 460f, DYN_REF_H = 390f;
+    private float dyn = 1f;
+    private static final class DynTv {
+        final java.lang.ref.WeakReference<TextView> ref;
+        final float base;
+        DynTv(TextView v, float base) { ref = new java.lang.ref.WeakReference<TextView>(v); this.base = base; }
+    }
+    private final ArrayList<DynTv> dynTvs = new ArrayList<DynTv>();
+    private final ArrayList<LinearLayout> liveRows = new ArrayList<LinearLayout>();
+    private TextView liveHdr;
+    private final Runnable dynRun = new Runnable() {
+        @Override public void run() { applyDyn(); }
+    };
     private static final long CONTROLS_HIDE_MS = 3500L;
     private final Runnable hideControlsRun = new Runnable() {
         @Override public void run() {
@@ -342,7 +356,7 @@ final class YouTubePane extends FrameLayout {
         input.setSingleLine(true);
         input.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         input.setInputType(InputType.TYPE_CLASS_TEXT);
-        input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * s);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * s * Main.FONT);
         input.setTextColor(Main.TEXT);
         input.setHintTextColor(Main.MUTED);
         input.setHint(I18n.t(tiktok ? "Search TikTok Lite or paste a link" : "Search YouTube or paste a link"));
@@ -434,8 +448,10 @@ final class YouTubePane extends FrameLayout {
 
     @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
-        // 1.0.18: applyResponsive cambia los LayoutParams de la barra dentro del pase de layout (donde requestLayout se ignora): se re-mide al terminar
+        // 1.0.38: applyResponsive cambia los LayoutParams de la barra dentro del pase de layout (donde requestLayout se ignora): se re-mide al terminar
         if (toolBar != null) toolBar.post(respRelayout);
+        removeCallbacks(dynRun);
+        post(dynRun);
     }
 
     private final Runnable respRelayout = new Runnable() {
@@ -476,14 +492,14 @@ final class YouTubePane extends FrameLayout {
         float k = Math.max(0.72f, Math.min(1f, pw / 360f));
         float bk = Math.max(0.82f, Math.min(1f, pw / 340f));
         if (externalBtn != null) externalBtn.setVisibility(isApp() ? View.GONE : pw < 260f ? View.GONE : View.VISIBLE);
-        input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * Math.max(0.82f, k) * s);
+        input.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12f * Math.max(0.82f, k) * s * Main.FONT);
         if (prayerBar != null) prayerBar.setTextScale(k);
         if (toggleTv != null) {
-            toggleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10.5f * bk * s);
+            toggleTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10.5f * bk * s * Main.FONT);
             int hp = (int) (6 * bk * s);
             toggleTv.setPadding(hp, 0, hp, 0);
         }
-        if (closeTv != null) closeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * bk * s);
+        if (closeTv != null) closeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * bk * s * Main.FONT);
         for (int i = 0; i < toolButtons.getChildCount(); i++) {
             View b = toolButtons.getChildAt(i);
             ViewGroup.LayoutParams raw = b.getLayoutParams();
@@ -543,7 +559,7 @@ final class YouTubePane extends FrameLayout {
         TextView v = new TextView(c);
         v.setText(raw == null ? "" : raw);
         v.setTextColor(color);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * s);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * s * Main.FONT);
         v.setIncludeFontPadding(false);
         v.setTypeface(Typeface.create(medium ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         return v;
@@ -551,6 +567,22 @@ final class YouTubePane extends FrameLayout {
 
     private TextView text(Context c, String raw, float size, int color, boolean medium) {
         return rawText(c, I18n.t(raw), size, color, medium);
+    }
+
+    /** 1.0.38: texto del contenido (listas, inicio, ficha) que además sigue el tamaño real de la ventana. */
+    private TextView dynText(TextView v, float base) {
+        if (v == null) return null;
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, base * s * Main.FONT * dyn);
+        dynTvs.add(new DynTv(v, base));
+        return v;
+    }
+
+    private TextView ctext(Context c, String raw, float size, int color, boolean medium) {
+        return dynText(text(c, raw, size, color, medium), size);
+    }
+
+    private TextView crawText(Context c, String raw, float size, int color, boolean medium) {
+        return dynText(rawText(c, raw, size, color, medium), size);
     }
 
     private void shrink(TextView v, float min, float max) {
@@ -1390,6 +1422,11 @@ final class YouTubePane extends FrameLayout {
         homeScroll = new ScrollView(host);
         homeScroll.setFillViewport(true);
         homeScroll.setVerticalScrollBarEnabled(false);
+        homeScroll.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol || b - t != ob - ot) { removeCallbacks(dynRun); post(dynRun); }
+            }
+        });
         homeBox = new LinearLayout(host);
         homeBox.setOrientation(LinearLayout.VERTICAL);
         int hp = (int) (6 * s);
@@ -1400,7 +1437,7 @@ final class YouTubePane extends FrameLayout {
 
         listView = new LinearLayout(host);
         ((LinearLayout) listView).setOrientation(LinearLayout.VERTICAL);
-        listHeader = text(host, "", 11f, Main.MUTED, false);
+        listHeader = ctext(host, "", 13f, Main.MUTED, false);
         listHeader.setSingleLine(true);
         listHeader.setEllipsize(TextUtils.TruncateAt.END);
         listHeader.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
@@ -1591,7 +1628,7 @@ final class YouTubePane extends FrameLayout {
         infoBox.setPadding(ip, ip, ip, 0);
         sc.addView(infoBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        titleTv = rawText(host, "", 13f, Main.TEXT, true);
+        titleTv = crawText(host, "", 14.5f, Main.TEXT, true);
         titleTv.setSingleLine(false);
         titleTv.setMaxLines(2);
         titleTv.setEllipsize(TextUtils.TruncateAt.END);
@@ -1599,7 +1636,7 @@ final class YouTubePane extends FrameLayout {
         titleTv.setLineSpacing(1 * s, 1f);
         infoBox.addView(titleTv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        subTv = rawText(host, "", 10.5f, Main.MUTED, false);
+        subTv = crawText(host, "", 12f, Main.MUTED, false);
         subTv.setSingleLine(true);
         subTv.setEllipsize(TextUtils.TruncateAt.END);
         subTv.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
@@ -1607,7 +1644,7 @@ final class YouTubePane extends FrameLayout {
         slp.topMargin = (int) (1 * s);
         infoBox.addView(subTv, slp);
 
-        relatedLabel = text(host, "Up next", 11f, Main.SOFT, true);
+        relatedLabel = ctext(host, "Up next", 13f, Main.SOFT, true);
         relatedLabel.setSingleLine(true);
         relatedLabel.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams rllp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1626,10 +1663,12 @@ final class YouTubePane extends FrameLayout {
         Context c = getContext();
         if (c == null) return;
         homeBox.removeAllViews();
+        liveRows.clear();
+        liveHdr = null;
         if (isNative() && current != null && resumeAtMs > 0) {
             homeBox.addView(resultRow(c, currentVid(), false));
         }
-        TextView hint = text(c, "Search YouTube or paste a link", 12.5f, Main.MUTED, false);
+        TextView hint = ctext(c, "Search YouTube or paste a link", 14f, Main.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         hint.setSingleLine(false);
         LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1637,17 +1676,20 @@ final class YouTubePane extends FrameLayout {
         hlp.leftMargin = hlp.rightMargin = (int) (12 * s);
         homeBox.addView(hint, hlp);
         if (isNative()) addLiveChannels(c);
+        removeCallbacks(dynRun);
+        post(dynRun);
     }
 
     private void addLiveChannels(Context c) {
         boolean ar = isAr();
-        TextView hdr = text(c, "Kuwait TV channels", 11f, Main.SOFT, true);
+        TextView hdr = text(c, "Kuwait TV channels", 15f, Main.SOFT, true);
         hdr.setSingleLine(true);
         hdr.setGravity((ar ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = (int) (10 * s);
         hp.bottomMargin = (int) (4 * s);
         homeBox.addView(hdr, hp);
+        liveHdr = hdr;
         LinearLayout row = null;
         for (int i = 0; i < LIVE_CHANNELS.length; i++) {
             if (i % 2 == 0) {
@@ -1657,12 +1699,13 @@ final class YouTubePane extends FrameLayout {
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.bottomMargin = (int) (4 * s);
                 homeBox.addView(row, rlp);
+                liveRows.add(row);
             }
             final String name = LIVE_CHANNELS[i][0];
             final String url = LIVE_CHANNELS[i][1];
             TextView b = text(c, name, 11.5f, Main.TEXT, true);
             b.setGravity(Gravity.CENTER);
-            b.setSingleLine(true);
+            b.setMaxLines(1);
             b.setEllipsize(TextUtils.TruncateAt.END);
             b.setBackground(bg(Main.INNER, 10));
             int bp = (int) (7 * s);
@@ -1670,12 +1713,100 @@ final class YouTubePane extends FrameLayout {
             b.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { playLive(name, url, true); }
             });
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
             if (i % 2 == 1) {
                 if (Build.VERSION.SDK_INT >= 17) blp.setMarginStart((int) (4 * s)); else blp.leftMargin = (int) (4 * s);
             }
             row.addView(b, blp);
         }
+    }
+
+    /** 1.0.38: recalcula la escala del contenido según el tamaño real de la ventana (en cualquier tema) y reajusta las listas. */
+    private void applyDyn() {
+        if (destroyed || !isNative()) return;
+        int w = getWidth(), h = getHeight();
+        if (w <= 0 || h <= 0) return;
+        float d = (float) Math.sqrt((w / s) * (h / s) / (DYN_REF_W * DYN_REF_H));
+        if (d < 0.85f) d = 0.85f; else if (d > 1.75f) d = 1.75f;
+        boolean changed = false;
+        if (Math.abs(d - dyn) > 0.02f) {
+            dyn = d;
+            changed = true;
+            for (int i = dynTvs.size() - 1; i >= 0; i--) {
+                DynTv dt = dynTvs.get(i);
+                TextView v = dt.ref.get();
+                if (v == null || v.getParent() == null) { dynTvs.remove(i); continue; }
+                v.setTextSize(TypedValue.COMPLEX_UNIT_PX, dt.base * s * Main.FONT * dyn);
+            }
+        }
+        sizeLiveGrid();
+        if (changed) { removeCallbacks(dynRun); post(dynRun); }
+    }
+
+    /** 1.0.38: las filas de canales llenan el alto libre de la ventana y la letra se ajusta al tamaño de cada celda. */
+    private void sizeLiveGrid() {
+        if (homeBox == null || homeScroll == null || liveRows.isEmpty()) return;
+        int scrollH = homeScroll.getHeight();
+        int boxW = homeBox.getWidth();
+        if (scrollH <= 0 || boxW <= 0) return;
+        int overhead = homeBox.getPaddingTop() + homeBox.getPaddingBottom();
+        for (int i = 0; i < homeBox.getChildCount(); i++) {
+            View ch = homeBox.getChildAt(i);
+            if (liveRows.contains(ch)) continue;
+            int mt = 0, mb = 0;
+            ViewGroup.LayoutParams lp = ch.getLayoutParams();
+            if (lp instanceof LinearLayout.LayoutParams) {
+                mt = ((LinearLayout.LayoutParams) lp).topMargin;
+                mb = ((LinearLayout.LayoutParams) lp).bottomMargin;
+            }
+            overhead += ch.getHeight() + mt + mb;
+        }
+        int rows = liveRows.size();
+        int gaps = 0;
+        for (int i = 0; i < rows; i++) {
+            ViewGroup.LayoutParams lp = liveRows.get(i).getLayoutParams();
+            if (lp instanceof LinearLayout.LayoutParams) gaps += ((LinearLayout.LayoutParams) lp).bottomMargin;
+        }
+        float fnt = Math.max(1f, Main.FONT);
+        int minRow = Math.round(31f * fnt * s);
+        int maxRow = Math.round((14f + 52f * fnt) * s);
+        int rowH = (scrollH - overhead - gaps) / rows;
+        if (rowH < minRow) rowH = minRow;
+        if (rowH > maxRow) rowH = maxRow;
+        int padY = (int) (7 * s);
+        int gapX = (int) (4 * s);
+        int tileW = Math.max(1, (boxW - homeBox.getPaddingLeft() - homeBox.getPaddingRight() - gapX) / 2);
+        int lineH = (int) Math.floor((rowH - 2 * padY) / 1.3f);
+        int minPx = Math.max(1, Math.round(12.5f * fnt * s));
+        for (int i = 0; i < rows; i++) {
+            LinearLayout row = liveRows.get(i);
+            LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) row.getLayoutParams();
+            if (rlp.height != rowH) { rlp.height = rowH; row.setLayoutParams(rlp); }
+            for (int j = 0; j < row.getChildCount(); j++) {
+                View ch = row.getChildAt(j);
+                if (!(ch instanceof TextView)) continue;
+                TextView b = (TextView) ch;
+                float wPx = tileW / Math.max(4f, 0.62f * b.getText().length());
+                int maxPx = (int) Math.min(lineH, wPx);
+                if (maxPx < minPx) maxPx = minPx;
+                fitTileFont(b, minPx, maxPx);
+            }
+        }
+        if (liveHdr != null) {
+            float hpx = Math.max(14f * fnt, Math.min(26f * fnt, (lineH / s) * 0.66f));
+            liveHdr.setTextSize(TypedValue.COMPLEX_UNIT_PX, hpx * s);
+        }
+    }
+
+    private void fitTileFont(TextView b, int minPx, int maxPx) {
+        Object t = b.getTag();
+        if (t instanceof int[] && ((int[]) t)[0] == minPx && ((int[]) t)[1] == maxPx) return;
+        b.setTag(new int[]{minPx, maxPx});
+        if (Build.VERSION.SDK_INT >= 26 && maxPx > minPx) {
+            try { b.setAutoSizeTextTypeUniformWithConfiguration(minPx, maxPx, 1, TypedValue.COMPLEX_UNIT_PX); return; }
+            catch (Throwable ignored) { }
+        }
+        b.setTextSize(TypedValue.COMPLEX_UNIT_PX, maxPx);
     }
 
     private View resultRow(Context host, final Vid v, final boolean related) {
@@ -1705,7 +1836,7 @@ final class YouTubePane extends FrameLayout {
         int gap = (int) (8 * s);
         col.setPadding(ar ? 0 : gap, 0, ar ? gap : 0, 0);
         boolean cur = isNative() && current != null && current.id.equals(v.id);
-        TextView t = rawText(host, v.title.length() > 0 ? v.title : v.id, 11.5f, cur ? Main.RED : Main.TEXT, true);
+        TextView t = crawText(host, v.title.length() > 0 ? v.title : v.id, 13.5f, cur ? Main.RED : Main.TEXT, true);
         t.setSingleLine(false);
         t.setMaxLines(2);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -1714,7 +1845,7 @@ final class YouTubePane extends FrameLayout {
         col.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String sub = v.uploader == null ? "" : v.uploader;
         if (v.durSec > 0) sub = sub.length() > 0 ? sub + " · " + fmtTime(v.durSec * 1000L) : fmtTime(v.durSec * 1000L);
-        TextView s2 = rawText(host, sub, 10f, Main.MUTED, false);
+        TextView s2 = crawText(host, sub, 11.5f, Main.MUTED, false);
         s2.setSingleLine(true);
         s2.setEllipsize(TextUtils.TruncateAt.END);
         s2.setGravity(ar ? Gravity.RIGHT : Gravity.LEFT);
@@ -2980,6 +3111,10 @@ final class YouTubePane extends FrameLayout {
     }
 
     void destroy() {
+        removeCallbacks(dynRun);
+        dynTvs.clear();
+        liveRows.clear();
+        liveHdr = null;
         if (isNative()) {
             if (isNative() && !destroyed) savePos(true);
             destroyed = true;

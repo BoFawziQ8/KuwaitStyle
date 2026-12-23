@@ -143,8 +143,10 @@ public class Main extends Activity {
     private ImageView wifiIc, btIc;
     private Otis.Signal otSig;
     private TextView otNetTv;
-    private TextView otIqMosqueTv, otIqCountTv;
-    private RingView otIqRing;
+    // 1.0.38: vistas de la página 2 de la tarjeta de oraciones (iqama y mezquita), separadas de las de la página 1
+    private TextView iq2MosqueTv, iq2CountTv, iq2NextTv;
+    private RingView iq2Ring;
+    private IqamaBar iq2Bar;
     private View tabsWx;
     /** Reproductor vertical (tarjeta alta, p. ej. con la barra lateral): carátula y botones más grandes. */
     private boolean tallPlayer;
@@ -181,6 +183,14 @@ public class Main extends Activity {
     /** Arrastrar celdas del inicio personalizado tras la pulsación larga: se reordenan y las demás se corren. */
     private FrameLayout[] homeCells;
     private float[] homeSlotX, homeSlotY, homeSlotW, homeSlotH;
+    /** 1.0.38: rectángulos libres de las celdas del inicio personalizado (lienzo: x,y,w,h) y su área vigente. */
+    private float[][] homeRects;
+    private float[] homeArea;
+    private float[][] rzFreeBase;
+    private String rzFreePrev;
+    private boolean rzFree;
+    private float rzFreeD;
+    private static final float HOME_FREE_MIN = 96f, HOME_FREE_COUPLE = 16f;
     private int homeDragN;
     private boolean lpArmed, cellDragging;
     private int lpIdx, dragCurPos;
@@ -625,6 +635,7 @@ public class Main extends Activity {
         Quran.setListener(null);
         releaseYouTubePane();
         releaseGmView();
+        GoogleTraffic.cancel();
         try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
         carMediaSession = null;
         Guard.stopWatchdog();
@@ -1242,6 +1253,7 @@ public class Main extends Activity {
         ringIqama = null;
         iqamaBar = null;
         prayerPager = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null;
         final FrameLayout cover = new FrameLayout(this);
         cover.setBackground(round(Prem.base(LIGHT), 18));
         float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
@@ -1252,14 +1264,34 @@ public class Main extends Activity {
         // 1.0.16: tarjetas bajas o muy anchas de los temas (barra de Faro, reproductor de Carbono, cabecera de
         // Aurora…): una franja compacta con lugar, próxima oración con su cuenta atrás y la iqama, sin tabla.
         if (hh < 178f || w > 3f * hh) {
-            cover.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (4 * s));
-            buildPrayerStrip(cover, w, hh);
-            cover.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
+            // 1.0.38: la franja también se desliza: página 2 con la mezquita más cercana y sus iqamas.
+            iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null;
+            cover.setPadding(0, 0, 0, 0);
+            FrameLayout p1 = new FrameLayout(this);
+            p1.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (4 * s));
+            buildPrayerStrip(p1, w, hh);
+            p1.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
+            FrameLayout p2 = new FrameLayout(this);
+            buildStripIqamaPage(p2, w, hh);
+            p2.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_PRAYER); } });
+            bindWindowLongPress(p1, slot);
+            bindWindowLongPress(p2, slot);
+            CenterPager pager = new CenterPager(this, s);
+            pager.setDotsBottom(5 * s);
+            pager.addPage(p1);
+            pager.addPage(p2);
+            if (slot != null && slot.length() > 0) {
+                for (View p : widgetPages(slot, w, hh)) pager.addPage(p);
+            }
+            pager.setListener(new CenterPager.Listener() { public void onPage(int p) {
+                prefs.edit().putInt("prayer_page", p).apply();
+            }});
+            cover.addView(pager, new FrameLayout.LayoutParams(-1, -1));
             if (SDK >= 17 && prayerArabic()) cover.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
             card.addView(cover, new FrameLayout.LayoutParams(-1, -1));
-            bindWindowLongPress(cover, slot);
+            prayerPager = pager;
+            pager.setPage(prefs.getInt("prayer_page", 0) % Math.max(1, pager.getChildCount()));
             updatePrayerLive();
-            if (slot != null && slot.length() > 0) wrapCardWithWidgets(card, w, hh, slot);
             return;
         }
         // 1.0.23: el tamaño de letra y la composición salen del tamaño real de la tarjeta (y de FONT):
@@ -1639,6 +1671,9 @@ public class Main extends Activity {
             cover.addView(row, new FrameLayout.LayoutParams(-1, -1));
         } else {
             // Pila vertical: lugar y fecha, proxima oracion encima de la cuenta atras, e iqama en fila (anillo + texto).
+            float pb = 12f;
+            cover.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (pb * s));
+            ih = hh - 4f - pb;
             float ringD = Math.max(26f, Math.min(40f, hh * 0.28f));
             boolean hijriOn = prefs.getBoolean("hijri_prayer", true);
             boolean mosqueOn = true;
@@ -1708,6 +1743,169 @@ public class Main extends Activity {
             col.addView(iq, new LinearLayout.LayoutParams(-1, 0, 1f));
             cover.addView(col, new FrameLayout.LayoutParams(-1, -1));
         }
+    }
+
+    /** 1.0.38: página 2 de la franja (tarjetas bajas o anchas): mezquita más cercana, contador de la próxima iqama e iqamas del día. */
+    private void buildStripIqamaPage(FrameLayout page, float w, float hh) {
+        float pad = Math.max(10f, Math.min(18f, hh * 0.05f));
+        float iw = w - 2f * pad;
+        float ih = hh - 8f;
+        float fnt = Math.max(0.85f, FONT);
+        boolean ringStyle = iqamaRing();
+        page.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (4 * s));
+        double[] iqToday = iqamaTimes(prayerTimes(new Date()));
+        if (w >= 580f) {
+            float fs = Math.max(9.5f, Math.min(15f, Math.min(hh * 0.17f, w * 0.065f)));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.CENTER_VERTICAL);
+            left.addView(stripIqHead(fs, MUTED, BTN), new LinearLayout.LayoutParams(-1, -2));
+            iq2MosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), fs * 0.95f, TEXT, true);
+            iq2MosqueTv.setGravity(Gravity.LEFT);
+            iq2MosqueTv.setSingleLine(true);
+            iq2MosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            iq2MosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            left.addView(iq2MosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -2, 0.85f);
+            llp.setMarginEnd((int) (12 * s));
+            row.addView(left, llp);
+            float iqW = Math.max(170f, Math.min(w * 0.28f, 230f));
+            row.addView(iqamaCounterP2(fs, iqW, hh, false, true, 0f, false), new LinearLayout.LayoutParams((int) (iqW * s), -2));
+            View right = iqToday != null ? iqamaTimesRow(fs * 0.95f, TEXT, MUTED, RED) : iqamaNoneHint(fs * 0.8f, MUTED);
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(0, -2, 1.15f);
+            rlp.setMarginStart((int) (12 * s));
+            row.addView(right, rlp);
+            page.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        } else if (w >= 330f) {
+            float ringD = Math.max(30f, Math.min(56f, hh * 0.42f));
+            float colBW = Math.min(iw * 0.56f, 260f);
+            float fs;
+            if (ringStyle) {
+                float fs0 = (ih - ringD - 2f) / (2.75f * fnt);
+                fs = fs0 * 2.63f * fnt <= ringD ? fs0 : ih / ((2.75f + 2.63f) * fnt);
+            } else {
+                fs = (ih - 0.09f * hh - 5f) / (5.85f * fnt);
+            }
+            fs = Math.max(8.5f, Math.min(13f, fs));
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.CENTER_VERTICAL);
+            left.addView(stripIqHead(fs, MUTED, BTN), new LinearLayout.LayoutParams(-1, -2));
+            iq2MosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), fs * 0.95f, TEXT, true);
+            iq2MosqueTv.setGravity(Gravity.LEFT);
+            iq2MosqueTv.setSingleLine(true);
+            iq2MosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            iq2MosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            left.addView(iq2MosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            left.addView(iqamaCounterP2(fs, colBW, hh, false, true, ringD, false), new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, -1, 1f);
+            llp.setMarginEnd((int) (10 * s));
+            row.addView(left, llp);
+            LinearLayout right = new LinearLayout(this);
+            right.setOrientation(LinearLayout.VERTICAL);
+            right.setGravity(Gravity.CENTER_VERTICAL);
+            if (iqToday != null) {
+                TextView cap = tv(pt("Iqama times"), fs * 0.75f, MUTED, true);
+                cap.setGravity(Gravity.CENTER_HORIZONTAL);
+                right.addView(cap, new LinearLayout.LayoutParams(-1, -2));
+                right.addView(iqamaTimesRow(fs * 0.9f, TEXT, MUTED, RED), new LinearLayout.LayoutParams(-1, 0, 1f));
+            } else {
+                right.addView(iqamaNoneHint(fs * 0.78f, MUTED), new LinearLayout.LayoutParams(-1, 0, 1f));
+            }
+            row.addView(right, new LinearLayout.LayoutParams((int) (colBW * s), -1));
+            page.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            float pb = 12f;
+            page.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (pb * s));
+            ih = hh - 4f - pb;
+            float ringD = Math.max(26f, Math.min(40f, hh * 0.28f));
+            float textCoef = ringStyle ? 5.66f : 5.01f;
+            float fixed = ringStyle ? 0f : (Math.max(7f, Math.min(13f, hh * 0.09f)) + 5f);
+            float fs = Math.max(8.2f, Math.min(15f, Math.min(iw / (8.4f * fnt), (ih - fixed) / (1.45f + textCoef * 1.35f * fnt))));
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_VERTICAL);
+            col.addView(stripIqHead(fs, MUTED, BTN), new LinearLayout.LayoutParams(-1, -2));
+            iq2MosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), fs * 0.95f, TEXT, true);
+            iq2MosqueTv.setGravity(Gravity.RIGHT);
+            iq2MosqueTv.setSingleLine(true);
+            iq2MosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            iq2MosqueTv.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } });
+            col.addView(iq2MosqueTv, new LinearLayout.LayoutParams(-1, -2));
+            col.addView(iqamaCounterP2(fs, iw, hh, false, true, ringD, false), new LinearLayout.LayoutParams(-1, -2));
+            if (iqToday != null) col.addView(iqamaTimesRow(fs * 0.95f, TEXT, MUTED, RED), new LinearLayout.LayoutParams(-1, 0, 1f));
+            else col.addView(iqamaNoneHint(fs * 0.8f, MUTED), new LinearLayout.LayoutParams(-1, 0, 1f));
+            page.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        }
+    }
+
+    /** Título «Iqama» y botón de refrescar la mezquita más cercana, para la página 2 de las tarjetas bajas. */
+    private LinearLayout stripIqHead(float fs, int titleColor, int iconColor) {
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        boolean uiRtl = otRtl();
+        TextView ttl = tv(pt("Iqama"), fs * 0.8f, titleColor, true);
+        float rfD = Math.round(fs * 1.45f);
+        View rf = circleIcon("autorenew", Math.max(1, Math.round(rfD)), Math.max(1, Math.round(rfD * 0.57f)), iconColor);
+        rf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { refreshNearestMosqueNow(); } });
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams((int) (rfD * s), (int) (rfD * s));
+        if (uiRtl) {
+            head.addView(rf, rlp);
+            head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            head.addView(ttl);
+        } else {
+            head.addView(ttl);
+            head.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
+            head.addView(rf, rlp);
+        }
+        return head;
+    }
+
+    /** 1.0.38: las iqamas del día en fila (una columna por oración), para la página 2 de la franja. */
+    private LinearLayout iqamaTimesRow(float fs, int fg, int muted, int accent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        double[] iq = iqamaTimes(prayerTimes(new Date()));
+        if (iq == null) return row;
+        double cur = nowLocalMinutes();
+        int nx = -1;
+        for (int i = 0; i < iq.length; i++) {
+            if (i == Prayer.SHURUQ || Double.isNaN(iq[i])) continue;
+            if (iq[i] > cur) { nx = i; break; }
+        }
+        boolean h24 = hour24();
+        for (int i = 0; i < 6; i++) {
+            if (i == Prayer.SHURUQ || Double.isNaN(iq[i])) continue;
+            boolean hi = i == nx;
+            boolean past = iq[i] <= cur;
+            LinearLayout c = new LinearLayout(this);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView lbl = tv(pLabel(i), fs * 0.8f, hi ? accent : (past ? muted : fg), hi);
+            lbl.setGravity(Gravity.CENTER_HORIZONTAL);
+            lbl.setSingleLine(true);
+            lbl.setEllipsize(TextUtils.TruncateAt.END);
+            autoShrink(lbl, fs * 0.6f, fs * 0.8f);
+            c.addView(lbl, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout tw = new LinearLayout(this);
+            tw.setGravity(Gravity.CENTER_HORIZONTAL);
+            if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            TextView val = tv(Prayer.hm(iq[i], h24), fs * 1.05f, hi ? accent : (past ? muted : fg), true);
+            val.setSingleLine(true);
+            autoShrink(val, fs * 0.72f, fs * 1.05f);
+            tw.addView(val);
+            c.addView(tw, new LinearLayout.LayoutParams(-1, -2));
+            if (past) c.setAlpha(0.55f);
+            row.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        return row;
     }
 
     /** Nombre del lugar donde están las oraciones: la ciudad escrita, el área del GPS, la del clima o las coordenadas. */
@@ -1865,7 +2063,7 @@ public class Main extends Activity {
             prayerIqamaTv.setEllipsize(TextUtils.TruncateAt.END);
             if (wideRing) prayerIqamaTv.setGravity(Gravity.CENTER_HORIZONTAL);
             autoShrink(prayerIqamaTv, fs * (wideRing ? 0.72f : 0.8f), fs * vsz);
-            side.addView(prayerIqamaTv, new LinearLayout.LayoutParams(wideRing ? -2 : (narrow ? -1 : 0), -2, wideRing ? 0f : 1f));
+            side.addView(prayerIqamaTv, new LinearLayout.LayoutParams(wideRing ? -2 : -1, -2));
             box.addView(side, new LinearLayout.LayoutParams(wideRing ? -1 : (narrow ? -1 : 0), -2, wideRing ? 0f : 1f));
             prayerIqamaCountTv = null;
         } else {
@@ -1917,6 +2115,21 @@ public class Main extends Activity {
         return box;
     }
 
+    /** 1.0.38: contador de la página 2 (iqama y mezquita) sin pisar los textos de la página 1. */
+    private LinearLayout iqamaCounterP2(float fs, float w, float hh, boolean narrow, boolean strip, float ringFix, boolean wide) {
+        TextView p1Next = prayerIqamaTv, p1Count = prayerIqamaCountTv;
+        RingView p1Ring = ringIqama;
+        IqamaBar p1Bar = iqamaBar;
+        prayerIqamaTv = null; prayerIqamaCountTv = null; ringIqama = null; iqamaBar = null;
+        LinearLayout box = iqamaCounter(fs, w, hh, narrow, strip, ringFix, wide);
+        iq2NextTv = prayerIqamaTv;
+        iq2CountTv = prayerIqamaCountTv;
+        iq2Ring = ringIqama;
+        iq2Bar = iqamaBar;
+        prayerIqamaTv = p1Next; prayerIqamaCountTv = p1Count; ringIqama = p1Ring; iqamaBar = p1Bar;
+        return box;
+    }
+
     /** 1.0.16: las iqamas del día como línea de puntos (sin tabla ni fichas, para no confundir con las oraciones). */
     private LinearLayout iqamaTimeline(float fs, int fg, int muted, int accent) {
         LinearLayout col = new LinearLayout(this);
@@ -1950,6 +2163,7 @@ public class Main extends Activity {
             else dlp.rightMargin = (int) (8 * s);
             r.addView(d, dlp);
             TextView lbl = tv(pLabel(i), fs * (hi ? 1.05f : 0.95f) * (past ? 0.92f : 1f), hi ? accent : (past ? muted : fg), hi);
+            fitOneLine(lbl);
             autoShrink(lbl, fs * 0.72f, fs * (hi ? 1.05f : 0.95f));
             r.addView(lbl);
             r.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -1957,6 +2171,7 @@ public class Main extends Activity {
             tw.setGravity(Gravity.CENTER_VERTICAL);
             if (SDK >= 17) tw.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
             TextView val = tv(Prayer.hm(iq[i], h24), fs * (hi ? 1.1f : 0.98f), hi ? accent : (past ? muted : fg), hi);
+            fitOneLine(val);
             autoShrink(val, fs * 0.78f, fs * (hi ? 1.1f : 0.98f));
             tw.addView(val);
             r.addView(tw, new LinearLayout.LayoutParams(-2, -2));
@@ -2020,13 +2235,19 @@ public class Main extends Activity {
                 : pt("No iqama data");
         if (prayerIqamaTv != null) prayerIqamaTv.setText(nextIq);
         if (prayerIqamaCountTv != null) prayerIqamaCountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
-        if (otIqCountTv != null && otIqCountTv != prayerIqamaCountTv) otIqCountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
-        if (otIqMosqueTv != null) otIqMosqueTv.setText(mlabel);
+        if (iq2NextTv != null) iq2NextTv.setText(nextIq);
+        if (iq2CountTv != null) iq2CountTv.setText(ims >= 0 ? leftClock(ims) : "--:--:--");
+        if (iq2MosqueTv != null) iq2MosqueTv.setText(mlabel);
         if (ringIqama != null) {
             ringIqama.setCenter(ims >= 0 ? leftClock(ims) : "--:--:--");
             ringIqama.setProgress(iqamaProgress());
         }
         if (iqamaBar != null) iqamaBar.setProgress(iqamaProgress());
+        if (iq2Ring != null) {
+            iq2Ring.setCenter(ims >= 0 ? leftClock(ims) : "--:--:--");
+            iq2Ring.setProgress(iqamaProgress());
+        }
+        if (iq2Bar != null) iq2Bar.setProgress(iqamaProgress());
         if (idleIqamaTv != null) idleIqamaTv.setText(pt("Next iqama") + " · " + nextIq
                 + (ims >= 0 ? " · " + leftClock(ims) : ""));
         if (prayerNextSeen >= 0 && np[0] >= 0 && np[0] != prayerNextSeen) {
@@ -3698,6 +3919,33 @@ public class Main extends Activity {
                 else if ("mapa-nav".equals(v)) { showSettings(C_MAP); scrollSettingsTo(I18n.t("Navigation method")); }
                 // 1.0.33: saludo con la bandera de un país (pais:sa, pais:ae…), sin tocar el GPS
                 else if (v.startsWith("pais:")) { Countries.Info ci = Countries.byIso(Main.this, v.substring(5)); if (ci != null) showCountryWelcome(ci); }
+                // 1.0.38: pruebas del tráfico de Google (solo .debug): leer opciones, propuesta forzada y ruta a unas coordenadas
+                else if ("gt-sugerir".equals(v) && Nav.active != null) {
+                    GoogleTraffic.Option fo = new GoogleTraffic.Option();
+                    fo.durSec = 2400; fo.distM = 48000; fo.via = "المسار 6";
+                    fo.note = "حركة المرور أقل ازدحامًا من المعتاد"; fo.keys = GoogleTraffic.tokens(fo.via);
+                    suggestGoogleRoute(fo, 420, Nav.active);
+                } else if (v.startsWith("gt-buscar")) {
+                    double dla = 29.3375, dlo = 47.6581;
+                    int cm = v.indexOf(':');
+                    if (cm > 0) { String[] p = v.substring(cm + 1).split(","); dla = Double.parseDouble(p[0]); dlo = Double.parseDouble(p[1]); }
+                    GoogleTraffic.fetch(Main.this, wLat, wLon, dla, dlo, new GoogleTraffic.Cb() {
+                        public void onOptions(List<GoogleTraffic.Option> opts, String error) {
+                            StringBuilder b = new StringBuilder();
+                            if (opts != null) for (GoogleTraffic.Option o : opts) {
+                                b.append(Math.round(o.durSec / 60.0)).append(" min · ").append(o.distM / 1000.0).append(" km\nvia ")
+                                 .append(o.via).append("\n").append(o.note).append("\n\n");
+                            }
+                            if (error != null) b.append(error);
+                            new TB(Main.this, dlg()).raw().setTitle("Google traffic").setMessage(b.toString()).setPositiveButton("OK", null).show();
+                        }
+                    });
+                } else if (v.startsWith("gt-ir:")) {
+                    String[] p = v.substring(6).split(",");
+                    Nav.Place np = new Nav.Place();
+                    np.name = "Prueba"; np.lat = Double.parseDouble(p[0]); np.lon = Double.parseDouble(p[1]);
+                    startInternalNav(np);
+                }
                 else if ("inicio-dua".equals(v)) { showSettings(C_SYS); scrollSettingsTo(I18n.t("Riding dua at startup")); }
                 else if ("reloj-tamano".equals(v)) { showSettings(C_HOME); scrollSettingsTo(I18n.t("Clock size")); }
                 // 1.0.33: selector de ventana de una celda del inicio personalizado (cella:0 = ventana, celda:0 = celda)
@@ -4540,6 +4788,7 @@ public class Main extends Activity {
         rzCuts.clear();
         rzHandles.clear();
         homeCells = null; homeSlotX = homeSlotY = homeSlotW = homeSlotH = null; homeDragN = 0;
+        homeRects = null; homeArea = null;
         ytPaneWNow = 0;
         ytFull = false;
         ytTopBar = null;
@@ -4707,7 +4956,7 @@ public class Main extends Activity {
         ckMapUi = null; ckMaintBox = null; ckWxIc = null; ckWxTv = null; ckCityTv = null;
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
         otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
-        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null; tabsWx = null;
         ntClock = false; ntGauge = null; ntOilRing = null; ntSign = null; ntBatt = null; ntVol = null; ntWxIc = null;
         ntWxTv = null; ntWxDesc = null; ntTopWxTv = null; ntGreetTv = null; ntOilKm = null; ntOilPct = null; ntViz = null;
         punClock = false; punGauge = null; punViz = null; punVol = null; punWxIc = null; punTurnIc = null; punPlayIc = null;
@@ -6966,30 +7215,265 @@ public class Main extends Activity {
         float gap = 12f;
         float cw = (area[2] - gap * (cols - 1)) / cols;
         float ch = (area[3] - gap * (rows - 1)) / rows;
-        float[] colW = new float[cols], rowH = new float[rows];
-        rzGrid(area, cols, rows, gap, cw, ch, colW, rowH);
+        float[][] fr = homeLoadFr(n, area, cols, rows, gap, cw, ch);
+        homeArea = area;
         homeDragN = n;
         homeCells = new FrameLayout[n];
+        homeRects = new float[n][];
         homeSlotX = new float[n]; homeSlotY = new float[n]; homeSlotW = new float[n]; homeSlotH = new float[n];
+        for (int i = 0; i < n; i++) {
+            float sx, sy, sw, sh;
+            if (fr != null && fr[i] != null) {
+                sw = Math.max(HOME_FREE_MIN, Math.min(fr[i][2] * area[2], area[2]));
+                sh = Math.max(HOME_FREE_MIN, Math.min(fr[i][3] * area[3], area[3]));
+                sx = Math.max(area[0], Math.min(area[0] + fr[i][0] * area[2], area[0] + area[2] - sw));
+                sy = Math.max(area[1], Math.min(area[1] + fr[i][1] * area[3], area[1] + area[3] - sh));
+            } else {
+                int r = i / cols, c = i % cols;
+                int inRow = Math.min(cols, n - r * cols);
+                float rowW = (inRow - 1) * gap + inRow * cw;
+                float rowX = area[0] + (area[2] - rowW) / 2f;
+                sx = rowX + c * (cw + gap);
+                sy = area[1] + r * (ch + gap);
+                sw = cw; sh = ch;
+            }
+            homeSlotX[i] = sx; homeSlotY[i] = sy; homeSlotW[i] = sw; homeSlotH[i] = sh;
+            homeRects[i] = new float[]{sx, sy, sw, sh};
+            final FrameLayout cell = new FrameLayout(this);
+            cell.setBackground(round(CARD, 20));
+            homeCells[i] = cell;
+            place(board, cell, sx, sy, sw, sh);
+            fillHomeCell(cell, i, sw, sh);
+        }
+        homeBuildFreeHandles(n, area);
+        if (!homeYtCells.isEmpty()) refreshYouTubePrayer();
+        if (homeEdit) buildHomeEditBar(area);
+    }
+
+    /** 1.0.38: rectángulos libres del inicio personalizado (fracciones del área: x,y,w,h de 0 a 1 por celda). */
+    private float[][] homeLoadFr(int n, float[] area, int cols, int rows, float gap, float cw, float ch) {
+        float[][] fr = new float[n][];
+        String v = prefs.getString("home_fr_" + n, "");
+        if (v != null && v.length() > 0) {
+            String[] parts = v.split(";");
+            for (int k = 0; k < parts.length; k++) {
+                String p = parts[k];
+                int e = p.indexOf(':');
+                if (e <= 0) continue;
+                int idx;
+                try { idx = Integer.parseInt(p.substring(0, e)); } catch (Throwable ignored) { continue; }
+                if (idx < 0 || idx >= n) continue;
+                String[] f = p.substring(e + 1).split(",");
+                if (f.length != 4) continue;
+                try {
+                    fr[idx] = new float[]{Float.parseFloat(f[0]), Float.parseFloat(f[1]), Float.parseFloat(f[2]), Float.parseFloat(f[3])};
+                } catch (Throwable ignored) { }
+            }
+            return fr;
+        }
+        // las divisiones guardadas con la cuadrícula anterior se conservan como rectángulos libres
+        String tag = "grid:" + cols + "x" + rows + ":" + Math.round(area[0]) + "," + Math.round(area[1]) + "," + Math.round(area[2]) + "," + Math.round(area[3]);
+        String ops = prefs.getString("rz_" + Integer.toHexString(tag.hashCode()), "");
+        if (ops == null || ops.length() == 0) return null;
+        float[] dx = new float[Math.max(0, cols - 1)], dy = new float[Math.max(0, rows - 1)];
+        boolean any = false;
+        String[] parts = ops.split(";");
+        for (int k = 0; k < parts.length; k++) {
+            int e = parts[k].indexOf('=');
+            if (e <= 0) continue;
+            String kk = parts[k].substring(0, e);
+            float val;
+            try { val = Float.parseFloat(parts[k].substring(e + 1)); } catch (Throwable ignored) { continue; }
+            try {
+                if (kk.startsWith("x:") && cols > 1) {
+                    int c = Integer.parseInt(kk.substring(2));
+                    if (c >= 0 && c < cols - 1) { dx[c] = val; any = true; }
+                } else if (kk.startsWith("y:") && rows > 1) {
+                    int r = Integer.parseInt(kk.substring(2));
+                    if (r >= 0 && r < rows - 1) { dy[r] = val; any = true; }
+                }
+            } catch (Throwable ignored) { }
+        }
+        if (!any) return null;
+        float mnCell = Math.min(140f, cw * 0.45f), mnRow = Math.min(140f, ch * 0.45f);
+        for (int c = 0; c < cols - 1; c++) {
+            float prev = c > 0 ? dx[c - 1] : 0f, next = c + 1 < cols - 1 ? dx[c + 1] : 0f;
+            float lo = mnCell - cw + prev, hi = cw + next - mnCell;
+            if (lo > 0) lo = 0;
+            if (hi < 0) hi = 0;
+            if (lo > hi) { lo = 0; hi = 0; }
+            float d = dx[c]; if (d < lo) d = lo; if (d > hi) d = hi;
+            dx[c] = d;
+        }
+        for (int r = 0; r < rows - 1; r++) {
+            float prev = r > 0 ? dy[r - 1] : 0f, next = r + 1 < rows - 1 ? dy[r + 1] : 0f;
+            float lo = mnRow - ch + prev, hi = ch + next - mnRow;
+            if (lo > 0) lo = 0;
+            if (hi < 0) hi = 0;
+            if (lo > hi) { lo = 0; hi = 0; }
+            float d = dy[r]; if (d < lo) d = lo; if (d > hi) d = hi;
+            dy[r] = d;
+        }
+        float[] colW = new float[cols], rowH = new float[rows];
+        for (int c = 0; c < cols; c++) colW[c] = cw + (c < cols - 1 ? dx[c] : 0f) - (c > 0 ? dx[c - 1] : 0f);
+        for (int r = 0; r < rows; r++) rowH[r] = ch + (r < rows - 1 ? dy[r] : 0f) - (r > 0 ? dy[r - 1] : 0f);
         for (int i = 0; i < n; i++) {
             int r = i / cols, c = i % cols;
             int inRow = Math.min(cols, n - r * cols);
             float rowW = (inRow - 1) * gap;
             for (int k = 0; k < inRow; k++) rowW += colW[k];
-            float rowX = area[0] + (area[2] - rowW) / 2f;
-            float sx = rowX;
+            float sx = area[0] + (area[2] - rowW) / 2f;
             for (int k = 0; k < c; k++) sx += colW[k] + gap;
             float sy = area[1];
             for (int k = 0; k < r; k++) sy += rowH[k] + gap;
-            homeSlotX[i] = sx; homeSlotY[i] = sy; homeSlotW[i] = colW[c]; homeSlotH[i] = rowH[r];
-            final FrameLayout cell = new FrameLayout(this);
-            cell.setBackground(round(CARD, 20));
-            homeCells[i] = cell;
-            place(board, cell, sx, sy, colW[c], rowH[r]);
-            fillHomeCell(cell, i, colW[c], rowH[r]);
+            fr[i] = new float[]{(sx - area[0]) / area[2], (sy - area[1]) / area[3], colW[c] / area[2], rowH[r] / area[3]};
         }
-        if (!homeYtCells.isEmpty()) refreshYouTubePrayer();
-        if (homeEdit) buildHomeEditBar(area);
+        return fr;
+    }
+
+    /** 1.0.38: cada celda del inicio personalizado se ajusta por sus cuatro bordes, en ancho y en alto. Los bordes
+     *  que miran a una celda vecina pegada (el hueco de la cuadrícula) mueven las dos a la vez y comparten cápsula. */
+    private void homeBuildFreeHandles(int n, float[] area) {
+        rzCuts.clear();
+        rzHandles.clear();
+        if (homeRects == null) return;
+        boolean[][] done = new boolean[n][4];
+        for (int i = 0; i < n; i++) {
+            float[] q = homeRects[i];
+            if (q == null || q[2] < 2f || q[3] < 2f) continue;
+            for (int k = 0; k < 4; k++) {
+                if (done[i][k]) continue;
+                char e = "LRTB".charAt(k);
+                ArrayList<Integer> pushed = new ArrayList<Integer>();
+                float[] rg = homeEdgeRange(e, i, homeRects, area, pushed);
+                if (rg[1] - rg[0] < 1f) continue;
+                int opp = k == 0 ? 1 : k == 1 ? 0 : k == 2 ? 3 : 2;
+                for (int j : pushed) if (j >= 0 && j < n) done[j][opp] = true;
+                float x = q[0], y = q[1], w = q[2], h = q[3];
+                float cut = e == 'L' ? x : e == 'R' ? x + w : e == 'T' ? y : y + h;
+                if (!pushed.isEmpty()) {
+                    float gs = 0f;
+                    for (int j : pushed) {
+                        float[] rj = homeRects[j];
+                        gs += e == 'L' ? x - (rj[0] + rj[2]) : e == 'R' ? rj[0] - (x + w) : e == 'T' ? y - (rj[1] + rj[3]) : rj[1] - (y + h);
+                    }
+                    gs /= pushed.size();
+                    cut += (e == 'L' || e == 'T') ? -gs / 2f : gs / 2f;
+                }
+                RzHandle hd = new RzHandle();
+                hd.free = true; hd.key = e + ":" + i;
+                hd.axis = (e == 'L' || e == 'R') ? 0 : 1;
+                hd.vertical = hd.axis == 0;
+                hd.lo = rg[0]; hd.hi = rg[1]; hd.d = 0f;
+                if (hd.vertical) {
+                    // en los bordes exteriores la cápsula se separa un poco del canto para que no la coma el gesto de atrás
+                    float px = e == 'L' ? Math.max(cut, area[0] + 14f) : e == 'R' ? Math.min(cut, area[0] + area[2] - 14f) : cut;
+                    hd.cx = px; hd.cy = y + h / 2f; hd.hw = RZ_THICK / 2f + RZ_GRIP; hd.hh = RZ_LEN / 2f + RZ_GRIP;
+                }
+                else { hd.cx = x + w / 2f; hd.cy = cut; hd.hw = RZ_LEN / 2f + RZ_GRIP; hd.hh = RZ_THICK / 2f + RZ_GRIP; }
+                rzHandles.add(hd);
+            }
+        }
+        rzFixHandles();
+    }
+
+    /** Desplazamiento permitido (lo, hi) del borde e de la celda i y celdas vecinas pegadas que lo acompañan. */
+    private float[] homeEdgeRange(char e, int i, float[][] rects, float[] area, ArrayList<Integer> pushed) {
+        float[] q = rects[i];
+        float x = q[0], y = q[1], w = q[2], h = q[3];
+        float mn = HOME_FREE_MIN;
+        float lo = -1e9f, hi = 1e9f;
+        boolean horiz = e == 'L' || e == 'R';
+        for (int j = 0; j < rects.length; j++) {
+            if (j == i || rects[j] == null) continue;
+            float[] rj = rects[j];
+            float ov = horiz
+                    ? Math.min(y + h, rj[1] + rj[3]) - Math.max(y, rj[1])
+                    : Math.min(x + w, rj[0] + rj[2]) - Math.max(x, rj[0]);
+            if (ov < 4f) continue;
+            float gr;
+            if (e == 'R') {
+                gr = rj[0] - (x + w);
+                if (gr >= -2.5f && gr <= HOME_FREE_COUPLE) pushed.add(Integer.valueOf(j));
+                else if (gr > HOME_FREE_COUPLE) hi = Math.min(hi, gr);
+            } else if (e == 'L') {
+                gr = x - (rj[0] + rj[2]);
+                if (gr >= -2.5f && gr <= HOME_FREE_COUPLE) pushed.add(Integer.valueOf(j));
+                else if (gr > HOME_FREE_COUPLE) lo = Math.max(lo, -gr);
+            } else if (e == 'B') {
+                gr = rj[1] - (y + h);
+                if (gr >= -2.5f && gr <= HOME_FREE_COUPLE) pushed.add(Integer.valueOf(j));
+                else if (gr > HOME_FREE_COUPLE) hi = Math.min(hi, gr);
+            } else {
+                gr = y - (rj[1] + rj[3]);
+                if (gr >= -2.5f && gr <= HOME_FREE_COUPLE) pushed.add(Integer.valueOf(j));
+                else if (gr > HOME_FREE_COUPLE) lo = Math.max(lo, -gr);
+            }
+        }
+        if (e == 'R') {
+            hi = Math.min(hi, area[0] + area[2] - (x + w));
+            lo = Math.max(lo, mn - w);
+            for (int j : pushed) hi = Math.min(hi, rects[j][2] - mn);
+        } else if (e == 'L') {
+            lo = Math.max(lo, area[0] - x);
+            hi = Math.min(hi, w - mn);
+            for (int j : pushed) lo = Math.max(lo, mn - rects[j][2]);
+        } else if (e == 'B') {
+            hi = Math.min(hi, area[1] + area[3] - (y + h));
+            lo = Math.max(lo, mn - h);
+            for (int j : pushed) hi = Math.min(hi, rects[j][3] - mn);
+        } else {
+            lo = Math.max(lo, area[1] - y);
+            hi = Math.min(hi, h - mn);
+            for (int j : pushed) lo = Math.max(lo, mn - rects[j][3]);
+        }
+        if (lo > 0) lo = 0;
+        if (hi < 0) hi = 0;
+        if (lo > hi) { lo = 0; hi = 0; }
+        return new float[]{lo, hi};
+    }
+
+    private static float homeFrVal(float v, float total) { return total > 1f ? Math.round(v / total * 10000f) / 10000f : 0f; }
+
+    /** Aplica el arrastre del borde libre (desde los rectángulos del inicio del arrastre) y lo guarda como fracciones. */
+    private void homeFreeApply(String key, float d) {
+        float[][] base = rzFreeBase;
+        if (base == null || homeArea == null || key == null || key.length() < 3) return;
+        char e = key.charAt(0);
+        int i;
+        try { i = Integer.parseInt(key.substring(2)); } catch (Throwable ignored) { return; }
+        if (i < 0 || i >= base.length || base[i] == null) return;
+        float[][] cur = new float[base.length][];
+        for (int c = 0; c < base.length; c++) cur[c] = base[c] != null ? base[c].clone() : null;
+        ArrayList<Integer> pushed = new ArrayList<Integer>();
+        homeEdgeRange(e, i, base, homeArea, pushed);
+        float[] q = cur[i];
+        if (pushed.isEmpty()) {
+            if (e == 'L') { q[0] += d; q[2] -= d; }
+            else if (e == 'R') q[2] += d;
+            else if (e == 'T') { q[1] += d; q[3] -= d; }
+            else q[3] += d;
+        } else {
+            for (int j : pushed) {
+                float[] rj = cur[j];
+                if (e == 'L') { q[0] += d; q[2] -= d; rj[2] += d; }
+                else if (e == 'R') { q[2] += d; rj[0] += d; rj[2] -= d; }
+                else if (e == 'T') { q[1] += d; q[3] -= d; rj[3] += d; }
+                else { q[3] += d; rj[1] += d; rj[3] -= d; }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int c = 0; c < cur.length; c++) {
+            float[] rc = cur[c];
+            if (rc == null) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(c).append(':')
+                    .append(homeFrVal(rc[0] - homeArea[0], homeArea[2])).append(',')
+                    .append(homeFrVal(rc[1] - homeArea[1], homeArea[3])).append(',')
+                    .append(homeFrVal(rc[2], homeArea[2])).append(',')
+                    .append(homeFrVal(rc[3], homeArea[3]));
+        }
+        prefs.edit().putString("home_fr_" + homeDragN, sb.toString()).apply();
     }
 
     /** Pulsación larga en una celda: si el dedo se mueve se arrastra y las demás celdas se corren a su sitio;
@@ -8143,6 +8627,17 @@ public class Main extends Activity {
             mapLocBtn = null; mapZoomCol = null; mapHudBottomDp = 84f;
             card.setBackground(round(CARD, 16));
             GmMapView gmv = buildGmMapView(card, mapW, mapH, 16f, null);
+            if (gmv != null) {
+                if (premium && Prem.faroFam() && !Prem.nights() && !Prem.pun()) {
+                    if (Prem.otFam()) buildOtisMapTop(card);
+                    else if (Prem.cockpit()) buildCockpitMapTop(card);
+                    else if (Prem.cards()) buildCardsMapTop(card);
+                    else buildFaroMapTop(card);
+                    gmv.setOwnButtons(false);
+                } else if (!premium || (!Prem.nights() && !Prem.pun())) {
+                    buildMapTopGeneric(card);
+                }
+            }
             seedLastLocation();
             if (gmv != null) gmv.start();
             buildSplitPane(splitW);
@@ -8756,61 +9251,7 @@ public class Main extends Activity {
         else if (faroT && Prem.cockpit()) buildCockpitMapTop(card);
         else if (faroT && Prem.cards()) buildCardsMapTop(card);
         else if (faroT) buildFaroMapTop(card);
-        else {
-        LinearLayout topRow = new LinearLayout(this);
-        topRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout tag = new LinearLayout(this);
-        tag.setGravity(Gravity.CENTER_VERTICAL);
-        tag.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
-        tag.setPadding((int) (12 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
-        tag.addView(icon("my_location", 16), new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
-        mapTagTv = tv("Searching for GPS…", 13, TEXT, true);
-        mapTagTv.setPadding((int) (8 * s), 0, 0, 0);
-        tag.addView(mapTagTv);
-        topRow.addView(tag);
-        tag.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { fixGps(); }
-        });
-
-        LinearLayout goBtn = new LinearLayout(this);
-        goBtn.setGravity(Gravity.CENTER_VERTICAL);
-        goBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
-        goBtn.setPadding((int) (10 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
-        ImageView goIc = icon("navigation", 16);
-        goIc.setColorFilter(RED);
-        goBtn.addView(goIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
-        TextView goTv = tv("Go to…", 13, TEXT, true);
-        goTv.setPadding((int) (6 * s), 0, 0, 0);
-        goBtn.addView(goTv);
-        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
-        glp.leftMargin = (int) (8 * s);
-        topRow.addView(goBtn, glp);
-        goBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openNavSearch(); }
-        });
-        if (!prefs.getBoolean("map_live", true) || !navInternal()) goBtn.setVisibility(View.GONE);
-        navSearchBtn = goBtn;
-        // KuwaitStyle: micrófono para buscar el destino hablando (árabe o inglés)
-        LinearLayout micBtn = new LinearLayout(this);
-        micBtn.setGravity(Gravity.CENTER);
-        micBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
-        micBtn.setPadding((int) (9 * s), (int) (7 * s), (int) (9 * s), (int) (7 * s));
-        ImageView micIc = icon("mic", 16);
-        micIc.setColorFilter(RED);
-        micBtn.addView(micIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
-        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
-        mlp.leftMargin = (int) (8 * s);
-        topRow.addView(micBtn, mlp);
-        micBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { startVoiceSearch(); }
-        });
-        if (!prefs.getBoolean("map_live", true) || !navInternal()) micBtn.setVisibility(View.GONE);
-        navMicBtn = micBtn;
-        mapTagBox = topRow;
-        // Mirage Glass: la ventana es angosta; arriba solo «Ir a…» (con la navegación integrada) y sin la etiqueta del GPS
-        if (premium && Prem.mirage()) { tag.setVisibility(View.GONE); ((LinearLayout.LayoutParams) goBtn.getLayoutParams()).leftMargin = 0; }
-        placeWrap(card, topRow, premium && Prem.mirage() ? 10 : 16, premium && Prem.mirage() ? 10 : 16);
-        }
+        else buildMapTopGeneric(card);
 
         LinearLayout hud = new LinearLayout(this);
         hud.setOrientation(LinearLayout.HORIZONTAL);
@@ -9508,6 +9949,7 @@ public class Main extends Activity {
                     }
                 });
                 updateNavHud();
+                if (navInternal() && !mapGoogle()) maybeGoogleTrafficCheck();
             }
             // 2.48 (#93, #96, #101): límite de la vía y alertas de vía, con o sin ruta
             try { if (RoadInfo.update(this, l)) { paintLimitSign(); paintRoadAlert(); } } catch (Throwable ignored) { }
@@ -9663,7 +10105,12 @@ public class Main extends Activity {
         if (mapTagTv == null) return;
         boolean live = lastFix > 0;
         int st = gpsState();
-        if (!prefs.getBoolean("map_live", true)) mapTagTv.setText(I18n.t("Live map off"));
+        if (mapGoogle()) {
+            if (!live && st == 1) mapTagTv.setText(I18n.t("No location permission · tap here"));
+            else if (!live && st == 2) mapTagTv.setText(I18n.t("Location off · tap here"));
+            else mapTagTv.setText(I18n.t(gmView != null && gmView.hasCar() ? "Live map" : "Searching for GPS…"));
+        }
+        else if (!prefs.getBoolean("map_live", true)) mapTagTv.setText(I18n.t("Live map off"));
         else if (!live && st == 1) mapTagTv.setText(I18n.t("No location permission · tap here"));
         else if (!live && st == 2) mapTagTv.setText(I18n.t("Location off · tap here"));
         else if (liveMap == null || !liveMap.hasFix())
@@ -10833,7 +11280,7 @@ public class Main extends Activity {
         mgGauge = null; mgWxIc = null; mgWxTv = null; mgMaintTv = null; mgMapCorners = null;
         mgWinCard = null; mgWxDesc = null; mgWxHiLo = null; mgMaintLeftTv = null; mgMaintIc = null; mgSpeedHead = null;
         otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
-        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null; tabsWx = null;
         ringIqama = null; iqamaBar = null; prayerIqamaTv = null; prayerIqamaCountTv = null; prayerPager = null;
         // la velocidad va en el velocímetro; estos no se ven, pero showSpeed los actualiza
         speedTv = tv("0", 12, TEXT, true);
@@ -11105,7 +11552,7 @@ public class Main extends Activity {
         cardsClock = false; ckClock = false; otClock = false; ntClock = false;
         timeTv = null; dateTv = null; greetTv = null; wifiIc = null; btIc = null;
         otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
-        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null; tabsWx = null;
         ntGauge = null; ntOilRing = null; ntSign = null; ntBatt = null; ntVol = null; ntViz = null;
         ntWxIc = null; ntWxTv = null; ntWxDesc = null; ntTopWxTv = null; ntGreetTv = null; ntOilKm = null; ntOilPct = null;
         ringIqama = null; iqamaBar = null; prayerIqamaTv = null; prayerIqamaCountTv = null; prayerPager = null;
@@ -11327,7 +11774,7 @@ public class Main extends Activity {
         place(board, pill, ntSX, ntSY, ntSW, ntSH);
         pill.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (mapGoogle()) { openNavApp(); return; }
+                if (mapGoogle()) { openNavSearch(); return; }
                 if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
                 if (navInternal()) openNavSearch(); else openNavApp();
             }
@@ -11468,8 +11915,9 @@ public class Main extends Activity {
 
     private void buildNightsPrayer() {
         boolean uiRtl = otRtl();
-        FrameLayout card = ntCard(ntPX, ntPY, ntPW, ntPH, 16);
-        if (otWinView != null) otWinView[2] = (View) card.getParent();
+        FrameLayout holder = ntCard(ntPX, ntPY, ntPW, ntPH, 16);
+        if (otWinView != null) otWinView[2] = (View) holder.getParent();
+        FrameLayout card = new FrameLayout(this);
         float w = ntPW, hh = ntPH, pad = 10;
         Date now = new Date();
         double[] t = prayerTimes(now);
@@ -11595,7 +12043,9 @@ public class Main extends Activity {
             place(card, dot, dotX, ry + (rowH - 15) / 2f, 15, rowH < 18 ? rowH : 15);
         }
         card.setOnClickListener(om);
-        updatePrayerLive();
+        FrameLayout page2 = new FrameLayout(this);
+        buildThemeIqamaPage(page2, w, hh, pad, Nights.gold(LIGHT), Nights.txt(LIGHT), Nights.soft(LIGHT), Nights.mut(LIGHT));
+        attachPrayerPager(holder, card, page2, (int) (4 * s));
     }
 
     private void buildNightsAudio() {
@@ -11853,7 +12303,7 @@ public class Main extends Activity {
         }
         float[][] r = {
             gOn ? new float[]{punGX, punGY, punGW, punGH} : null,
-            new float[]{punTX, punTY, punTW, punTH},
+            Nav.active != null && punWinOn(1) ? new float[]{punTX, punTY, punTW, punTH} : null,
             punWinOn(2) ? new float[]{punPX, punPY, punPW, punPH} : null,
             aOn ? new float[]{punAX, punAY, punAW, punAH} : null,
             wxOn ? new float[]{punWX, punWY, punWW, punWH} : null
@@ -11895,7 +12345,7 @@ public class Main extends Activity {
         cardsClock = false; ckClock = false; otClock = false; ntClock = false; punClock = false;
         timeTv = null; dateTv = null; greetTv = null; wifiIc = null; btIc = null;
         otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
-        otIqMosqueTv = null; otIqCountTv = null; otIqRing = null; tabsWx = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null; tabsWx = null;
         ntGauge = null; ntOilRing = null; ntSign = null; ntBatt = null; ntVol = null; ntViz = null;
         ntWxIc = null; ntWxTv = null; ntWxDesc = null; ntTopWxTv = null; ntGreetTv = null; ntOilKm = null; ntOilPct = null;
         ringIqama = null; iqamaBar = null; prayerIqamaTv = null; prayerIqamaCountTv = null; prayerPager = null;
@@ -12071,7 +12521,7 @@ public class Main extends Activity {
         place(board, pill, punSX, punSY, punSW, punSH);
         pill.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (mapGoogle()) { openNavApp(); return; }
+                if (mapGoogle()) { openNavSearch(); return; }
                 if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
                 if (navInternal()) openNavSearch(); else openNavApp();
             }
@@ -12289,8 +12739,9 @@ public class Main extends Activity {
     /** Tarjeta de oraciones: mezquita, las seis con la próxima en dorado y la barra «faltan … para …». */
     private void buildPunisherPrayer() {
         boolean uiRtl = otRtl();
-        FrameLayout card = punCard(punPX, punPY, punPW, punPH, 16);
-        if (otWinView != null) otWinView[2] = (View) card.getParent();
+        FrameLayout holder = punCard(punPX, punPY, punPW, punPH, 16);
+        if (otWinView != null) otWinView[2] = (View) holder.getParent();
+        FrameLayout card = new FrameLayout(this);
         float w = punPW, hh = punPH, pad = 10;
         Date now = new Date();
         double[] t = prayerTimes(now);
@@ -12418,7 +12869,9 @@ public class Main extends Activity {
             place(card, punPrayBar, 10 + cw2 + 6 + nw + 10, by + bh / 2f - 4, barW, 8);
         }
         card.setOnClickListener(om);
-        updatePrayerLive();
+        FrameLayout page2 = new FrameLayout(this);
+        buildThemeIqamaPage(page2, w, hh, pad, Punisher.gold(LIGHT), Punisher.txt(LIGHT), Punisher.soft(LIGHT), Punisher.mut(LIGHT));
+        attachPrayerPager(holder, card, page2, (int) (4 * s));
     }
 
     /** Reproductor: carátula, canción, conexión, onda con tiempos, progreso y controles (volumen, anterior, play, siguiente). */
@@ -13372,6 +13825,63 @@ public class Main extends Activity {
         place(outer, sv, m, 8, otRW, avail);
     }
 
+    /** Píldora superior genérica (estado GPS + «Ir a…» + micrófono): temas gratuitos y Aurora/Cobalt/Mirage. */
+    private void buildMapTopGeneric(FrameLayout card) {
+        LinearLayout topRow = new LinearLayout(this);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout tag = new LinearLayout(this);
+        tag.setGravity(Gravity.CENTER_VERTICAL);
+        tag.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        tag.setPadding((int) (12 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+        tag.addView(icon("my_location", 16), new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        mapTagTv = tv("Searching for GPS…", 13, TEXT, true);
+        mapTagTv.setPadding((int) (8 * s), 0, 0, 0);
+        tag.addView(mapTagTv);
+        topRow.addView(tag);
+        tag.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { fixGps(); }
+        });
+
+        LinearLayout goBtn = new LinearLayout(this);
+        goBtn.setGravity(Gravity.CENTER_VERTICAL);
+        goBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        goBtn.setPadding((int) (10 * s), (int) (7 * s), (int) (12 * s), (int) (7 * s));
+        ImageView goIc = icon("navigation", 16);
+        goIc.setColorFilter(RED);
+        goBtn.addView(goIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        TextView goTv = tv("Go to…", 13, TEXT, true);
+        goTv.setPadding((int) (6 * s), 0, 0, 0);
+        goBtn.addView(goTv);
+        LinearLayout.LayoutParams glp = new LinearLayout.LayoutParams(-2, -2);
+        glp.leftMargin = (int) (8 * s);
+        topRow.addView(goBtn, glp);
+        goBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openNavSearch(); }
+        });
+        if (!mapGoogle() && (!prefs.getBoolean("map_live", true) || !navInternal())) goBtn.setVisibility(View.GONE);
+        navSearchBtn = goBtn;
+        // KuwaitStyle: micrófono para buscar el destino hablando (árabe o inglés)
+        LinearLayout micBtn = new LinearLayout(this);
+        micBtn.setGravity(Gravity.CENTER);
+        micBtn.setBackground(round((CARD & 0x00FFFFFF) | 0xE0000000, 12));
+        micBtn.setPadding((int) (9 * s), (int) (7 * s), (int) (9 * s), (int) (7 * s));
+        ImageView micIc = icon("mic", 16);
+        micIc.setColorFilter(RED);
+        micBtn.addView(micIc, new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-2, -2);
+        mlp.leftMargin = (int) (8 * s);
+        topRow.addView(micBtn, mlp);
+        micBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { startVoiceSearch(); }
+        });
+        if (!mapGoogle() && (!prefs.getBoolean("map_live", true) || !navInternal())) micBtn.setVisibility(View.GONE);
+        navMicBtn = micBtn;
+        mapTagBox = topRow;
+        // Mirage Glass: la ventana es angosta; arriba solo «Ir a…» (con la navegación integrada) y sin la etiqueta del GPS
+        if (premium && Prem.mirage()) { tag.setVisibility(View.GONE); ((LinearLayout.LayoutParams) goBtn.getLayoutParams()).leftMargin = 0; }
+        placeWrap(card, topRow, premium && Prem.mirage() ? 10 : 16, premium && Prem.mirage() ? 10 : 16);
+    }
+
     private void buildOtisMapTop(FrameLayout card) {
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);
@@ -13392,7 +13902,7 @@ public class Main extends Activity {
         float pw = Math.max(140, Math.min(250, mapW - 10 - 10 - 40 - 8));
         place(card, pill, 10, 10, pw, 44);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            if (mapGoogle()) { openNavApp(); return; }
+            if (mapGoogle()) { openNavSearch(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -13705,35 +14215,103 @@ public class Main extends Activity {
     private void attachOtisPager(FrameLayout outer, FrameLayout page1, float w, float hh, float pad) {
         FrameLayout page2 = new FrameLayout(this);
         buildOtisIqamaPage(page2, w, hh, pad);
+        attachPrayerPager(outer, page1, page2, (int) (4 * s));
+    }
+
+    /** 1.0.38: página 1 (oraciones) y página 2 (iqama y mezquita) juntas en un paginador deslizable. */
+    private void attachPrayerPager(FrameLayout holder, FrameLayout page1, FrameLayout page2, int dotsBottomPx) {
         CenterPager pager = new CenterPager(this, s);
-        pager.setDotsBottom(4 * s);
+        pager.setDotsBottom(dotsBottomPx);
         pager.addPage(page1);
         pager.addPage(page2);
         pager.setListener(new CenterPager.Listener() {
             public void onPage(int p) { prefs.edit().putInt("prayer_page", p).apply(); }
         });
-        outer.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+        holder.addView(pager, new FrameLayout.LayoutParams(-1, -1));
         prayerPager = pager;
         pager.setPage(prefs.getInt("prayer_page", 0) % 2);
         updatePrayerLive();
     }
 
-    /** Página de iqama de la tarjeta de oraciones OTIS: mezquita, contador (barra o anillo según el ajuste) y las iqamas del día. */
     private void buildOtisIqamaPage(FrameLayout page, float w, float hh, float pad) {
+        buildThemeIqamaPage(page, w, hh, pad, Otis.gold(LIGHT), Otis.txt(LIGHT), Otis.soft(LIGHT), Otis.mut(LIGHT));
+    }
+
+    /** Página 2 de la tarjeta de oraciones: mezquita más cercana, contador (barra o anillo según el ajuste) y las iqamas del día. */
+    private void buildThemeIqamaPage(FrameLayout page, float w, float hh, float pad, int accent, int txt, int soft, int mut) {
         boolean rtl = SDK >= 17 && prayerArabic();
         boolean uiRtl = otRtl();
         double[] iqToday = iqamaTimes(prayerTimes(new Date()));
+        View.OnClickListener om = new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } };
+        if (hh < 200f) {
+            // 1.0.38: tarjetas bajas (OTIS Nights, Punisher): contador a un lado y las iqamas del día en columna al otro.
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.TOP);
+            row.setPadding((int) (pad * s), (int) (4 * s), (int) (pad * s), (int) (4 * s));
+            float contentW = w - 2 * pad, contentH = hh - 8;
+            float rightW = iqToday != null ? Math.max(96f, Math.min(contentW * 0.42f, 150f)) : 0f;
+            float leftW = contentW - rightW - (rightW > 0 ? 10f : 0f);
+            float fs = Math.max(9.5f, Math.min(15f, Math.min(leftW / 10.5f, (contentH - 10f) / 4.8f)));
+            LinearLayout left = new LinearLayout(this);
+            left.setOrientation(LinearLayout.VERTICAL);
+            left.setGravity(Gravity.TOP);
+            left.addView(stripIqHead(fs, accent, soft), new LinearLayout.LayoutParams(-1, -2));
+            iq2MosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), fs * 0.95f, soft, true);
+            iq2MosqueTv.setSingleLine(true);
+            iq2MosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+            LinearLayout mrow = new LinearLayout(this);
+            mrow.setGravity(Gravity.CENTER_VERTICAL);
+            ImageView pin = icon("location_on", 14);
+            pin.setColorFilter(accent);
+            int pinD = (int) (fs * 1.1f * s);
+            LinearLayout.LayoutParams mtlp = new LinearLayout.LayoutParams(0, -2, 1f);
+            mtlp.leftMargin = (int) (4 * s); mtlp.rightMargin = (int) (4 * s);
+            if (rtl) {
+                iq2MosqueTv.setGravity(Gravity.RIGHT);
+                mrow.addView(iq2MosqueTv, mtlp);
+                mrow.addView(pin, new LinearLayout.LayoutParams(pinD, pinD));
+            } else {
+                iq2MosqueTv.setGravity(Gravity.LEFT);
+                mrow.addView(pin, new LinearLayout.LayoutParams(pinD, pinD));
+                mrow.addView(iq2MosqueTv, mtlp);
+            }
+            mrow.setOnClickListener(om);
+            iq2MosqueTv.setOnClickListener(om);
+            left.addView(mrow, new LinearLayout.LayoutParams(-1, -2));
+            float ringD = Math.max(34f, Math.min(62f, contentH * 0.46f));
+            left.addView(iqamaCounterP2(fs, leftW, contentH, false, false, ringD, false), new LinearLayout.LayoutParams(-1, -2));
+            if (iqToday != null) {
+                LinearLayout right = new LinearLayout(this);
+                right.setOrientation(LinearLayout.VERTICAL);
+                TextView cap = tv(pt("Iqama times"), fs * 0.72f, mut, true);
+                cap.setGravity(rtl ? Gravity.RIGHT : Gravity.LEFT);
+                right.addView(cap, new LinearLayout.LayoutParams(-1, -2));
+                float tlFs = Math.max(8.5f, Math.min(13f, (contentH - fs * 0.95f) / 5f * 0.72f));
+                View tl = iqamaTimeline(tlFs, txt, mut, accent);
+                LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, 0, 1f);
+                tlp.topMargin = (int) (1 * s);
+                right.addView(tl, tlp);
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams((int) (rightW * s), -1);
+                if (uiRtl) rlp.setMarginEnd((int) (12 * s)); else rlp.setMarginStart((int) (12 * s));
+                if (uiRtl) { row.addView(right, rlp); row.addView(left, new LinearLayout.LayoutParams(0, -1, 1f)); }
+                else { row.addView(left, new LinearLayout.LayoutParams(0, -1, 1f)); row.addView(right, rlp); }
+            } else {
+                row.addView(left, new LinearLayout.LayoutParams(0, -1, 1f));
+            }
+            page.addView(row, new FrameLayout.LayoutParams(-1, -1));
+            return;
+        }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding((int) (pad * s), (int) (8 * s), (int) (pad * s), (int) (14 * s));
-        View.OnClickListener om = new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } };
         // título «Iqama» y botón para volver a buscar la mezquita
         LinearLayout head = new LinearLayout(this);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = tv(pt("Iqama"), 12.5f, Otis.gold(LIGHT), true);
+        TextView title = tv(pt("Iqama"), 12.5f, accent, true);
         FrameLayout rf = new FrameLayout(this);
         ImageView rfi = icon("autorenew", 16);
-        rfi.setColorFilter(Otis.soft(LIGHT));
+        rfi.setColorFilter(soft);
         FrameLayout.LayoutParams rflp = new FrameLayout.LayoutParams((int) (16 * s), (int) (16 * s));
         rflp.gravity = Gravity.CENTER;
         rf.addView(rfi, rflp);
@@ -13750,66 +14328,65 @@ public class Main extends Activity {
         }
         col.addView(head, new LinearLayout.LayoutParams(-1, -2));
         // mezquita más cercana (tocar abre el mapa)
-        otIqMosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), 11.5f, Otis.soft(LIGHT), true);
-        otIqMosqueTv.setSingleLine(true);
-        otIqMosqueTv.setEllipsize(TextUtils.TruncateAt.END);
+        iq2MosqueTv = tv(prefs.getString("mosque_id", "").length() > 0 ? mosqueLabel() : pt("Choose a mosque…"), 11.5f, soft, true);
+        iq2MosqueTv.setSingleLine(true);
+        iq2MosqueTv.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout mrow = new LinearLayout(this);
         mrow.setGravity(Gravity.CENTER_VERTICAL);
         ImageView pin = icon("location_on", 14);
-        pin.setColorFilter(Otis.gold(LIGHT));
+        pin.setColorFilter(accent);
         LinearLayout.LayoutParams mtlp = new LinearLayout.LayoutParams(0, -2, 1f);
         mtlp.leftMargin = (int) (5 * s); mtlp.rightMargin = (int) (5 * s);
         if (rtl) {
-            otIqMosqueTv.setGravity(Gravity.RIGHT);
-            mrow.addView(otIqMosqueTv, mtlp);
+            iq2MosqueTv.setGravity(Gravity.RIGHT);
+            mrow.addView(iq2MosqueTv, mtlp);
             mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
         } else {
-            otIqMosqueTv.setGravity(Gravity.LEFT);
+            iq2MosqueTv.setGravity(Gravity.LEFT);
             mrow.addView(pin, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
-            mrow.addView(otIqMosqueTv, mtlp);
+            mrow.addView(iq2MosqueTv, mtlp);
         }
         mrow.setOnClickListener(om);
-        otIqMosqueTv.setOnClickListener(om);
+        iq2MosqueTv.setOnClickListener(om);
         LinearLayout.LayoutParams mlp = new LinearLayout.LayoutParams(-1, (int) (20 * s));
         mlp.topMargin = (int) (2 * s);
         col.addView(mrow, mlp);
         // contador de la próxima iqama (misma forma que en Ajustes: barra o anillo)
         float fs = Math.max(10.5f, Math.min(16f, w * 0.085f));
-        TextView p0Count = prayerIqamaCountTv;
-        LinearLayout ctr = iqamaCounter(fs, w - 2 * pad, hh * 0.42f, true, false);
-        otIqCountTv = prayerIqamaCountTv;
-        otIqRing = ringIqama;
-        prayerIqamaCountTv = p0Count;   // el contador de la página 1 sigue siendo el suyo
+        LinearLayout ctr = iqamaCounterP2(fs, w - 2 * pad, hh * 0.42f, true, false, 0f, false);
         LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
         clp.topMargin = (int) (5 * s);
         col.addView(ctr, clp);
         if (iqToday != null) {
-            TextView cap = tv(pt("Iqama times"), 10.5f, Otis.mut(LIGHT), true);
+            TextView cap = tv(pt("Iqama times"), 10.5f, mut, true);
             LinearLayout.LayoutParams caplp = new LinearLayout.LayoutParams(-1, -2);
             caplp.topMargin = (int) (6 * s);
             col.addView(cap, caplp);
             float tlFs = Math.max(9.5f, Math.min(13f, w * 0.075f));
-            View tl = iqamaTimeline(tlFs, Otis.txt(LIGHT), Otis.mut(LIGHT), Otis.gold(LIGHT));
+            View tl = iqamaTimeline(tlFs, txt, mut, accent);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, 0, 1f);
             tlp.topMargin = (int) (2 * s);
             col.addView(tl, tlp);
         } else {
-            boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
-            boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
-            TextView hint = tv(!prefs.getBoolean("iqama_on", true) && mosqueChosen
-                    ? "Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here"
-                    : osmMosque
-                    ? "The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques"
-                    : "Choose a mosque in Settings → Prayer times to see its iqama here", 11f, Otis.mut(LIGHT), false);
-            hint.setSingleLine(false);
-            hint.setEllipsize(null);
-            hint.setMaxLines(4);
-            hint.setGravity(Gravity.CENTER_VERTICAL);
-            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(-1, 0, 1f);
-            hlp.topMargin = (int) (6 * s);
-            col.addView(hint, hlp);
+            col.addView(iqamaNoneHint(11f, mut), new LinearLayout.LayoutParams(-1, 0, 1f));
         }
         page.addView(col, new FrameLayout.LayoutParams(-1, -1));
+    }
+
+    /** 1.0.38: aviso cuando no hay iqamas para la mezquita elegida (mismos textos que la página 2 de OTIS). */
+    private TextView iqamaNoneHint(float fs, int color) {
+        boolean mosqueChosen = prefs.getString("mosque_id", "").length() > 0;
+        boolean osmMosque = MOSQUE_OSM.equals(prefs.getString("mosque_source", ""));
+        TextView hint = tv(!prefs.getBoolean("iqama_on", true) && mosqueChosen
+                ? "Turn on «Show the iqama» in Settings → Prayer times to see the mosque's times here"
+                : osmMosque
+                ? "The nearest mosque comes from OpenStreetMap; iqama times are only available for Kuwait's official mosques"
+                : "Choose a mosque in Settings → Prayer times to see its iqama here", fs, color, false);
+        hint.setSingleLine(false);
+        hint.setEllipsize(null);
+        hint.setMaxLines(4);
+        hint.setGravity(Gravity.CENTER_VERTICAL);
+        return hint;
     }
 
     private void buildOtisAudio() {
@@ -14924,7 +15501,7 @@ public class Main extends Activity {
         float pw = Math.min(250, Math.max(140, mapW - 12 - 12 - 40 - 12));
         place(box, pill, 12, 12, pw, 40);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            if (mapGoogle()) { openNavApp(); return; }
+            if (mapGoogle()) { openNavSearch(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -14961,7 +15538,7 @@ public class Main extends Activity {
         m.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { startVoiceSearch(); }
         });
-        if (!prefs.getBoolean("map_live", true) || !navInternal()) m.setVisibility(View.GONE);
+        if (!mapGoogle() && (!prefs.getBoolean("map_live", true) || !navInternal())) m.setVisibility(View.GONE);
         navMicBtn = m;
     }
 
@@ -14977,7 +15554,7 @@ public class Main extends Activity {
     /** El texto del buscador: el estado del GPS mientras no hay ubicación; luego «Ir a…» o «Navegar». */
     private void updateFaroPill() {
         if (faroPillTv == null) return;
-        boolean fix = liveMap != null && liveMap.hasFix();
+        boolean fix = (liveMap != null && liveMap.hasFix()) || (gmView != null && gmView.hasCar());
         if (!fix) {
             faroPillTv.setText(mapTagTv != null ? mapTagTv.getText() : "");
             faroPillTv.setTextColor(MUTED);
@@ -14996,7 +15573,7 @@ public class Main extends Activity {
             faroPillTv.setTextColor(Punisher.txt(LIGHT));
             faroPillIc.set(Faro.I_SEARCH);
         } else {
-            faroPillTv.setText(I18n.t(navInternal() ? "Go to…" : "Navigate"));
+            faroPillTv.setText(I18n.t(navInternal() || mapGoogle() ? "Go to…" : "Navigate"));
             faroPillTv.setTextColor(Prem.cards() || Prem.cockpit() ? MUTED : TEXT);   // Premium Cards: la ciudad arriba, esto debajo
             faroPillIc.set(Faro.I_SEARCH);
         }
@@ -15343,7 +15920,7 @@ public class Main extends Activity {
         place(box, blk, 12, 12, bw, 52);
         if (!cdRight) cdMapShift.add(blk);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            if (mapGoogle()) { openNavApp(); return; }
+            if (mapGoogle()) { openNavSearch(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -16937,7 +17514,7 @@ public class Main extends Activity {
         ckZoom = null;
         ckMapUi = new FrameLayout(this);
         List<View> kids = new ArrayList<View>();
-        for (int i = 0; i < stage.getChildCount(); i++) { View v = stage.getChildAt(i); if (v != liveMap) kids.add(v); }
+        for (int i = 0; i < stage.getChildCount(); i++) { View v = stage.getChildAt(i); if (v != liveMap && v != gmView) kids.add(v); }
         for (View v : kids) {
             ViewGroup.LayoutParams lp = v.getLayoutParams();
             stage.removeView(v);
@@ -17147,7 +17724,7 @@ public class Main extends Activity {
         float bw = Math.max(170, Math.min(300, mapW - 2 * mapH * 0.62f));
         place(box, blk, (mapW - bw) / 2, 12, bw, 48);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
-            if (mapGoogle()) { openNavApp(); return; }
+            if (mapGoogle()) { openNavSearch(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -18914,7 +19491,7 @@ public class Main extends Activity {
         Nav.Place p = Nav.savedPlace(this, key);
         if (p == null) {
             toast("Configura «" + label + "» primero en Navegación");
-            if (prefs.getBoolean("map_live", true)) openNavSearch();
+            if (mapGoogle() || prefs.getBoolean("map_live", true)) openNavSearch();
             return;
         }
         startInternalNav(p);
@@ -19164,8 +19741,8 @@ public class Main extends Activity {
 
     /** KuwaitStyle: micrófono del mapa. Pide el permiso la primera vez y abre el diálogo de voz. */
     private void startVoiceSearch() {
-        if (!prefs.getBoolean("map_live", true)) { toast("Turn on Live map in Settings → Map & weather"); return; }
-        if (!navInternal()) { openNavApp(); return; }
+        if (!mapGoogle() && !prefs.getBoolean("map_live", true)) { toast("Turn on Live map in Settings → Map & weather"); return; }
+        if (!navInternal() && !mapGoogle()) { openNavApp(); return; }
         if (SDK >= 23 && checkCallingOrSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_VOICE);
             return;
@@ -19234,7 +19811,7 @@ public class Main extends Activity {
     }
 
     private void openNavSearch(final boolean insertActive) {
-        if (!prefs.getBoolean("map_live", true)) { toast("Turn on Live map in Settings → Map & weather"); return; }
+        if (!mapGoogle() && !prefs.getBoolean("map_live", true)) { toast("Turn on Live map in Settings → Map & weather"); return; }
         final android.app.AlertDialog[] dref = new android.app.AlertDialog[1];
         final boolean[] addStopMode = {false};
         LinearLayout wrap = new LinearLayout(this);
@@ -19307,7 +19884,7 @@ public class Main extends Activity {
             }
         }
 
-        if (!insertActive) {
+        if (!insertActive && !mapGoogle()) {
             final TextView addStopPill = tv("+ Add stop along route", 12, SOFT, true);
             addStopPill.setGravity(Gravity.CENTER);
             addStopPill.setBackground(round(INNER, 10));
@@ -19503,23 +20080,21 @@ public class Main extends Activity {
 
     private void openPlaceOptions(final Nav.Place p) {
         final boolean fav = Nav.isFavorite(this, p);
-        String[] items = {
-            I18n.t("Go now"),
-            I18n.t("Add as stop"),
-            I18n.t(fav ? "Remove from favorites" : "Add to favorites"),
-            I18n.t("Save as Home"),
-            I18n.t("Save as Work")
-        };
+        final boolean g = mapGoogle();
+        String[] items = g
+            ? new String[]{I18n.t("Go now"), I18n.t(fav ? "Remove from favorites" : "Add to favorites"), I18n.t("Save as Home"), I18n.t("Save as Work")}
+            : new String[]{I18n.t("Go now"), I18n.t("Add as stop"), I18n.t(fav ? "Remove from favorites" : "Add to favorites"), I18n.t("Save as Home"), I18n.t("Save as Work")};
+        final int favIdx = g ? 1 : 2;
         new TB(this, dlg()).raw()
             .setTitle(p.name)
             .setItems(items, new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) {
                     if (w == 0) startInternalNav(p);
-                    else if (w == 1) handlePickedPlace(p, false, true);
-                    else if (w == 2) {
+                    else if (!g && w == 1) handlePickedPlace(p, false, true);
+                    else if (w == favIdx) {
                         boolean added = Nav.toggleFavorite(Main.this, p);
                         toast(added ? "Added to favorites" : "Removed from favorites");
-                    } else if (w == 3) {
+                    } else if (w == favIdx + 1) {
                         Nav.setSavedPlace(Main.this, "nav_home", p);
                         toast("Saved as Home");
                     } else {
@@ -19768,6 +20343,11 @@ public class Main extends Activity {
     }
 
     private void startInternalNav(final Nav.Place dest) {
+        if (mapGoogle()) {
+            pendingStops.clear();
+            if (dest != null) startGoogleMaps(dest.lat, dest.lon);
+            return;
+        }
         List<Nav.Place> stops = new ArrayList<Nav.Place>(pendingStops.size() + 1);
         stops.addAll(pendingStops);
         stops.add(dest);
@@ -20113,6 +20693,191 @@ public class Main extends Activity {
             .show();
     }
 
+    // ───────────────────────── 1.0.38: tráfico de Google y ruta alternativa ─────────────────────────
+    // Durante la navegación integrada se lee cada pocos minutos la página pública de direcciones de Google Maps
+    // (posición del coche → destino). Si Google conoce otra ruta que ahorra tiempo, o nuestra ruta no está entre
+    // las suyas y la mejor de Google gana con holgura, se propone cambiar. Sin cuenta ni clave.
+    private static final long GT_FIRST_MS = 12000, GT_EVERY_MS = 180000, GT_COOLDOWN_MS = 420000;
+    private static final int GT_MIN_SAVE_S = 180, GT_MIN_SAVE_UNKNOWN_S = 240;
+    private boolean gtBusy;
+    private Nav.Route gtRoute;
+    private long gtNextCheckAt;
+    private double gtCheckLat = Double.NaN, gtCheckLon;
+
+    private void maybeGoogleTrafficCheck() {
+        if (!prefs.getBoolean("nav_google_traffic", true)) return;
+        final Nav.Route rt = Nav.active;
+        if (rt == null || rt.offline || "cache".equals(rt.source)) return;
+        long now = SystemClock.elapsedRealtime();
+        if (gtRoute != rt) {
+            gtRoute = rt;
+            gtNextCheckAt = now + GT_FIRST_MS;
+            gtCheckLat = Double.NaN;
+            gtCheckLon = Double.NaN;
+        }
+        if (gtBusy || Nav.rerouting || now < gtNextCheckAt) return;
+        if (Nav.remDistM < 1200 || Double.isNaN(rt.destLat) || Double.isNaN(rt.destLon)) return;
+        if (Double.isNaN(wLat) || Double.isNaN(wLon)) return;
+        if (!Double.isNaN(gtCheckLat) && distKm(gtCheckLat, gtCheckLon, wLat, wLon) < 0.5) return;   // sin avanzar: no gastar datos
+        if (!Nav.hasNetwork(this)) return;
+        gtBusy = true;
+        gtCheckLat = wLat;
+        gtCheckLon = wLon;
+        gtNextCheckAt = now + GT_EVERY_MS;
+        android.util.Log.i(GoogleTraffic.TAG, "check " + wLat + "," + wLon + " -> " + rt.destLat + "," + rt.destLon
+                + " rem=" + Math.round(Nav.remDistM) + "m eta=" + Math.round(Nav.remDurS) + "s");
+        GoogleTraffic.fetch(this, wLat, wLon, rt.destLat, rt.destLon, new GoogleTraffic.Cb() {
+            public void onOptions(List<GoogleTraffic.Option> opts, String error) {
+                gtBusy = false;
+                if (isFinishing()) return;
+                if (Nav.active != rt) return;
+                handleGoogleTraffic(opts, rt, error);
+            }
+        });
+    }
+
+    private static java.util.HashSet<String> routeStreetTokens(Nav.Route r, boolean remainingOnly) {
+        java.util.HashSet<String> set = new java.util.HashSet<String>();
+        if (r == null || r.steps == null) return set;
+        int from = 0, to = r.steps.size();
+        if (remainingOnly) {
+            from = Math.max(0, Nav.curStepIdx);
+            to = r.steps.size() - 1;   // sin la llegada (lleva el nombre del destino)
+            if (to - from < 1) { from = 0; to = r.steps.size(); }
+        }
+        for (int i = from; i < to && i < r.steps.size(); i++) {
+            Nav.Step st = r.steps.get(i);
+            if (st == null || st.street == null) continue;
+            for (String k : GoogleTraffic.tokens(st.street)) set.add(k);
+        }
+        return set;
+    }
+
+    private void handleGoogleTraffic(List<GoogleTraffic.Option> opts, Nav.Route rt, String error) {
+        if (opts == null || opts.isEmpty()) {
+            android.util.Log.i(GoogleTraffic.TAG, "without options: " + error);
+            return;
+        }
+        java.util.HashSet<String> remTok = routeStreetTokens(rt, true);
+        GoogleTraffic.Option best = opts.get(0);
+        for (GoogleTraffic.Option o : opts) if (o.durSec < best.durSec) best = o;
+        // ¿cuál de las opciones de Google es la ruta que llevamos? (calles que quedan y distancia parecida)
+        GoogleTraffic.Option cur = null;
+        double curScore = -1, curOv = 0;
+        for (GoogleTraffic.Option o : opts) {
+            double ov = GoogleTraffic.overlap(o.keys, remTok);
+            double dClose = 1.0 - Math.min(1.0, Math.abs(o.distM - Nav.remDistM) / Math.max(1000.0, Nav.remDistM));
+            double sc = ov * 10.0 + dClose;
+            if (sc > curScore) { curScore = sc; cur = o; curOv = ov; }
+        }
+        GoogleTraffic.Option sug;
+        int save;
+        // OSRM no pone números de carretera en los nombres («طريق الجهراء» sin «80»): si las calles no coinciden,
+        // la ruta que llevamos se reconoce por su distancia parecida a la de la opción de Google
+        boolean distClose = cur != null && Math.abs(cur.distM - Nav.remDistM) <= Math.max(1500.0, 0.12 * Nav.remDistM);
+        if (cur != null && (curOv >= 0.5 || distClose)) {
+            if (cur == best) {
+                android.util.Log.i(GoogleTraffic.TAG, "current is the fastest (" + (best.durSec / 60) + "m ov=" + curOv + ")");
+                return;
+            }
+            save = cur.durSec - best.durSec;
+            if (save < GT_MIN_SAVE_S) {
+                android.util.Log.i(GoogleTraffic.TAG, "current " + (cur.durSec / 60) + "m (ov=" + curOv + ") within " + save
+                        + "s of best " + (best.durSec / 60) + "m: no suggestion");
+                return;
+            }
+            sug = best;
+        } else {
+            if (GoogleTraffic.overlap(best.keys, remTok) >= 0.5) {
+                android.util.Log.i(GoogleTraffic.TAG, "best goes through our streets: no suggestion");
+                return;   // la mejor de Google va por nuestras calles
+            }
+            save = (int) (Nav.remDurS - best.durSec);
+            if (save < GT_MIN_SAVE_UNKNOWN_S) {
+                android.util.Log.i(GoogleTraffic.TAG, "unmatched; best saves only " + save + "s vs our eta: no suggestion");
+                return;
+            }
+            sug = best;
+        }
+        android.util.Log.i(GoogleTraffic.TAG, "suggest via=" + sug.via + " save=" + save + "s note=" + sug.note);
+        suggestGoogleRoute(sug, save, rt);
+    }
+
+    private void suggestGoogleRoute(final GoogleTraffic.Option sug, int save, final Nav.Route rt) {
+        final long cool = SystemClock.elapsedRealtime() + GT_COOLDOWN_MS;
+        String mins = String.valueOf(Math.max(1, Math.round(save / 60.0)));
+        StringBuilder msg = new StringBuilder();
+        msg.append(I18n.t("Google Maps suggests a faster route:")).append("\n");
+        if (sug.via != null && sug.via.length() > 0) msg.append(sug.via).append("\n");
+        if (sug.note != null && sug.note.length() > 0) msg.append(sug.note).append("\n");
+        msg.append(I18n.t("Saves about {} min").replace("{}", mins));
+        new TB(this, dlg()).raw()
+            .setTitle(I18n.t("Faster route available"))
+            .setMessage(msg.toString())
+            .setPositiveButton(I18n.t("Take the alternative"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { acceptGoogleAlternative(sug, rt); }
+            })
+            .setNegativeButton(I18n.t("Not now"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { gtNextCheckAt = cool; }
+            })
+            .setOnCancelListener(new DialogInterface.OnCancelListener() {
+                public void onCancel(DialogInterface d) { gtNextCheckAt = cool; }
+            })
+            .show();
+    }
+
+    private void acceptGoogleAlternative(final GoogleTraffic.Option sug, final Nav.Route rt) {
+        if (Nav.active != rt) return;
+        if (Double.isNaN(wLat) || Double.isNaN(wLon)) { toast("Waiting for GPS signal to calculate the route"); return; }
+        final List<Nav.Place> stops = new ArrayList<Nav.Place>();
+        if (rt.waypoints != null) stops.addAll(rt.waypoints);
+        Nav.Place dest = new Nav.Place();
+        dest.name = rt.destName;
+        dest.lat = rt.destLat;
+        dest.lon = rt.destLon;
+        stops.add(dest);
+        toast("Looking for the faster route…");
+        final int curFrom = Math.max(0, Math.min(rt.pts != null ? rt.pts.length / 2 - 2 : 0, Nav.curPtIdx));
+        Nav.fetchRoutes(this, wLat, wLon, stops, true, new Nav.RoutesCb() {
+            public void onRoutes(List<Nav.Route> routes, String error) {
+                if (isFinishing() || Nav.active != rt) return;
+                if (routes == null || routes.isEmpty()) {
+                    toast(error != null ? error : "No route found");
+                    return;
+                }
+                // fuera las que siguen el mismo camino que la ruta actual: no son alternativas
+                List<Nav.Route> cand = new ArrayList<Nav.Route>();
+                for (Nav.Route r : routes) if (!Nav.routeSimilar(rt, r, curFrom)) cand.add(r);
+                if (cand.isEmpty()) {
+                    android.util.Log.i(GoogleTraffic.TAG, "alternative not found among " + routes.size() + " routes");
+                    toast("Couldn't find the alternative route");
+                    gtNextCheckAt = SystemClock.elapsedRealtime() + GT_COOLDOWN_MS;
+                    return;
+                }
+                // la que más coincide con la ruta que propuso Google (por sus calles); a igualdad, la más rápida
+                Nav.Route pick = null;
+                double pickOv = -1;
+                for (Nav.Route r : cand) {
+                    double ov = GoogleTraffic.overlap(sug.keys, routeStreetTokens(r, false));
+                    if (pick == null || ov > pickOv + 1e-9 || (Math.abs(ov - pickOv) <= 1e-9 && r.totalDurS < pick.totalDurS)) {
+                        pick = r;
+                        pickOv = ov;
+                    }
+                }
+                android.util.Log.i(GoogleTraffic.TAG, "alternatives=" + routes.size() + " candidates=" + cand.size()
+                        + " pickOv=" + pickOv + " pick=" + (pick != null ? pick.source + "/" + Math.round(pick.totalDurS / 60.0) + "m" : "null"));
+                if (pick != null && (pickOv >= 0.5 || cand.size() == 1)) switchToAlternative(pick);
+                else showRouteChooser(cand);
+            }
+        });
+    }
+
+    private void switchToAlternative(Nav.Route r) {
+        gtRoute = null;
+        activateChosenRoute(r);
+        toast("Switched to the faster route");
+    }
+
     private void showIncidentsDialog(Nav.Route r) {
         if (r == null || r.incidents.isEmpty()) return;
         LinearLayout lay = new LinearLayout(this);
@@ -20153,6 +20918,10 @@ public class Main extends Activity {
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
         updateNavHud();
         if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); }
+        GoogleTraffic.cancel();
+        gtBusy = false;
+        gtRoute = null;
+        gtNextCheckAt = 0;
     }
 
     private void openNavMenu() {
@@ -21822,7 +22591,7 @@ public class Main extends Activity {
     }
 
     private static final class RzHandle {
-        boolean top, vertical;
+        boolean top, vertical, free;
         String key;
         int axis;
         float lo, hi, d, cx, cy, hw, hh;
@@ -21991,52 +22760,6 @@ public class Main extends Activity {
         return true;
     }
 
-    /** Cuadrícula del inicio personalizado: cada borde entre columnas o filas se puede arrastrar. */
-    private void rzGrid(float[] area, int cols, int rows, float gap, float cw, float ch, float[] colW, float[] rowH) {
-        String tag = "grid:" + cols + "x" + rows + ":" + Math.round(area[0]) + "," + Math.round(area[1]) + "," + Math.round(area[2]) + "," + Math.round(area[3]);
-        String pk = "rz_" + Integer.toHexString(tag.hashCode());
-        if (!pk.equals(rzOpsKey)) { rzOpsKey = pk; rzOps.clear(); rzLoadOps(pk); }
-        rzCuts.clear();
-        rzHandles.clear();
-        float mnCell = Math.min(140f, cw * 0.45f), mnRow = Math.min(140f, ch * 0.45f);
-        float[] dx = new float[Math.max(0, cols - 1)], dy = new float[Math.max(0, rows - 1)];
-        for (int c = 0; c < cols - 1; c++) { Float sv = rzOps.get("x:" + c); dx[c] = sv != null ? sv.floatValue() : 0f; }
-        for (int r = 0; r < rows - 1; r++) { Float sv = rzOps.get("y:" + r); dy[r] = sv != null ? sv.floatValue() : 0f; }
-        for (int c = 0; c < cols - 1; c++) {
-            float prev = c > 0 ? dx[c - 1] : 0f, next = c + 1 < cols - 1 ? dx[c + 1] : 0f;
-            float lo = mnCell - cw + prev, hi = cw + next - mnCell;
-            if (lo > 0) lo = 0;
-            if (hi < 0) hi = 0;
-            if (lo > hi) { lo = 0; hi = 0; }
-            float d = dx[c]; if (d < lo) d = lo; if (d > hi) d = hi;
-            dx[c] = d;
-            RzCut g = new RzCut();
-            g.axis = 0; g.key = "x:" + c;
-            g.cut = area[0] + (c + 1) * (cw + gap) - gap / 2f;
-            g.s0 = area[1]; g.s1 = area[1] + area[3]; g.hit = 10f; g.lo = lo; g.hi = hi; g.d = d;
-            rzCuts.add(g);
-            rzAddCutHandle(g);
-        }
-        for (int r = 0; r < rows - 1; r++) {
-            float prev = r > 0 ? dy[r - 1] : 0f, next = r + 1 < rows - 1 ? dy[r + 1] : 0f;
-            float lo = mnRow - ch + prev, hi = ch + next - mnRow;
-            if (lo > 0) lo = 0;
-            if (hi < 0) hi = 0;
-            if (lo > hi) { lo = 0; hi = 0; }
-            float d = dy[r]; if (d < lo) d = lo; if (d > hi) d = hi;
-            dy[r] = d;
-            RzCut g = new RzCut();
-            g.axis = 1; g.key = "y:" + r;
-            g.cut = area[1] + (r + 1) * (ch + gap) - gap / 2f;
-            g.s0 = area[0]; g.s1 = area[0] + area[2]; g.hit = 10f; g.lo = lo; g.hi = hi; g.d = d;
-            rzCuts.add(g);
-            rzAddCutHandle(g);
-        }
-        rzFixHandles();
-        for (int c = 0; c < cols; c++) colW[c] = cw + (c < cols - 1 ? dx[c] : 0f) - (c > 0 ? dx[c - 1] : 0f);
-        for (int r = 0; r < rows; r++) rowH[r] = ch + (r < rows - 1 ? dy[r] : 0f) - (r > 0 ? dy[r - 1] : 0f);
-    }
-
     private void rzLoadOps(String pk) {
         String v = prefs.getString(pk, "");
         if (v == null || v.length() == 0) return;
@@ -22075,7 +22798,7 @@ public class Main extends Activity {
     }
 
     private boolean rzCanStart() {
-        if (board == null || rzCuts.isEmpty()) return false;
+        if (board == null || (rzCuts.isEmpty() && rzHandles.isEmpty())) return false;
         if (settingsView != null || drawer != null || idleView != null || idleSwallow) return false;
         if (premium && mapOnly) return false;
         if (onExtraPage()) return false;
@@ -22119,6 +22842,14 @@ public class Main extends Activity {
             rzDownRawX = rawX; rzDownRawY = rawY;
             rzCutAxis = k.axis; rzStartD = k.d; rzLo = k.lo; rzHi = k.hi;
             rzKeepYt = !homeYtCells.isEmpty();
+            rzFree = k.free;
+            rzFreeD = 0f;
+            rzFreeBase = null; rzFreePrev = null;
+            if (k.free && homeRects != null) {
+                rzFreeBase = new float[homeRects.length][];
+                for (int c = 0; c < homeRects.length; c++) rzFreeBase[c] = homeRects[c] != null ? homeRects[c].clone() : null;
+                rzFreePrev = prefs.getString("home_fr_" + homeDragN, "");
+            }
             rzCandidate = false;
             rzDragging = true;
             h.removeCallbacks(rzArmRun);
@@ -22137,6 +22868,7 @@ public class Main extends Activity {
         RzCut g = rzCuts.get(idx);
         rzCandidate = false;
         rzDragging = true;
+        rzFree = false;
         rzKeepYt = !homeYtCells.isEmpty();
         rzCutAxis = g.axis; rzStartD = g.d; rzLo = g.lo; rzHi = g.hi;
         try { board.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Throwable ignored) { }
@@ -22152,10 +22884,16 @@ public class Main extends Activity {
         float d = rzStartD + ((rzCutAxis == 0 ? rawX - rzDownRawX : rawY - rzDownRawY) / s);
         if (d < rzLo) d = rzLo;
         if (d > rzHi) d = rzHi;
-        Float old = rzOps.get(rzCutKey);
-        float od = old != null ? old.floatValue() : 0f;
-        if (Math.abs(d - od) < 0.35f) return;
-        rzOps.put(rzCutKey, Float.valueOf(d));
+        if (rzFree) {
+            if (Math.abs(d - rzFreeD) < 0.35f) return;
+            rzFreeD = d;
+            homeFreeApply(rzCutKey, d);
+        } else {
+            Float old = rzOps.get(rzCutKey);
+            float od = old != null ? old.floatValue() : 0f;
+            if (Math.abs(d - od) < 0.35f) return;
+            rzOps.put(rzCutKey, Float.valueOf(d));
+        }
         if (rzRebuildPosted) return;
         long wait = rzLastBuildAt + 40 - SystemClock.uptimeMillis();
         if (wait < 0) wait = 0;
@@ -22173,19 +22911,31 @@ public class Main extends Activity {
     private void rzDragEnd(boolean cancel) {
         if (!rzDragging) return;
         String key = rzCutKey;
+        boolean free = rzFree;
         rzDragging = false;
+        rzFree = false;
         rzCandidate = false;
         h.removeCallbacks(rzArmRun);
         h.removeCallbacks(rzBuildRun);
         rzRebuildPosted = false;
-        Float cur = key != null ? rzOps.get(key) : null;
-        float have = cur != null ? cur.floatValue() : 0f;
-        if (key != null) {
+        if (free) {
             if (cancel) {
-                if (have != rzStartD) { rzOps.put(key, Float.valueOf(rzStartD)); if (root.getWidth() > 0) build(root.getWidth(), root.getHeight()); }
-            } else if (cur != null) {
-                if (Math.abs(have) < 0.5f) rzOps.remove(key);
+                String pk = "home_fr_" + homeDragN;
+                if (rzFreePrev != null && rzFreePrev.length() > 0) prefs.edit().putString(pk, rzFreePrev).apply();
+                else prefs.edit().remove(pk).apply();
                 if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
+            }
+            rzFreeBase = null; rzFreePrev = null; rzFreeD = 0f;
+        } else {
+            Float cur = key != null ? rzOps.get(key) : null;
+            float have = cur != null ? cur.floatValue() : 0f;
+            if (key != null) {
+                if (cancel) {
+                    if (have != rzStartD) { rzOps.put(key, Float.valueOf(rzStartD)); if (root.getWidth() > 0) build(root.getWidth(), root.getHeight()); }
+                } else if (cur != null) {
+                    if (Math.abs(have) < 0.5f) rzOps.remove(key);
+                    if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
+                }
             }
         }
         if (rzKeepYt) {
@@ -22193,7 +22943,7 @@ public class Main extends Activity {
             for (YouTubePane p : rzYtStash.values()) { try { p.destroy(); } catch (Throwable ignored) { } }
             rzYtStash.clear();
         }
-        rzSaveOps();
+        if (!free) rzSaveOps();
         rzCutKey = null;
     }
 
@@ -25215,6 +25965,10 @@ public class Main extends Activity {
             toggle(nvp, "Alternative routes", "Show 2 or 3 route options before starting", prefs.getBoolean("nav_alternatives", true), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("nav_alternatives", i == 1).apply(); showSettings(settingsCat);
             }});
+            toggle(nvp, "Google traffic alternatives", "During navigation, checks Google Maps traffic and suggests a faster route when there is congestion (loads the public Google Maps page; uses internet data)",
+                prefs.getBoolean("nav_google_traffic", true), new IntCb() { public void on(int i) {
+                prefs.edit().putBoolean("nav_google_traffic", i == 1).apply(); showSettings(settingsCat);
+            }});
             toggle(nvp, "Show arrival time", "Show estimated arrival clock time instead of remaining duration", prefs.getBoolean("nav_eta_clock", false), new IntCb() { public void on(int i) {
                 prefs.edit().putBoolean("nav_eta_clock", i == 1).apply(); updateNavHud(); showSettings(settingsCat);
             }});
@@ -26705,18 +27459,14 @@ public class Main extends Activity {
         row(l, "Abu Fawzi Al-Kuwaiti ruqyah", "Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi", null,
             new Runnable() { public void run() { linkDialog("Ruqyah — Abu Fawzi Al-Kuwaiti", "The two Ruqyah Shariah recordings in the voice of Abu Fawzi Al-Kuwaiti are stored inside the app so they play without internet. His recordings are published at https://soundcloud.com/bofawzi", "https://soundcloud.com/bofawzi"); } });
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
-        row(l, "NewPipeExtractor", "YouTube extraction library used by the in-window player · GPL-3.0", null,
-            new Runnable() { public void run() { linkDialog("NewPipeExtractor", "NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.", "https://github.com/TeamNewPipe/NewPipeExtractor"); } });
-        row(l, "ExoPlayer", "Media player by Google · Apache 2.0", null,
-            new Runnable() { public void run() { linkDialog("ExoPlayer", "ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.", "https://github.com/google/ExoPlayer"); } });
-        row(l, "ReVanced", "Optional: opens your installed ReVanced YouTube app · revanced.app", null,
-            new Runnable() { public void run() { linkDialog("ReVanced", "ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.", "https://revanced.app/"); } });
-        row(l, "Kuwait TV channels", "Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)", null,
-            new Runnable() { public void run() { linkDialog("Kuwait TV channels", "The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.", "https://51.com.kw"); } });
-        row(l, "Kuwait radio stations", "Live radio stations via the official 51 service (51.com.kw/radio-live)", null,
-            new Runnable() { public void run() { linkDialog("Kuwait radio stations", "The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.", "https://51.com.kw/radio-live"); } });
-        row(l, "TikTok Lite", "Optional video source · opens your installed TikTok Lite app", null,
-            new Runnable() { public void run() { linkDialog("TikTok Lite", "When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.", "https://play.google.com/store/apps/details?id=com.zhiliaoapp.musically.go"); } });
+        row(l, "NewPipeExtractor", "Bundled in the app · YouTube extraction library used by the in-window player · GPL-3.0", null,
+            new Runnable() { public void run() { linkDialog("NewPipeExtractor", "NewPipeExtractor is a free library from Team NewPipe, bundled inside the app. It reads YouTube search results, streams and related videos for the in-window player; it is not affiliated with YouTube.", "https://github.com/TeamNewPipe/NewPipeExtractor"); } });
+        row(l, "ExoPlayer", "Bundled in the app · media player by Google · Apache 2.0", null,
+            new Runnable() { public void run() { linkDialog("ExoPlayer", "ExoPlayer is the media playback library by Google, bundled inside the app. It plays the videos of the in-window player, the Kuwait TV channels and Radio 51. Apache 2.0.", "https://github.com/google/ExoPlayer"); } });
+        row(l, "Kuwait TV channels", "Built into the in-window player: live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)", null,
+            new Runnable() { public void run() { linkDialog("Kuwait TV channels", "The eight official television channels of the Kuwait Ministry of Information, shown in the Kuwait TV channels section of the in-window player and played from the public live streams of the official 51 service (51.com.kw). The channels are streamed, not stored in the app. KuwaitStyle is not affiliated with the Ministry.", "https://51.com.kw"); } });
+        row(l, "Kuwait radio stations", "Built into Radio 51: live radio stations via the official 51 service (51.com.kw/radio-live)", null,
+            new Runnable() { public void run() { linkDialog("Kuwait radio stations", "The ten radio stations of the official 51 service (51.com.kw/radio-live), played in the built-in Radio 51 from their public live streams. The stations are streamed, not stored in the app. KuwaitStyle is not affiliated with the 51 service.", "https://51.com.kw/radio-live"); } });
         row(l, "QR codes", "QR Code generator library · Project Nayuki (MIT)", null, null);
         row(l, "Icons", "Material Symbols (Apache 2.0)", null, null);
         row(l, "Riding dua", "Text: Sahih Abi Dawud · Voice: Ibrahim Fawzi Al-Abduljalil", null, null);
@@ -27038,7 +27788,7 @@ public class Main extends Activity {
     }
 
     private void refreshStates() {
-        boolean showGo = prefs.getBoolean("map_live", true) && navInternal();
+        boolean showGo = mapGoogle() || (prefs.getBoolean("map_live", true) && navInternal());
         if (navSearchBtn != null) navSearchBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
         if (navMicBtn != null) navMicBtn.setVisibility(showGo ? View.VISIBLE : View.GONE);
         if (aaBtnTv == null && cpSubTv == null) return;

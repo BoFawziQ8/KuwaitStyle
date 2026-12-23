@@ -34,6 +34,11 @@ final class GmMapView extends FrameLayout {
     private static final double FOLLOW_M = 180.0;
     private static final double HOME_LAT = 29.3759, HOME_LON = 47.9774;
     private static final int Z_FOLLOW = 16, Z_HOME = 11, Z_MIN = 3, Z_MAX = 20;
+    // 1.0.38: el iframe se dibuja en un lienzo CSS más estrecho que la vista y el navegador lo amplía hasta llenarla,
+    // así las letras de Google Maps (11–13 px CSS fijos) quedan del tamaño de los textos del tema en cualquier pantalla.
+    // ZOOM_BASE = unidades de diseño (lienzo de 1024) por píxel CSS del mapa; crece con el tamaño de letra del tema.
+    private static final float ZOOM_BASE = 1.4f;
+    private static final int VW_MIN = 240;
 
     private final WebView web;
     private final float s;
@@ -46,6 +51,15 @@ final class GmMapView extends FrameLayout {
     private double carLat = Double.NaN, carLon = Double.NaN;   // última posición del coche
     private boolean provisional = true;   // aún sin posición: muestra Kuwait a lo ancho
     private boolean started, destroyed;
+    private boolean loadRequested, pendingLoad;
+    private int loadedVw = -1;
+    private final Runnable resizeCheck = new Runnable() {
+        @Override public void run() {
+            if (destroyed || !loadRequested) return;
+            int w = getWidth();
+            if (w > 0 && vwFor(w) != loadedVw) load();
+        }
+    };
 
     Listener listener;
 
@@ -237,17 +251,38 @@ final class GmMapView extends FrameLayout {
         load();
     }
 
+    /** Ancho CSS (px) del iframe: el ancho de la vista en unidades de diseño repartido entre ZOOM_BASE · tamaño de letra. */
+    private int vwFor(int wpx) {
+        float k = ZOOM_BASE * Math.max(1f, Main.FONT);
+        return Math.max(VW_MIN, Math.round(wpx / (s * k)));
+    }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        if (destroyed) return;
+        if (pendingLoad && w > 0) { pendingLoad = false; load(); return; }
+        if (loadRequested && w > 0 && w != ow) { removeCallbacks(resizeCheck); postDelayed(resizeCheck, 450); }
+    }
+
     private void load() {
         if (destroyed) return;
+        loadRequested = true;
+        int wpx = getWidth();
+        if (wpx <= 0) { pendingLoad = true; return; }
+        pendingLoad = false;
+        int vw = vwFor(wpx);
+        loadedVw = vw;
+        float sc = (wpx / getResources().getDisplayMetrics().density) / vw;
         double la = Double.isNaN(cLat) ? HOME_LAT : cLat, lo = Double.isNaN(cLon) ? HOME_LON : cLon;
         String u = String.format(Locale.US, "https://maps.google.com/maps?q=%.6f,%.6f&z=%d&hl=%s&output=embed", la, lo, zoom, lang);
         int bg = light ? 0xFFE9EEF2 : 0xFF1B1E23;
+        String scS = String.format(Locale.US, "%.4f", sc);
         String h = "<!doctype html><html dir='" + (rtl ? "rtl" : "ltr") + "'><head><meta charset='utf-8'>"
-                + "<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no'>"
+                + "<meta name='viewport' content='width=" + vw + ",initial-scale=" + scS + ",maximum-scale=" + scS + ",user-scalable=no'>"
                 + "<style>html,body{margin:0;height:100%;overflow:hidden;background:" + String.format(Locale.US, "#%06X", bg & 0xFFFFFF) + "}"
                 + "iframe{display:block;width:100vw;height:100vh;border:0}</style></head>"
                 + "<body><iframe id='g' src='" + u + "' allow='geolocation'></iframe></body></html>";
-        Log.i(TAG, "load " + u);
+        Log.i(TAG, "load vw=" + vw + " scale=" + scS + " " + u);
         try { web.loadDataWithBaseURL(BASE, h, "text/html", "utf-8", "about:blank"); } catch (Throwable ignored) { }
     }
 

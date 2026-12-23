@@ -1044,6 +1044,15 @@ Avoid highways	تجنب الطرق السريعة
 Try to avoid motorways or freeways	تحاول تجنب الطرق السريعة
 Alternative routes	مسارات بديلة
 Show 2 or 3 route options before starting	تعرض خيارين أو ثلاثة للمسار قبل البدء
+Google traffic alternatives	بدائل حركة المرور من Google
+During navigation, checks Google Maps traffic and suggests a faster route when there is congestion (loads the public Google Maps page; uses internet data)	أثناء الملاحة يفحص ازدحام الطريق في خرائط Google ويقترح مسارًا أسرع عند الزحام (يقرأ صفحة خرائط Google العامة ويستهلك بيانات إنترنت)
+Faster route available	يتوفر مسار أسرع
+Google Maps suggests a faster route:	تقترح خرائط Google مسارًا أسرع:
+Saves about {} min	يوفّر نحو {} دقائق
+Take the alternative	خذ المسار البديل
+Switched to the faster route	تم التحويل إلى المسار الأسرع
+Looking for the faster route…	جارٍ البحث عن المسار الأسرع…
+Couldn't find the alternative route	تعذّر العثور على المسار البديل
 Show estimated arrival clock time instead of remaining duration	تعرض وقت الوصول المتوقع بدل الوقت المتبقي
 In 500 meters	بعد 500 متر
 In 150 meters	بعد 150 مترًا
@@ -2748,11 +2757,11 @@ Could not play this video	تعذّر تشغيل هذا الفيديو
 Could not load search results	تعذّر تحميل نتائج البحث
 Play	تشغيل
 NewPipeExtractor	NewPipeExtractor
-YouTube extraction library used by the in-window player · GPL-3.0	مكتبة استخراج يوتيوب لمشغّل النافذة · GPL-3.0
-NewPipeExtractor is a free library from Team NewPipe that reads YouTube search results, streams and related videos. Used by the in-window player; it is not affiliated with YouTube.	NewPipeExtractor مكتبة مجانية من Team NewPipe تقرأ نتائج بحث يوتيوب والبث والفيديوهات ذات الصلة. تُستخدم في المشغّل داخل النافذة؛ وهي غير تابعة ليوتيوب.
+Bundled in the app · YouTube extraction library used by the in-window player · GPL-3.0	مضمّنة في التطبيق · مكتبة استخراج يوتيوب لمشغّل النافذة · GPL-3.0
+NewPipeExtractor is a free library from Team NewPipe, bundled inside the app. It reads YouTube search results, streams and related videos for the in-window player; it is not affiliated with YouTube.	NewPipeExtractor مكتبة مجانية من Team NewPipe مضمّنة داخل التطبيق، تقرأ نتائج بحث يوتيوب والبث والفيديوهات ذات الصلة لمشغّل النافذة؛ وهي غير تابعة ليوتيوب.
 ExoPlayer	ExoPlayer
-Media player by Google · Apache 2.0	مشغّل الوسائط من Google · Apache 2.0
-ExoPlayer is the media playback library by Google used to play videos in the window. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google المستخدمة لتشغيل الفيديو داخل النافذة. رخصة Apache 2.0.
+Bundled in the app · media player by Google · Apache 2.0	مضمّن في التطبيق · مشغّل الوسائط من Google · Apache 2.0
+ExoPlayer is the media playback library by Google, bundled inside the app. It plays the videos of the in-window player, the Kuwait TV channels and Radio 51. Apache 2.0.	ExoPlayer مكتبة تشغيل الوسائط من Google مضمّنة داخل التطبيق، تشغّل فيديوهات المشغّل داخل النافذة وقنوات تلفزيون الكويت وراديو 51. رخصة Apache 2.0.
 Kuwait TV channels	قنوات تلفزيون الكويت
 Kuwait TV	قناة الكويت
 Kuwait News	قناة الأخبار
@@ -2763,8 +2772,8 @@ Al Arabi	قناة العربي
 Al Qurain	قناة القرين
 KTV2	KTV2
 Could not play this channel	تعذّر تشغيل هذه القناة
-Live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	القنوات المباشرة لوزارة الإعلام الكويتية عبر خدمة 51 الرسمية (51.com.kw)
-The eight official television channels of the Kuwait Ministry of Information, played from the public live streams of the official 51 service (51.com.kw). KuwaitStyle is not affiliated with the Ministry.	القنوات التلفزيونية الرسمية الثماني لوزارة الإعلام الكويتية، تُشغّل من البث المباشر العام لخدمة 51 الرسمية (51.com.kw). KuwaitStyle غير تابع للوزارة.
+Built into the in-window player: live channels of the Kuwait Ministry of Information via the official 51 service (51.com.kw)	مدمجة في مشغّل النافذة: القنوات المباشرة لوزارة الإعلام الكويتية عبر خدمة 51 الرسمية (51.com.kw)
+The eight official television channels of the Kuwait Ministry of Information, shown in the Kuwait TV channels section of the in-window player and played from the public live streams of the official 51 service (51.com.kw). The channels are streamed, not stored in the app. KuwaitStyle is not affiliated with the Ministry.	القنوات التلفزيونية الرسمية الثماني لوزارة الإعلام الكويتية، تظهر في قسم «قنوات تلفزيون الكويت» داخل المشغّل في النافذة وتُشغّل من البث المباشر العام لخدمة 51 الرسمية (51.com.kw). القنوات تُبثّ ولا تُخزَّن في التطبيق. KuwaitStyle غير تابع للوزارة.
 Search TikTok Lite or paste a link	ابحث في تيك توك لايت أو الصق رابطًا
 TikTok Lite is not installed	تيك توك لايت غير مثبت
 Could not open TikTok Lite	تعذّر فتح تيك توك لايت
@@ -2785,8 +2794,6 @@ Open-Meteo.com · CC BY 4.0	Open-Meteo.com · CC BY 4.0
 Open-Meteo	Open-Meteo
 Outside Kuwait, current conditions and forecasts come from Open-Meteo.com, a free open-source weather service (data under CC BY 4.0): https://open-meteo.com/	خارج الكويت، تُؤخذ الأحوال الحالية والتوقعات من Open-Meteo.com، خدمة طقس مجانية مفتوحة المصدر (البيانات برخصة CC BY 4.0): https://open-meteo.com/
 TikTok Lite	TikTok Lite
-Optional video source · opens your installed TikTok Lite app	مصدر فيديو اختياري · يفتح تطبيق TikTok Lite المثبّت لديك
-When Video source is set to TikTok Lite, the search box and links open the TikTok Lite app installed on this device. KuwaitStyle does not include or redistribute TikTok Lite, and is not affiliated with TikTok. Android does not let one app draw another app inside its own window, so the app opens in its own window.	عند اختيار TikTok Lite كمصدر للفيديو، يفتح مربع البحث والروابط تطبيق TikTok Lite المثبّت على هذا الجهاز. KuwaitStyle لا يتضمن TikTok Lite ولا يعيد توزيعه، وغير تابع لـ TikTok. أندرويد لا يسمح لتطبيق بأن يرسم تطبيقًا آخر داخل نافذته، لذلك يُفتح التطبيق في نافذته الخاصة.
 Install TikTok Lite on this device, then choose it here	ثبّت TikTok Lite على هذا الجهاز ثم اختره هنا
 YouTube app	تطبيق يوتيوب
 YouTube app is not installed	تطبيق يوتيوب غير مثبت
@@ -2794,9 +2801,6 @@ Could not open YouTube app	تعذّر فتح تطبيق يوتيوب
 Search or paste a video link above; it opens in the app	ابحث أو الصق رابط فيديو في الأعلى، وسيُفتح في التطبيق
 Install ReVanced or YouTube on this device, then choose it here	ثبّت ReVanced أو يوتيوب على هذا الجهاز ثم اختره هنا
 Open {}	فتح {}
-ReVanced	ReVanced
-Optional: opens your installed ReVanced YouTube app · revanced.app	اختياري: يفتح تطبيق ReVanced المثبّت لديك · revanced.app
-ReVanced is an open-source project that patches the official YouTube app, for example to block ads. KuwaitStyle does not include or redistribute YouTube or ReVanced: when YouTube window player is set to YouTube app, KuwaitStyle opens the ReVanced app if it is installed (otherwise the official YouTube app), and the search box and links open in that app. Android does not let one app draw another app inside its own window, so the app opens in its own window.	ReVanced مشروع مفتوح المصدر يعدّل تطبيق يوتيوب الرسمي، مثلًا لحجب الإعلانات. KuwaitStyle لا يتضمن يوتيوب أو ReVanced ولا يعيد توزيعهما: عند اختيار «تطبيق يوتيوب» في مشغّل نافذة يوتيوب، يفتح KuwaitStyle تطبيق ReVanced إن كان مثبتًا (وإلا تطبيق يوتيوب الرسمي)، ويفتح مربع البحث والروابط في ذلك التطبيق. أندرويد لا يسمح لتطبيق بأن يعرض تطبيقًا آخر داخل نافذته، لذلك يُفتح التطبيق في نافذته الخاصة.
 Home from scratch	تهيئة الرئيسية من الصفر
 Replaces the home layout: choose how many cells and tap each one to add a window, a widget or an app	يستبدل ترتيب الشاشة الرئيسية: اختر عدد الخانات واضغط كل خانة لإضافة نافذة أو ودجة أو تطبيق
 Arrange cells	ترتيب الخانات
@@ -2833,8 +2837,8 @@ Al Dhikr Al Hakim	الذكر الحكيم
 Second Program	البرنامج الثاني
 Dar Al Itha'a	دار الإذاعة
 Kuwait radio stations	محطات الراديو الكويتية
-Live radio stations via the official 51 service (51.com.kw/radio-live)	محطات إذاعية مباشرة عبر خدمة 51 الرسمية (51.com.kw/radio-live)
-The ten radio stations of the official 51 service (51.com.kw/radio-live), played from their public live streams. KuwaitStyle is not affiliated with the 51 service.	محطات الراديو العشر في خدمة 51 الرسمية (51.com.kw/radio-live)، تُشغَّل من بثوثها المباشرة العامة. KuwaitStyle غير تابع لخدمة 51.
+Built into Radio 51: live radio stations via the official 51 service (51.com.kw/radio-live)	مدمجة في راديو 51: محطات إذاعية مباشرة عبر خدمة 51 الرسمية (51.com.kw/radio-live)
+The ten radio stations of the official 51 service (51.com.kw/radio-live), played in the built-in Radio 51 from their public live streams. The stations are streamed, not stored in the app. KuwaitStyle is not affiliated with the 51 service.	محطات الراديو العشر في خدمة 51 الرسمية (51.com.kw/radio-live)، تُشغَّل في «راديو 51» المدمج من بثوثها المباشرة العامة. المحطات تُبثّ ولا تُخزَّن في التطبيق. KuwaitStyle غير تابع لخدمة 51.
 Audio on the idle screen	الصوتيات في شاشة السكون
 Shows below the clock what audio is playing: Radio 51 with its connection state, the audio player or the Quran recitation	يعرض تحت الساعة ما يعمل من صوتيات: راديو 51 مع حالة الاتصال، أو مشغّل الصوتيات، أو تلاوة القرآن
 Change window	تغيير النافذة

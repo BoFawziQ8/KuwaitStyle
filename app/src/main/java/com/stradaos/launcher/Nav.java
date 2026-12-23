@@ -787,7 +787,24 @@ public class Nav {
                     }
                     // 1.0.16: si OSRM no responde (p. ej. conexión rechazada a FOSSGIS), se prueba Valhalla en otro servidor
                     if ((routes == null || routes.isEmpty()) && customOsrm == null) {
-                        routes = fetchValhallaList(app, lat1, lon1, stopsCopy, avoidTolls, avoidHighways, errOut);
+                        routes = fetchValhallaList(app, lat1, lon1, stopsCopy, wantAlternatives, avoidTolls, avoidHighways, errOut);
+                    }
+                    // 1.0.38: si el proveedor principal devolvió una sola ruta y se pidieron alternativas,
+                    // se añaden las alternativas de Valhalla (OSRM público casi nunca devuelve más de una)
+                    if (routes != null && !routes.isEmpty() && wantAlternatives && stopsCopy.size() == 1
+                            && routes.size() < 2 && customOsrm == null && !"valhalla".equals(routes.get(0).source)) {
+                        try {
+                            List<Route> more = fetchValhallaList(app, lat1, lon1, stopsCopy, true, avoidTolls, avoidHighways, null);
+                            if (more != null) {
+                                List<Route> merged = new ArrayList<Route>(routes);
+                                for (Route a : more) {
+                                    boolean dup = false;
+                                    for (Route x : merged) if (routeSimilar(x, a, 0)) { dup = true; break; }
+                                    if (!dup) merged.add(a);
+                                }
+                                routes = merged;
+                            }
+                        } catch (Throwable ignored) { }
                     }
                     // 1.0.16: y si tampoco hay Valhalla, BRouter (brouter.de), un tercer servidor independiente
                     if ((routes == null || routes.isEmpty()) && customOsrm == null) {
@@ -953,7 +970,7 @@ public class Nav {
 
     /** Valhalla (FOSSGIS): servidor de rutas alternativo cuando OSRM no responde o rechaza la conexión. */
     private static List<Route> fetchValhallaList(Context c, double lat1, double lon1, List<Place> stops,
-                                                 boolean avoidTolls, boolean avoidHighways, String[] errOut) {
+                                                 boolean wantAlternatives, boolean avoidTolls, boolean avoidHighways, String[] errOut) {
         try {
             JSONArray locs = new JSONArray();
             locs.put(new JSONObject().put("lat", lat1).put("lon", lon1));
@@ -963,6 +980,8 @@ public class Nav {
             req.put("costing", "auto");
             req.put("shape_format", "polyline6");
             req.put("directions_options", new JSONObject().put("units", "kilometers"));
+            // 1.0.38: Valhalla devuelve hasta 2 rutas alternativas si se piden
+            if (wantAlternatives && stops.size() == 1) req.put("alternates", 2);
             if (avoidTolls || avoidHighways) {
                 JSONObject opts = new JSONObject();
                 if (avoidTolls) opts.put("use_tolls", 0);
@@ -986,13 +1005,34 @@ public class Nav {
             String msg = root.optString("error", root.optString("status_message", "No route"));
             throw new Exception(msg);
         }
+        if (stops == null || stops.isEmpty()) return null;
+        Route main = parseValhallaTrip(trip, stops);
+        if (main == null) return null;
+        List<Route> out = new ArrayList<Route>(4);
+        out.add(main);
+        // 1.0.38: rutas alternativas de Valhalla (campo «alternates», cada una con su propio «trip»)
+        JSONArray alts = root.optJSONArray("alternates");
+        if (alts != null) {
+            for (int i = 0; i < alts.length(); i++) {
+                JSONObject a = alts.optJSONObject(i);
+                JSONObject at = a != null ? a.optJSONObject("trip") : null;
+                if (at == null) continue;
+                try {
+                    Route ar = parseValhallaTrip(at, stops);
+                    if (ar != null) out.add(ar);
+                } catch (Throwable ignored) { }
+            }
+        }
+        return out;
+    }
+
+    private static Route parseValhallaTrip(JSONObject trip, List<Place> stops) throws Exception {
         JSONArray legs = trip.optJSONArray("legs");
         if (legs == null || legs.length() == 0) {
             String msg = trip.optString("status_message", "");
             if (msg.length() == 0) return null;
             throw new Exception(msg);
         }
-        if (stops == null || stops.isEmpty()) return null;
         Place last = stops.get(stops.size() - 1);
 
         List<double[]> legPts = new ArrayList<double[]>(legs.length());
@@ -1117,9 +1157,32 @@ public class Nav {
             r.stepPtIdx[i] = idx;
             prev = idx;
         }
-        List<Route> out = new ArrayList<Route>(1);
-        out.add(r);
-        return out;
+        return r;
+    }
+
+    /**
+     * 1.0.38: ¿la ruta «b» sigue el mismo camino que «a» desde su punto «aFromPt»? Media de la distancia
+     * de 12 puntos repartidos por «b» a la polilínea de «a» (≤ 200 m = misma ruta).
+     */
+    public static boolean routeSimilar(Route a, Route b, int aFromPt) {
+        if (a == null || b == null || a.pts == null || b.pts == null) return false;
+        int na = a.pts.length / 2, nb = b.pts.length / 2;
+        if (na < 2 || nb < 2) return false;
+        int from = Math.max(0, Math.min(na - 2, aFromPt));
+        int stepA = Math.max(1, (na - from) / 150);
+        double sum = 0;
+        int cnt = 0;
+        for (int k = 0; k < 12; k++) {
+            int ib = (int) Math.round(k * (nb - 1) / 11.0);
+            double la = b.pts[ib * 2], lo = b.pts[ib * 2 + 1], best = Double.MAX_VALUE;
+            for (int ia = from; ia < na; ia += stepA) {
+                double d = approxDist(la, lo, a.pts[ia * 2], a.pts[ia * 2 + 1]);
+                if (d < best) best = d;
+            }
+            sum += best;
+            cnt++;
+        }
+        return cnt > 0 && sum / cnt <= 200.0;
     }
 
     private static String valhallaStreet(JSONObject m) {
