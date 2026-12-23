@@ -2951,10 +2951,7 @@ Reset layout	Reset layout
 Window hidden. Long-press another window to bring it back	Window hidden. Long-press another window to bring it back
 Swap places	Swap places
 Map app	Map app
-Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen	Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen
-The original app, next to the theme	The original app, next to the theme
-Open Google Maps	Open Google Maps
-Opening Google Maps full screen: the split needs Android 12L or newer	Opening Google Maps full screen: the split needs Android 12L or newer
+Built-in: the map runs inside the theme. Google Maps: the theme's map window shows live Google Maps (needs internet); tapping a place can open it in the Google Maps app	Built-in: the map runs inside the theme. Google Maps: the theme's map window shows live Google Maps (needs internet); tapping a place can open it in the Google Maps app
 Punisher	Punisher
 Wind	Wind
 Humidity	Humidity

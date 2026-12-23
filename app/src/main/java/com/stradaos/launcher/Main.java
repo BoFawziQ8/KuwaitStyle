@@ -251,6 +251,7 @@ public class Main extends Activity {
     private int linkGen;
     private final Runnable linkRun = new Runnable() { public void run() { processPendingMapsLink(); } };
     private LiveMapView liveMap;
+    private GmMapView gmView;
     private float liveMapS;
     // 1.0.21: mapa a pantalla completa (el mismo LiveMapView pasa a una capa sobre todo lo demás y vuelve a su tarjeta)
     private FrameLayout mapFsOverlay, mapFsHome, mapFsHudHome;
@@ -623,6 +624,7 @@ public class Main extends Activity {
         Quran.stop();
         Quran.setListener(null);
         releaseYouTubePane();
+        releaseGmView();
         try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
         carMediaSession = null;
         Guard.stopWatchdog();
@@ -644,6 +646,7 @@ public class Main extends Activity {
         warmVoice();
         if (videoCard != null) videoCard.onResume();
         if (youtubePane != null) youtubePane.onResume();
+        if (gmView != null) gmView.onResume();
         for (YouTubePane p : homeYtCells) { try { p.onResume(); } catch (Throwable ignored) { } }
         if (videoYtPane != null && (centerPager == null || isVideoPage())) videoYtPane.onResume();
         Obd.addListener(obdWatch);
@@ -3607,6 +3610,7 @@ public class Main extends Activity {
         front = false;
         if (videoCard != null) videoCard.onPause();
         if (youtubePane != null) youtubePane.onPause();
+        if (gmView != null) gmView.onPause();
         for (YouTubePane p : homeYtCells) { try { p.onPause(); } catch (Throwable ignored) { } }
         if (videoYtPane != null) videoYtPane.onPause();
         Obd.removeListener(obdWatch);
@@ -4530,6 +4534,7 @@ public class Main extends Activity {
 
     private void build0(int W, int H) {
         releaseYouTubePane();
+        releaseGmView();
         resetCellDrag(false);
         otMvReset();
         rzCuts.clear();
@@ -5083,76 +5088,80 @@ public class Main extends Activity {
         SplitPairActivity.launch(this, a, b, prefs.getBoolean("split_swap", false));
     }
 
-    // KuwaitStyle 1.0.35: «الخريطة المدمجة = قووقل مابس الأصلي». La ventana del mapa deja de dibujar el mapa propio y
-    // abre Google Maps (la app original) junto al tema con la misma división nativa que el botón «Split screen».
+    // 1.0.37: «الخريطة المدمجة = قووقل مابس». La ventana del mapa muestra Google Maps en vivo dentro de la propia
+    // ventana (se estira, encoge y se mueve con ella), sin dividir la pantalla ni abrir nada al tocarla.
     static final String MAP_APP = "map_app";
 
-    /** Google Maps elegido como mapa del tema en Ajustes → Mapa y clima, y la app está instalada. */
+    /** Google Maps elegido como mapa del tema en Ajustes → Mapa y clima. */
     private boolean mapGoogle() {
-        return "google".equals(prefs.getString(MAP_APP, "builtin")) && googleMapsApp() != null;
+        return "google".equals(prefs.getString(MAP_APP, "builtin"));
     }
 
-    /** Abre Google Maps junto al tema (división nativa, Android 12L+). En pantallas anteriores lo abre a pantalla completa. */
-    private void openGoogleMapsSplit() {
-        final String gm = googleMapsApp();
-        if (gm == null) { toast("Google Maps not installed"); return; }
-        if (SDK < 32) {
-            toast("Opening Google Maps full screen: the split needs Android 12L or newer");
-            launchPkg(gm);
-            return;
+    /** Ventana del mapa con Google Maps en vivo. Devuelve la vista para encadenar el arranque y la posición. */
+    private GmMapView buildGmMapView(FrameLayout host, float cw, float ch, float cornerDp, Runnable onLongPress) {
+        releaseGmView();
+        GmMapView g = new GmMapView(this, s, arabic(), MAP_LIGHT, cornerDp);
+        g.setOwnButtons(!(premium && (Prem.nights() || Prem.pun())));
+        g.setOnMapLongPress(onLongPress);
+        g.listener = new GmMapView.Listener() {
+            public void onLink(String url) { openFromGmLink(url); }
+        };
+        host.addView(g, new FrameLayout.LayoutParams(-1, -1));
+        gmView = g;
+        return g;
+    }
+
+    private void releaseGmView() {
+        if (gmView != null) {
+            try { if (gmView.getParent() instanceof ViewGroup) ((ViewGroup) gmView.getParent()).removeView(gmView); } catch (Throwable ignored) { }
+            try { gmView.destroy(); } catch (Throwable ignored) { }
+            gmView = null;
         }
-        SplitPairActivity.launch(this, getPackageName(), gm, prefs.getBoolean("split_swap", false));
     }
 
-    /** Tarjeta de la ventana del mapa cuando el mapa elegido es Google Maps: toca para abrir la app original junto al tema. */
-    private void buildGoogleMapsCard(final FrameLayout host, float cw, float ch) {
-        float k = Math.max(0.66f, Math.min(1.7f, Math.min(cw / 420f, ch / 230f)));
-        host.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openGoogleMapsSplit(); } });
-        LinearLayout col = new LinearLayout(this);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.setGravity(Gravity.CENTER_HORIZONTAL);
-        float bs = 46f * k;
-        FrameLayout badge = new FrameLayout(this);
-        GradientDrawable bd = new GradientDrawable();
-        bd.setShape(GradientDrawable.OVAL);
-        bd.setColor(0xFFEA4335);
-        badge.setBackground(bd);
-        ImageView pin = icon("location_on", bs * 0.62f);
-        pin.setColorFilter(Color.WHITE);
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (bs * 0.62f * s), (int) (bs * 0.62f * s));
-        plp.gravity = Gravity.CENTER;
-        badge.addView(pin, plp);
-        col.addView(badge, new LinearLayout.LayoutParams((int) (bs * s), (int) (bs * s)));
-        TextView title = tv("Google Maps", 19f * k, TEXT, true);
-        title.setGravity(Gravity.CENTER);
-        title.setSingleLine(true);
-        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-2, -2);
-        tlp.topMargin = (int) (8f * k * s);
-        col.addView(title, tlp);
-        TextView sub = tv("The original app, next to the theme", 12.5f * k, MUTED, false);
-        sub.setGravity(Gravity.CENTER);
-        sub.setSingleLine(false);
-        sub.setMaxLines(2);
-        sub.setPadding((int) (10 * s), (int) (3f * k * s), (int) (10 * s), 0);
-        col.addView(sub, new LinearLayout.LayoutParams(-2, -2));
-        LinearLayout btn = new LinearLayout(this);
-        btn.setGravity(Gravity.CENTER_VERTICAL);
-        btn.setBackground(round(0xFF1A73E8, Math.max(8, (int) (18 * k))));
-        btn.setPadding((int) (12f * k * s), (int) (7f * k * s), (int) (14f * k * s), (int) (7f * k * s));
-        ImageView sIc = icon("splitscreen", 15f * k);
-        sIc.setColorFilter(Color.WHITE);
-        btn.addView(sIc, new LinearLayout.LayoutParams((int) (15f * k * s), (int) (15f * k * s)));
-        TextView bt = tv("Open Google Maps", 13.5f * k, Color.WHITE, true);
-        bt.setPadding((int) (7f * k * s), 0, 0, 0);
-        btn.addView(bt);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
-        blp.topMargin = (int) (11f * k * s);
-        col.addView(btn, blp);
-        btn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openGoogleMapsSplit(); } });
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams(-2, -2);
-        clp.gravity = Gravity.CENTER;
-        clp.leftMargin = clp.rightMargin = (int) (8 * s);
-        host.addView(col, clp);
+    /** Enlace tocado dentro del mapa de Google: la app de Google Maps si es un sitio o una ruta de Google; si no, el navegador. */
+    private void openFromGmLink(String url) {
+        if (url == null || url.length() == 0) return;
+        String l = url.toLowerCase(java.util.Locale.US);
+        final String gm = googleMapsApp();
+        boolean maps = l.startsWith("intent:") || l.startsWith("google.navigation:") || l.startsWith("geo:")
+            || ((l.startsWith("http://") || l.startsWith("https://"))
+                && (l.contains("maps.google.") || l.contains("google.com/maps") || l.contains("google.com.kw/maps") || l.contains("maps.app.goo.gl")
+                    || l.startsWith("https://www.google.") || l.startsWith("https://google.")));
+        try {
+            Intent i;
+            if (l.startsWith("intent:")) {
+                i = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                if (gm != null && i.getPackage() == null) i.setPackage(gm);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } else if (maps) {
+                if (gm == null) { toast("Google Maps not installed"); return; }
+                i = new Intent(Intent.ACTION_VIEW, Uri.parse(url)).setPackage(gm);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } else if (l.startsWith("http://") || l.startsWith("https://")) {
+                i = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            } else return;
+            startActivity(i);
+        } catch (Throwable t) {
+            if (maps) toast("Google Maps not installed");
+        }
+    }
+
+    /** Botones + − y centrar de los temas: al mapa propio si está, o al de Google en vivo. */
+    private void mapZoomBy(int d) {
+        if (liveMap != null) liveMap.zoomBy(d);
+        else if (gmView != null) gmView.zoomBy(d);
+    }
+
+    private void mapFollow() {
+        if (liveMap != null) liveMap.follow();
+        else if (gmView != null) gmView.follow();
+    }
+
+    private void mapAutoZoom() {
+        if (liveMap != null) liveMap.autoZoom();
+        else if (gmView != null) gmView.follow();
     }
 
     private void buildTop() {
@@ -7538,12 +7547,16 @@ public class Main extends Activity {
             }
         });
         if (mapGoogle()) {
-            // 1.0.35: celda de mapa con Google Maps original como fuente del mapa
+            // 1.0.37: celda de mapa con Google Maps en vivo dentro de la celda
             liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
             navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
             mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null;
             mapLocBtn = null; mapZoomCol = null; mapHudBottomDp = 84f;
-            buildGoogleMapsCard(cell, cw, ch);
+            GmMapView gmv = buildGmMapView(cell, cw, ch, 20f, new Runnable() {
+                public void run() { if (!homeEdit) cellMenuOnLongPress(idx); }
+            });
+            seedLastLocation();
+            if (gmv != null) gmv.start();
             return;
         }
         cell.addView(new MapView(this, s, 20 * s), new FrameLayout.LayoutParams(-1, -1));
@@ -8122,15 +8135,16 @@ public class Main extends Activity {
         }
         addWidgetPages();
         if (mapGoogle()) {
-            // 1.0.35: mapa del tema = Google Maps original; la ventana del mapa abre la app junto al tema
+            // 1.0.37: mapa del tema = Google Maps en vivo dentro de la propia ventana del mapa (se estira y se encoge con ella)
             liveMap = null; navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
             navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
             mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null; aaBtnTv = null; aaSubTv = null;
             cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
             mapLocBtn = null; mapZoomCol = null; mapHudBottomDp = 84f;
-            seedLastLocation();
             card.setBackground(round(CARD, 16));
-            buildGoogleMapsCard(card, mapW, mapH);
+            GmMapView gmv = buildGmMapView(card, mapW, mapH, 16f, null);
+            seedLastLocation();
+            if (gmv != null) gmv.start();
             buildSplitPane(splitW);
             buildYouTubePane(ytW);
             startCenterPager();
@@ -9365,6 +9379,7 @@ public class Main extends Activity {
         Location sv = savedLoc();
         if (sv == null) return;
         if (Double.isNaN(wLat) || Double.isNaN(wLon)) { wLat = sv.getLatitude(); wLon = sv.getLongitude(); }
+        if (gmView != null && !gmView.hasCar()) gmView.setCar(sv.getLatitude(), sv.getLongitude());
         if (liveMap != null && !liveMap.hasFix()) {
             liveMap.setPosition(sv.getLatitude(), sv.getLongitude(), Float.NaN, 0);
             liveMap.setVisibility(View.VISIBLE);
@@ -9497,6 +9512,7 @@ public class Main extends Activity {
             // 2.48 (#93, #96, #101): límite de la vía y alertas de vía, con o sin ruta
             try { if (RoadInfo.update(this, l)) { paintLimitSign(); paintRoadAlert(); } } catch (Throwable ignored) { }
         }
+        if (gmView != null && l != null) gmView.setCar(l.getLatitude(), l.getLongitude());
         if (liveMap == null || l == null) return;
         float kmh = l.hasSpeed() ? l.getSpeed() * 3.6f : 0;
         double mLat = l.getLatitude(), mLon = l.getLongitude();
@@ -11280,8 +11296,8 @@ public class Main extends Activity {
             else { zx = premW() - 12 - 40; zy = ntSY + ntSH + 8; }
         }
         place(board, zc, zx, zy, 40, 80);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
     }
 
     /** Píldora de búsqueda sobre el mapa: «buscar destino | ciudad». Va en el tablero, encima de la viñeta. */
@@ -11311,6 +11327,7 @@ public class Main extends Activity {
         place(board, pill, ntSX, ntSY, ntSW, ntSH);
         pill.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
+                if (mapGoogle()) { openNavApp(); return; }
                 if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
                 if (navInternal()) openNavSearch(); else openNavApp();
             }
@@ -11996,7 +12013,8 @@ public class Main extends Activity {
         pf.setContentDescription(I18n.t("My location"));
         pf.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (liveMap != null && liveMap.hasFix()) liveMap.follow();
+                if (gmView != null) mapFollow();
+                else if (liveMap != null && liveMap.hasFix()) liveMap.follow();
                 else fixGps();
             }
         });
@@ -12053,6 +12071,7 @@ public class Main extends Activity {
         place(board, pill, punSX, punSY, punSW, punSH);
         pill.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
+                if (mapGoogle()) { openNavApp(); return; }
                 if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
                 if (navInternal()) openNavSearch(); else openNavApp();
             }
@@ -12668,7 +12687,7 @@ public class Main extends Activity {
         clp.gravity = Gravity.CENTER;
         comp.addView(cg, clp);
         comp.setContentDescription(I18n.t("My location"));
-        comp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.follow(); } });
+        comp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapFollow(); } });
         rail.addView(comp, new LinearLayout.LayoutParams((int) (punLW * s), (int) (itemH * s)));
         float isz = Math.max(14, Math.min(18, itemH * 0.45f));
         FrameLayout zin = faroIconBtn(Faro.I_PLUS, itemH, isz, 0), zout = faroIconBtn(Faro.I_MINUS, itemH, isz, 0);
@@ -12679,8 +12698,8 @@ public class Main extends Activity {
         rail.addView(zin, new LinearLayout.LayoutParams((int) (punLW * s), (int) (itemH * s)));
         rail.addView(zout, new LinearLayout.LayoutParams((int) (punLW * s), (int) (itemH * s)));
         place(board, rail, punLX, punLY, punLW, punLH);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
 
         float lsz = Math.max(34, punLW);
         FrameLayout layers = new FrameLayout(this);
@@ -13373,6 +13392,7 @@ public class Main extends Activity {
         float pw = Math.max(140, Math.min(250, mapW - 10 - 10 - 40 - 8));
         place(card, pill, 10, 10, pw, 44);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (mapGoogle()) { openNavApp(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -13380,14 +13400,14 @@ public class Main extends Activity {
         // brújula arriba a la derecha; debajo, centrar y el zoom
         Otis.Compass cp = new Otis.Compass(this, s, LIGHT);
         place(card, cp, mapW - 10 - 40, 10, 40, 40);
-        cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        cp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapAutoZoom(); } });
         int chip = Otis.sky() ? Sky.chip(LIGHT) : (LIGHT ? 0xF2FFFFFF : (vv == 0 ? 0xE60F1F38 : 0xE616191E));
         FrameLayout loc = otisIconBtn(Faro.I_LOCATE, 40, 19);
         GradientDrawable ld = round(chip, 12);
         ld.setStroke(Math.max(1, (int) (1.1f * s)), Otis.frame(LIGHT));
         loc.setBackground(ld);
         place(card, loc, mapW - 10 - 40, 60, 40, 40);
-        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapAutoZoom(); } });
         LinearLayout zc = new LinearLayout(this);
         zc.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable zd = round(chip, 12);
@@ -13397,8 +13417,8 @@ public class Main extends Activity {
         zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (40 * s)));
         zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (40 * s)));
         place(card, zc, mapW - 10 - 40, 106, 40, 80);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
         if (mapH < 200) { zc.setVisibility(View.GONE); loc.setVisibility(View.GONE); }
         mapTagTv = tv("", 13, Otis.txt(LIGHT), true);   // no se muestra: el estado del GPS va en el buscador
         navSearchBtn = null;
@@ -14904,6 +14924,7 @@ public class Main extends Activity {
         float pw = Math.min(250, Math.max(140, mapW - 12 - 12 - 40 - 12));
         place(box, pill, 12, 12, pw, 40);
         pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (mapGoogle()) { openNavApp(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -14911,7 +14932,7 @@ public class Main extends Activity {
         // centrar + acercar / alejar
         FrameLayout loc = faroIconBtn(Faro.I_LOCATE, 40, 19, LIGHT ? 0xF2FFFFFF : 0xEB1C1E23);
         place(box, loc, mapW - 12 - 40, 12, 40, 40);
-        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapAutoZoom(); } });
         LinearLayout zc = new LinearLayout(this);
         zc.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable zd = round(LIGHT ? 0xF2FFFFFF : 0xEB1C1E23, 12);
@@ -14921,8 +14942,8 @@ public class Main extends Activity {
         zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         place(box, zc, mapW - 12 - 40, 60, 40, 84);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
         if (mapH < 200) zc.setVisibility(View.GONE);
         mapLocBtn = loc; mapZoomCol = zc;
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va en el buscador
@@ -15322,6 +15343,7 @@ public class Main extends Activity {
         place(box, blk, 12, 12, bw, 52);
         if (!cdRight) cdMapShift.add(blk);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (mapGoogle()) { openNavApp(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -15329,7 +15351,7 @@ public class Main extends Activity {
         int btnBg = LIGHT ? 0xF2FFFFFF : 0xEB1C1D21;
         FrameLayout loc = faroIconBtn(Faro.I_LOCATE, 40, 19, btnBg);
         place(box, loc, mapW - 12 - 40, 12, 40, 40);
-        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapAutoZoom(); } });
         LinearLayout zc = new LinearLayout(this);
         zc.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable zd = round(btnBg, 12);
@@ -15339,8 +15361,8 @@ public class Main extends Activity {
         zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         place(box, zc, mapW - 12 - 40, 60, 40, 84);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
         if (mapH < 200) zc.setVisibility(View.GONE);
         if (cdRight) { cdMapShift.add(loc); cdMapShift.add(zc); }   // el reproductor tapa la derecha: se corren con él
         mapLocBtn = loc; mapZoomCol = zc;
@@ -16964,8 +16986,8 @@ public class Main extends Activity {
         ckZ.addView(zkIn, new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s)));
         ckZ.addView(zkOut, new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s)));
         place(stage, ckZ, ckMx + ckD * 0.20f - 17, ckCy + ckD * 0.20f - 34, 34, 68);
-        zkIn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zkOut.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zkIn.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zkOut.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
         ckZoom = ckZ;
         ckWide = prefs.getBoolean("ck_wide", false) || !carSpeed;
         ckApply(ckWide ? 1f : 0f);
@@ -17125,6 +17147,7 @@ public class Main extends Activity {
         float bw = Math.max(170, Math.min(300, mapW - 2 * mapH * 0.62f));
         place(box, blk, (mapW - bw) / 2, 12, bw, 48);
         blk.setOnClickListener(new View.OnClickListener() { public void onClick(View v) {
+            if (mapGoogle()) { openNavApp(); return; }
             if (liveMap == null || !liveMap.hasFix()) { fixGps(); return; }
             if (navInternal()) openNavSearch(); else openNavApp();
         }});
@@ -17135,7 +17158,7 @@ public class Main extends Activity {
         if (!zoom) by = mapH / 2 - 20;
         FrameLayout loc = faroIconBtn(Faro.I_LOCATE, 40, 19, btnBg);
         place(box, loc, bx, by, 40, 40);
-        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.autoZoom(); } });
+        loc.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapAutoZoom(); } });
         LinearLayout zc = new LinearLayout(this);
         zc.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable zd = round(btnBg, 12);
@@ -17145,8 +17168,8 @@ public class Main extends Activity {
         zc.addView(zin, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         zc.addView(zout, new LinearLayout.LayoutParams((int) (40 * s), (int) (42 * s)));
         place(box, zc, bx, by + 48, 40, 84);
-        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(1); } });
-        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (liveMap != null) liveMap.zoomBy(-1); } });
+        zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
+        zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
         if (!zoom) zc.setVisibility(View.GONE);
         mapTagTv = tv("", 13, TEXT, true);   // no se muestra: el estado del GPS va debajo de la ciudad
         navSearchBtn = null;
@@ -19093,8 +19116,10 @@ public class Main extends Activity {
 
     private void openNavApp() {
         if (mapGoogle()) {
-            String np = prefs.getString("nav_app", null);
-            if (np == null || "internal".equals(np) || np.equals(googleMapsApp())) { openGoogleMapsSplit(); return; }
+            String gm = googleMapsApp();
+            if (gm != null) launchPkg(gm);
+            else toast("Google Maps not installed");
+            return;
         }
         if (prefs.getBoolean("map_live", true) && navInternal()) {
             if (Nav.active != null) openNavMenu();
@@ -19635,10 +19660,12 @@ public class Main extends Activity {
         pendingLinkDest = null;
         final int gen = ++linkGen;
         if (mapGoogle()) {
-            // 1.0.35: con Google Maps como mapa del tema, el enlace se abre en la app original
+            // 1.0.37: con Google Maps como mapa del tema, el enlace se abre en la app original
+            String gm = googleMapsApp();
+            if (gm == null) { toast("Google Maps not installed"); return; }
             try {
                 Intent gi = new Intent(Intent.ACTION_VIEW, Uri.parse(raw));
-                gi.setPackage(googleMapsApp());
+                gi.setPackage(gm);
                 gi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(gi);
             } catch (Throwable ignored) { }
@@ -25038,28 +25065,23 @@ public class Main extends Activity {
                 prefs.edit().putBoolean("map_tilt", i == 1).apply(); LiveMapView.tilt3d = i == 1;
                 if (liveMap != null) { liveMap.refreshAutoZoom(); liveMap.invalidate(); } showSettings(settingsCat);
             }});
-        // 1.0.35: el mapa del tema puede ser la app original de Google Maps (como «Split screen», Android 12L+)
+        // 1.0.37: el mapa del tema puede ser Google Maps en vivo dentro de la propia ventana del mapa
         final String gmapsForMap = googleMapsApp();
-        final boolean mapIsG = "google".equals(prefs.getString(MAP_APP, "builtin")) && gmapsForMap != null;
-        choice(mo, "Map app", "Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen",
+        final boolean mapIsG = "google".equals(prefs.getString(MAP_APP, "builtin"));
+        choice(mo, "Map app", "Built-in: the map runs inside the theme. Google Maps: the theme's map window shows live Google Maps (needs internet); tapping a place can open it in the Google Maps app",
             new String[]{"Built-in map", "Google Maps"}, mapIsG ? 1 : 0, new IntCb() { public void on(int i) {
-                if (i == 1 && gmapsForMap == null) { toast("Google Maps not installed"); showSettings(C_MAP); return; }
                 SharedPreferences.Editor ed = prefs.edit();
-                if (i == 1) ed.putString(MAP_APP, "google").putString("nav_app", gmapsForMap);
-                else {
+                if (i == 1) {
+                    ed.putString(MAP_APP, "google");
+                    if (gmapsForMap != null) ed.putString("nav_app", gmapsForMap);
+                } else {
                     ed.putString(MAP_APP, "builtin");
                     if (gmapsForMap != null && gmapsForMap.equals(prefs.getString("nav_app", null))) ed.putString("nav_app", "internal");
                 }
                 ed.apply();
                 if (Nav.active != null) { Nav.stop(Main.this); forgetNavDest(); }
-                if (i == 1) {
-                    closeSettings();
-                    rebuild();
-                    h.postDelayed(new Runnable() { public void run() { openGoogleMapsSplit(); } }, 900);
-                } else {
-                    rebuild();
-                    showSettings(C_MAP);
-                }
+                rebuild();
+                showSettings(C_MAP);
             }});
         String msStyle = prefs.getString("map_style", "kf");
         int msIdx = "carto".equals(msStyle) ? 1 : "dark".equals(msStyle) ? 2 : "osm".equals(msStyle) ? 3 : "topo".equals(msStyle) ? 4 : 0;

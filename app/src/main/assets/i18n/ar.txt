@@ -2971,10 +2971,7 @@ Reset layout	استعادة الترتيب
 Window hidden. Long-press another window to bring it back	أُخفيت النافذة. اضغط مطولًا على نافذة أخرى لإعادتها
 Swap places	تبديل الأماكن
 Map app	تطبيق الخريطة
-Built-in: the map runs inside the theme. Google Maps: the original Google Maps app opens next to the theme with the same native screen split as the Split screen button (Android 12L+); on older screens it opens full screen	المدمجة: الخريطة تعمل داخل الثيم. خرائط Google: يفتح تطبيق خرائط Google الأصلي بجانب الثيم بنفس تقسيم الشاشة الذي يستخدمه زر «تقسيم الشاشة» (Android 12L فأحدث)؛ وفي الشاشات الأقدم يفتح بملء الشاشة
-The original app, next to the theme	التطبيق الأصلي، بجانب الثيم
-Open Google Maps	افتح خرائط Google
-Opening Google Maps full screen: the split needs Android 12L or newer	يفتح خرائط Google بملء الشاشة: التقسيم يحتاج Android 12L أو أحدث
+Built-in: the map runs inside the theme. Google Maps: the theme's map window shows live Google Maps (needs internet); tapping a place can open it in the Google Maps app	المدمجة: الخريطة تعمل داخل الثيم. خرائط Google: نافذة الخريطة في الثيم تعرض خرائط Google مباشرة (تحتاج إنترنت)؛ والضغط على مكان في الخريطة يمكن أن يفتحه في تطبيق خرائط Google
 Punisher	بنشر
 Wind	الرياح
 Humidity	الرطوبة
