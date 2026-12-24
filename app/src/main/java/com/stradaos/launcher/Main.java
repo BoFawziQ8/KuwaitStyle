@@ -5242,29 +5242,34 @@ public class Main extends Activity {
 
     /** Barra de la recitación en la barra de arriba (toca para abrir el reproductor del Corán). */
     private void addQuranPill(LinearLayout parent, float marginLeft, float maxW, boolean compact) {
+        addQuranPill(parent, marginLeft, maxW, compact, 1f);
+    }
+
+    /** 1.0.39: k agranda la píldora (Punisher usa una cabecera más grande). */
+    private void addQuranPill(LinearLayout parent, float marginLeft, float maxW, boolean compact, float k) {
         quranPill = new LinearLayout(this);
         quranPill.setOrientation(LinearLayout.VERTICAL);
-        if (premiumActive()) quranPill.setBackground(glass(14));
-        else quranPill.setBackground(round(CIRCLE, 14));
-        int hpad = (int) ((compact ? 8f : 9f) * s);
-        quranPill.setPadding(hpad, (int) ((compact ? 2 : 3) * s), hpad, (int) ((compact ? 2 : 4) * s));
+        if (premiumActive()) quranPill.setBackground(glass(14 * k));
+        else quranPill.setBackground(round(CIRCLE, 14 * k));
+        int hpad = (int) ((compact ? 8f : 9f) * k * s);
+        quranPill.setPadding(hpad, (int) ((compact ? 2 : 3) * k * s), hpad, (int) ((compact ? 2 : 4) * k * s));
         LinearLayout qrow = new LinearLayout(this);
         qrow.setGravity(Gravity.CENTER_VERTICAL);
-        float isz = compact ? 15f : 17f;
+        float isz = (compact ? 15f : 17f) * k;
         quranPillIc = icon("description", isz);
         qrow.addView(quranPillIc, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
-        quranPillTv = tv("Quran", compact ? 12.5f : 13f, TEXT, true);
+        quranPillTv = tv("Quran", (compact ? 12.5f : 13f) * k, TEXT, true);
         quranPillTv.setSingleLine(true);
         quranPillTv.setEllipsize(TextUtils.TruncateAt.END);
         quranPillTv.setMaxWidth((int) (maxW * s));
-        quranPillTv.setPadding((int) (6 * s), 0, 0, 0);
+        quranPillTv.setPadding((int) (6 * k * s), 0, 0, 0);
         qrow.addView(quranPillTv);
         quranPill.addView(qrow, new LinearLayout.LayoutParams(-2, -2));
         quranPillBar = new QuranProgress(this);
         quranPillBar.setRtl(arabic());
         quranPillBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x40000000);
-        LinearLayout.LayoutParams qblp = new LinearLayout.LayoutParams((int) (60 * s), Math.max(2, (int) ((compact ? 2 : 3) * s)));
-        qblp.topMargin = (int) ((compact ? 1 : 2) * s);
+        LinearLayout.LayoutParams qblp = new LinearLayout.LayoutParams((int) (60 * k * s), Math.max(2, (int) ((compact ? 2 : 3) * k * s)));
+        qblp.topMargin = (int) ((compact ? 1 : 2) * k * s);
         quranPill.addView(quranPillBar, qblp);
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
         qlp.leftMargin = (int) (marginLeft * s);
@@ -5281,20 +5286,24 @@ public class Main extends Activity {
     static final String SPLIT_APP1 = "split_app_1", SPLIT_APP2 = "split_app_2";
 
     private void addSplitPill(LinearLayout parent, float marginLeft, float maxW, boolean compact) {
+        addSplitPill(parent, marginLeft, maxW, compact, 1f);
+    }
+
+    private void addSplitPill(LinearLayout parent, float marginLeft, float maxW, boolean compact, float k) {
         LinearLayout p = new LinearLayout(this);
         p.setGravity(Gravity.CENTER_VERTICAL);
-        if (premiumActive()) p.setBackground(glass(14));
-        else p.setBackground(round(CIRCLE, 14));
-        int hpad = (int) ((compact ? 8f : 9f) * s);
-        p.setPadding(hpad, (int) ((compact ? 3 : 4) * s), hpad, (int) ((compact ? 3 : 4) * s));
-        float isz = compact ? 15f : 17f;
+        if (premiumActive()) p.setBackground(glass(14 * k));
+        else p.setBackground(round(CIRCLE, 14 * k));
+        int hpad = (int) ((compact ? 8f : 9f) * k * s);
+        p.setPadding(hpad, (int) ((compact ? 3 : 4) * k * s), hpad, (int) ((compact ? 3 : 4) * k * s));
+        float isz = (compact ? 15f : 17f) * k;
         ImageView ic = icon("splitscreen", isz);
         p.addView(ic, new LinearLayout.LayoutParams((int) (isz * s), (int) (isz * s)));
-        TextView lt = tv("Split screen", compact ? 12.5f : 13f, TEXT, true);
+        TextView lt = tv("Split screen", (compact ? 12.5f : 13f) * k, TEXT, true);
         lt.setSingleLine(true);
         lt.setEllipsize(TextUtils.TruncateAt.END);
         lt.setMaxWidth((int) (maxW * s));
-        lt.setPadding((int) (6 * s), 0, 0, 0);
+        lt.setPadding((int) (6 * k * s), 0, 0, 0);
         p.addView(lt);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
         lp.leftMargin = (int) (marginLeft * s);
@@ -8625,19 +8634,9 @@ public class Main extends Activity {
             mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null; aaBtnTv = null; aaSubTv = null;
             cpSubTv = null; mapGauge = null; mapGaugeBox = null; panelWx = null;
             mapLocBtn = null; mapZoomCol = null; mapHudBottomDp = 84f;
+            faroPillIc = null; faroPillTv = null;
             card.setBackground(round(CARD, 16));
             GmMapView gmv = buildGmMapView(card, mapW, mapH, 16f, null);
-            if (gmv != null) {
-                if (premium && Prem.faroFam() && !Prem.nights() && !Prem.pun()) {
-                    if (Prem.otFam()) buildOtisMapTop(card);
-                    else if (Prem.cockpit()) buildCockpitMapTop(card);
-                    else if (Prem.cards()) buildCardsMapTop(card);
-                    else buildFaroMapTop(card);
-                    gmv.setOwnButtons(false);
-                } else if (!premium || (!Prem.nights() && !Prem.pun())) {
-                    buildMapTopGeneric(card);
-                }
-            }
             seedLastLocation();
             if (gmv != null) gmv.start();
             buildSplitPane(splitW);
@@ -11846,18 +11845,18 @@ public class Main extends Activity {
         float tx0 = uiRtl ? 8 + d + 8 : 10;
         float tx1 = uiRtl ? w - 10 : w - 8 - d - 8;
         float tw = Math.max(60, tx1 - tx0);
-        float rowH = Math.max(15, Math.min(24, (hh - 44) / 3.4f));
-        float colH = 20 + rowH * 3;
+        float rowH = Math.max(16, Math.min(28, (hh - 44) / 3.2f));
+        float colH = 22 + rowH * 3;
         float topY = Math.max(6, (hh - colH) * 0.42f);
-        TextView title = tv("Filter & oil status", 15f, Nights.txt(LIGHT), true);
+        TextView title = tv("Filter & oil status", 16.5f, Nights.txt(LIGHT), true);
         title.setGravity(gEnd);
-        autoShrink(title, 11f, 15f);
-        place(card, title, tx0, topY, tw, 20);
+        autoShrink(title, 12f, 16.5f);
+        place(card, title, tx0, topY, tw, 22);
 
         LinearLayout r1 = new LinearLayout(this);
         r1.setGravity(gEnd);
-        TextView l1 = tv("Filter change:", 11.5f, Nights.mut(LIGHT), false);
-        ntOilKm = tv("—", 12.4f, Nights.gold(LIGHT), true);
+        TextView l1 = tv("Filter change:", 12.5f, Nights.mut(LIGHT), false);
+        ntOilKm = tv("—", 13.5f, Nights.gold(LIGHT), true);
         if (uiRtl) {
             r1.addView(ntOilKm, ntLP(-2, -2, 0, 4));
             r1.addView(l1, new LinearLayout.LayoutParams(-2, -2));
@@ -11865,12 +11864,12 @@ public class Main extends Activity {
             r1.addView(l1, new LinearLayout.LayoutParams(-2, -2));
             r1.addView(ntOilKm, ntLP(-2, -2, 4, 0));
         }
-        place(card, r1, tx0, topY + 20 + rowH * 0.1f, tw, rowH);
+        place(card, r1, tx0, topY + 22 + rowH * 0.1f, tw, rowH);
 
         LinearLayout r2 = new LinearLayout(this);
         r2.setGravity(gEnd);
-        TextView l2 = tv("Remaining life:", 11.5f, Nights.mut(LIGHT), false);
-        ntOilPct = tv("—", 12.4f, Nights.gold(LIGHT), true);
+        TextView l2 = tv("Remaining life:", 12.5f, Nights.mut(LIGHT), false);
+        ntOilPct = tv("—", 13.5f, Nights.gold(LIGHT), true);
         if (uiRtl) {
             r2.addView(ntOilPct, ntLP(-2, -2, 0, 4));
             r2.addView(l2, new LinearLayout.LayoutParams(-2, -2));
@@ -11878,13 +11877,13 @@ public class Main extends Activity {
             r2.addView(l2, new LinearLayout.LayoutParams(-2, -2));
             r2.addView(ntOilPct, ntLP(-2, -2, 4, 0));
         }
-        place(card, r2, tx0, topY + 20 + rowH * 1.1f, tw, rowH);
+        place(card, r2, tx0, topY + 22 + rowH * 1.1f, tw, rowH);
 
-        TextView note = tv("", 10.2f, Nights.mut(LIGHT), false);
+        TextView note = tv("", 11.2f, Nights.mut(LIGHT), false);
         note.setText("• " + I18n.t("Scheduled periodic maintenance"));
         note.setGravity(gEnd);
-        autoShrink(note, 8.5f, 10.2f);
-        place(card, note, tx0, topY + 20 + rowH * 2.1f, tw, rowH);
+        autoShrink(note, 9.4f, 11.2f);
+        place(card, note, tx0, topY + 22 + rowH * 2.1f, tw, rowH);
 
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { badgeMenu(); } });
     }
@@ -12265,32 +12264,34 @@ public class Main extends Activity {
         if (!vertical) {
             float ex2 = Math.max(0, W0 - 1024);
             float m = 10;
-            float rw = Math.max(300, Math.min(W0 * 0.37f, 356 + ex2 * 0.16f));
+            float rw = Math.max(300, Math.min(W0 * 0.40f, 384 + ex2 * 0.16f));
             float rx = W0 - m - rw;
             punKH = noDock ? 0 : 54;
-            punKW = Math.min(W0 - 80, Math.max(440, dockCount * 78 + 190));
+            punKW = Math.min(W0 - 80, Math.max(460, dockCount * 86 + 200));
             punKX = (W0 - punKW) / 2f;
             punKY = noDock ? 0 : H - m - punKH;
-            float colBot = noDock ? H - m : punKY - 8;
-            punWX = rx; punWY = 8; punWW = rw; punWH = Math.max(118, Math.min(150, H * 0.25f));
-            punPX = rx; punPY = punWY + punWH + 8; punPW = rw; punPH = 190;
-            punAX = rx; punAY = punPY + punPH + 8; punAW = rw; punAH = Math.max(104, colBot - punAY);
+            float colBot = noDock ? H - m : punKY - 4;
+            punWX = rx; punWY = 6; punWW = rw; punWH = Math.max(122, Math.min(164, H * 0.26f));
+            punPX = rx; punPY = punWY + punWH + 6; punPW = rw; punPH = 190;
+            punAX = rx; punAY = punPY + punPH + 6; punAW = rw; punAH = Math.max(104, colBot - punAY);
             float gd = Math.max(150, Math.min(190, H * 0.32f));
             punGW = punGH = gd; punGX = 14; punGY = colBot - gd;
-            punTX = punGX + gd + 10; punTY = colBot - 48;
-            punTW = Math.max(120, Math.min(330, rx - 10 - punTX)); punTH = 48;
-            punNX = 12; punNY = 48; punNW = Math.min(318, rx - 24); punNH = 82;
-            punSX = 12; punSY = 48; punSW = Math.min(300, rx - 24); punSH = 40;
-            punBX = 12; punBY = 8; punBW = 330; punBH = 34;
-            punLX = 10; punLY = 136; punLW = 38; punLH = 122;
+            punTX = punGX + gd + 10; punTY = colBot - 52;
+            punTW = Math.max(120, Math.min(330, rx - 10 - punTX)); punTH = 52;
+            punNX = 12; punNY = 60; punNH = 86;
+            punSX = 12; punSY = 60; punSW = Math.min(300, rx - 24); punSH = 42;
+            punNW = punSW;   // la caja de navegación ocupa el mismo hueco que la píldora de búsqueda (las píldoras de Corán/división quedan libres)
+            punBX = 12; punBY = 4; punBW = rx - 12 - 8; punBH = 52;
+            // 1.0.39: riel más ancho y alto (botones de 48) y caja de capas de 54; termina por encima del medidor
+            punLX = 10; punLY = 148; punLW = 54; punLH = 144;
         } else {
-            punBX = 12; punBY = 8; punBW = W0 - 24; punBH = 34;
-            punNX = 12; punNY = 48; punNW = Math.min(420, W0 - 24); punNH = 82;
-            punSX = 12; punSY = 48; punSW = Math.min(300, W0 - 90); punSH = 40;
-            punLX = W0 - 12 - 40; punLY = 46; punLW = 40; punLH = 118;
-            punWX = 12; punWY = 98; punWW = W0 - 76; punWH = 140;
-            punPX = 12; punPY = punWY + punWH + 8; punPW = W0 - 24; punPH = 190;
-            punAX = 12; punAY = punPY + punPH + 8; punAW = W0 - 24; punAH = 140;
+            punSX = 12; punSY = 60; punSW = Math.min(300, W0 - 90); punSH = 42;
+            punNX = punSX; punNY = punSY; punNW = punSW; punNH = 86;
+            punLX = W0 - 12 - 54; punLY = 60; punLW = 54; punLH = 144;
+            punWX = 12; punWY = 152; punWW = W0 - 86; punWH = 156;
+            punPX = 12; punPY = punWY + punWH + 6; punPW = W0 - 24; punPH = 190;
+            punAX = 12; punAY = punPY + punPH + 6; punAW = W0 - 24; punAH = 150;
+            punBX = 12; punBY = 6; punBW = W0 - 24; punBH = 52;
             punKH = noDock ? 0 : 64;
             punKW = W0 - 24;
             punKX = 12;
@@ -12428,21 +12429,21 @@ public class Main extends Activity {
         LinearLayout tc = new LinearLayout(this);
         tc.setOrientation(LinearLayout.VERTICAL);
         tc.setGravity(Gravity.CENTER_VERTICAL);
-        TextView kEn = tv("KUWAIT", 8.3f, Punisher.gold(LIGHT), true);
+        TextView kEn = tv("KUWAIT", 12.5f, Punisher.gold(LIGHT), true);
         kEn.setLetterSpacing(0.22f);
         kEn.setIncludeFontPadding(false);
-        LinearLayout.LayoutParams klp1 = new LinearLayout.LayoutParams(-2, (int) (11 * s));
-        klp1.bottomMargin = (int) (2 * s);
+        LinearLayout.LayoutParams klp1 = new LinearLayout.LayoutParams(-2, (int) (17 * s));
+        klp1.bottomMargin = (int) (3 * s);
         tc.addView(kEn, klp1);
-        TextView kAr = tv("Kuwait", 13.5f, Punisher.txt(LIGHT), true);
+        TextView kAr = tv("Kuwait", 23f, Punisher.txt(LIGHT), true);
         kAr.setIncludeFontPadding(false);
-        tc.addView(kAr, new LinearLayout.LayoutParams(-2, (int) (17 * s)));
+        tc.addView(kAr, new LinearLayout.LayoutParams(-2, (int) (29 * s)));
         LinearLayout sig = new LinearLayout(this);
         sig.setGravity(Gravity.CENTER_VERTICAL);
         otSig = new Otis.Signal(this, s);
         otSig.setColor(Punisher.gold(LIGHT));
-        sig.addView(otSig, ntLP(18, 14, 2, 1));
-        otNetTv = tv("", 10.5f, Punisher.soft(LIGHT), true);
+        sig.addView(otSig, ntLP(32, 24, 3, 3));
+        otNetTv = tv("", 16f, Punisher.soft(LIGHT), true);
         sig.addView(otNetTv, new LinearLayout.LayoutParams(-2, -2));
 
         Runnable wifiTap = new Runnable() { public void run() { toggleWifi(); } };
@@ -12450,14 +12451,14 @@ public class Main extends Activity {
         Runnable btTap = new Runnable() { public void run() { toggleBt(); } };
         Runnable btHold = new Runnable() { public void run() { openSettingsPage(Settings.ACTION_BLUETOOTH_SETTINGS, new Runnable() { public void run() { openSystemSettings(); } }); } };
         boolean si = prefs.getBoolean("status_icons", true);
-        FrameLayout wf = si ? punIconBox("wifi", 15, wifiTap, wifiHold) : null;
+        FrameLayout wf = si ? punIconBox("wifi", 29, wifiTap, wifiHold) : null;
         wifiIc = wf != null ? (ImageView) wf.getChildAt(0) : null;
-        FrameLayout btF = si ? punIconBox("bluetooth", 15, btTap, btHold) : null;
+        FrameLayout btF = si ? punIconBox("bluetooth", 29, btTap, btHold) : null;
         btIc = btF != null ? (ImageView) btF.getChildAt(0) : null;
 
         FrameLayout pf = new FrameLayout(this);
         punTopPin = new Punisher.Glyph(this, Punisher.Glyph.PIN, s, Punisher.gold(LIGHT));
-        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (14 * s), (int) (14 * s));
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams((int) (29 * s), (int) (29 * s));
         plp.gravity = Gravity.CENTER;
         pf.addView(punTopPin, plp);
         pf.setContentDescription(I18n.t("My location"));
@@ -12471,22 +12472,35 @@ public class Main extends Activity {
 
         java.util.ArrayList<View> vs = new java.util.ArrayList<View>();
         java.util.ArrayList<LinearLayout.LayoutParams> lps = new java.util.ArrayList<LinearLayout.LayoutParams>();
-        vs.add(em); lps.add(ntLP(30, 34, 0, 7));
-        vs.add(bar); lps.add(ntLP(1.5f, 24, 0, 8));
-        vs.add(tc); lps.add(ntLP(-2, -2, 0, 12));
-        vs.add(sig); lps.add(ntLP(-2, -2, 0, 5));
-        if (wf != null) { vs.add(wf); lps.add(ntLP(24, 28, 1, 1)); }
-        if (btF != null) { vs.add(btF); lps.add(ntLP(24, 28, 1, 1)); }
-        vs.add(pf); lps.add(ntLP(22, 24, 1, 0));
+        vs.add(em); lps.add(ntLP(46, 48, 0, 12));
+        vs.add(bar); lps.add(ntLP(2, 38, 0, 12));
+        vs.add(tc); lps.add(ntLP(-2, -2, 0, 16));
+        vs.add(sig); lps.add(ntLP(-2, -2, 0, 0));
+        // el hueco libre de la cabecera separa la marca (izquierda) de los estados y el pin (extremo derecho)
+        View hsp = new View(this);
+        vs.add(hsp); lps.add(new LinearLayout.LayoutParams(0, 1, 1f));
+        if (wf != null) { vs.add(wf); lps.add(ntLP(46, 46, 2, 2)); }
+        if (btF != null) { vs.add(btF); lps.add(ntLP(46, 46, 2, 2)); }
+        vs.add(pf); lps.add(ntLP(46, 46, 2, 0));
         if (noDock && !dockAutoHid) {
-            FrameLayout apps = faroIconBtn(Faro.I_APPS, 28, 16, 0);
+            FrameLayout apps = faroIconBtn(Faro.I_APPS, 46, 26, 0);
             if (apps.getTag() instanceof Faro.Icon) ((Faro.Icon) apps.getTag()).setColor(Punisher.soft(LIGHT));
             apps.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openDrawer(); } });
-            vs.add(apps); lps.add(ntLP(28, 28, 4, 0));
+            vs.add(apps); lps.add(ntLP(46, 46, 6, 0));
         }
         // el orden de vs es ya el visual (emblema a la izquierda en ambos idiomas, como en la referencia)
         for (int i = 0; i < vs.size(); i++) row.addView(vs.get(i), lps.get(i));
         place(board, row, punBX, punBY, punBW, punBH);
+
+        // 1.0.39: Corán y división de pantalla en la cabecera, como en el resto de los temas (junto a la píldora de búsqueda)
+        LinearLayout pills = new LinearLayout(this);
+        pills.setGravity(Gravity.CENTER_VERTICAL);
+        addQuranPill(pills, 0, 100, true, 1.45f);
+        addSplitPill(pills, 8, 110, true, 1.45f);
+        float px0 = punSX + punSW + 10;
+        float px1 = punBX + punBW;
+        if (vertical && punLX > px0) px1 = Math.min(px1, punLX - 6);
+        place(board, pills, px0, punSY, Math.max(0, px1 - px0), punSH);
 
         h.removeCallbacks(phoneAskRun);
         h.postDelayed(phoneAskRun, 1200);
@@ -12500,21 +12514,21 @@ public class Main extends Activity {
         LinearLayout pill = new LinearLayout(this);
         pill.setGravity(Gravity.CENTER_VERTICAL);
         pill.setBackground(Punisher.box((punSH / 2f) * s, 1.1f * s, LIGHT, LIGHT ? 0xF7FFFFFF : 0xF2142033, LIGHT ? 0xEEEAF1FA : 0xE60B1423));
-        pill.setPadding((int) (12 * s), 0, (int) (12 * s), 0);
-        faroPillTv = tv("", 13.5f, Punisher.txt(LIGHT), true);
-        autoShrink(faroPillTv, 10f, 13.5f);
+        pill.setPadding((int) (14 * s), 0, (int) (14 * s), 0);
+        faroPillTv = tv("", 15.5f, Punisher.txt(LIGHT), true);
+        autoShrink(faroPillTv, 11.5f, 15.5f);
         faroPillIc = new Faro.Icon(this, Faro.I_SEARCH, Punisher.pillIcon(LIGHT));
-        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (22 * s), (int) (22 * s));
         if (uiRtl) {
             faroPillTv.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-            tlp.rightMargin = (int) (8 * s);
+            tlp.rightMargin = (int) (9 * s);
             pill.addView(faroPillTv, tlp);
             pill.addView(faroPillIc, ilp);
         } else {
             faroPillTv.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
-            tlp.leftMargin = (int) (8 * s);
+            tlp.leftMargin = (int) (9 * s);
             pill.addView(faroPillIc, ilp);
             pill.addView(faroPillTv, tlp);
         }
@@ -12529,7 +12543,7 @@ public class Main extends Activity {
         pill.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) { pickFor("nav_app", "Navigation"); return true; }
         });
-        mapTagTv = tv("", 13, Punisher.txt(LIGHT), true);
+        mapTagTv = tv("", 14.5f, Punisher.txt(LIGHT), true);
         mapTagBox = pill;
         navSearchBtn = null;
         navMicBtn = null;
@@ -12545,7 +12559,7 @@ public class Main extends Activity {
         place(board, punNavBox, punNX, punNY, punNW, punNH);
         punNavBox.setVisibility(View.GONE);
         float w = punNW, hh = punNH;
-        float d = Math.min(hh - 14, 54);
+        float d = Math.min(hh - 16, 62);
         FrameLayout tb = new FrameLayout(this);
         GradientDrawable tg = new GradientDrawable();
         tg.setColor(LIGHT ? 0xFFF6F8FC : 0xFF0B1526);
@@ -12561,22 +12575,22 @@ public class Main extends Activity {
         float tw = Math.max(60, tx1 - tx0);
         int gEnd = (uiRtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL;
         int gh = uiRtl ? Gravity.RIGHT : Gravity.LEFT;
-        float ty = Math.max(6, (hh - 62) / 2f);
-        punStepDistTv = tv("", 19f, Punisher.txt(LIGHT), true);
+        float ty = Math.max(4, (hh - 71) / 2f);
+        punStepDistTv = tv("", 23f, Punisher.txt(LIGHT), true);
         punStepDistTv.setGravity(gEnd);
         fitOneLine(punStepDistTv);
-        autoShrink(punStepDistTv, 12f, 19f);
-        place(punNavBox, punStepDistTv, tx0, ty, tw, 26);
-        punStepInstrTv = tv("", 11.5f, Punisher.soft(LIGHT), false);
+        autoShrink(punStepDistTv, 15f, 23f);
+        place(punNavBox, punStepDistTv, tx0, ty, tw, 30);
+        punStepInstrTv = tv("", 14.5f, Punisher.soft(LIGHT), false);
         punStepInstrTv.setGravity(gh);
         fitOneLine(punStepInstrTv);
-        autoShrink(punStepInstrTv, 8.5f, 11.5f);
-        place(punNavBox, punStepInstrTv, tx0, ty + 27, tw, 17);
-        punRoadTv = tv("", 11.5f, Punisher.gold(LIGHT), false);
+        autoShrink(punStepInstrTv, 11f, 14.5f);
+        place(punNavBox, punStepInstrTv, tx0, ty + 31, tw, 20);
+        punRoadTv = tv("", 14f, Punisher.gold(LIGHT), false);
         punRoadTv.setGravity(gh);
         fitOneLine(punRoadTv);
-        autoShrink(punRoadTv, 8.5f, 11.5f);
-        place(punNavBox, punRoadTv, tx0, ty + 46, tw, 17);
+        autoShrink(punRoadTv, 11f, 14f);
+        place(punNavBox, punRoadTv, tx0, ty + 52, tw, 19);
         punNavBox.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openNavMenu(); } });
     }
 
@@ -12591,117 +12605,123 @@ public class Main extends Activity {
         punClock = true;
         int gEnd = (uiRtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL;
         int gh = uiRtl ? Gravity.RIGHT : Gravity.LEFT;
-        float cw = Math.max(86, Math.min(102, w * 0.29f));
-        float clockX = uiRtl ? w - 8 - cw : 8;
-        float cy0 = Math.max(6, (hh - 88) / 2f);
-        float hzGap = Math.max(6, Math.min(18, (hh - 88) * 0.25f));
-        float cy = cy0 + hzGap;
+        int gOutV = (uiRtl ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL;
 
+        // franja superior: [fecha / hijri] …… [luna + hora]
         greetTv = tv("", 11, Punisher.soft(LIGHT), false);
-        dateTv = tv("", 11.5f, Punisher.gold(LIGHT), false);
-        dateTv.setGravity(gEnd);
-        fitOneLine(dateTv);
-        autoShrink(dateTv, 8f, 11.5f);
-        timeTv = clockTv("", 27, Punisher.txt(LIGHT), true);
+        float bandY = 5;
+        float cw = Math.min(112, w * 0.30f);
+        float clockX = uiRtl ? w - 8 - cw : 8;
+        timeTv = clockTv("", 31, Punisher.txt(LIGHT), true);
         timeTv.setGravity(gEnd);
         fitOneLine(timeTv);
-        autoShrink(timeTv, 16f, 27f);
-        prayerHijriTv = tv("", 10.4f, Punisher.soft(LIGHT), false);
-        prayerHijriTv.setGravity(gEnd);
-        fitOneLine(prayerHijriTv);
-        autoShrink(prayerHijriTv, 8f, 10.4f);
-        punWxCityTv = tv("Kuwait", 12f, Punisher.txt(LIGHT), true);
-        punWxCityTv.setGravity(gEnd);
-        fitOneLine(punWxCityTv);
-        autoShrink(punWxCityTv, 8.5f, 12f);
-        punWxTv = tv("--°", 25f, Punisher.txt(LIGHT), true);
-        punWxTv.setGravity(gEnd);
-        fitOneLine(punWxTv);
-        autoShrink(punWxTv, 15f, 25f);
-        punWxDescTv = tv("Weather", 10.8f, Punisher.soft(LIGHT), false);
-        punWxDescTv.setGravity(gh);
-        fitOneLine(punWxDescTv);
-        autoShrink(punWxDescTv, 7.5f, 10.8f);
-        punWxHiLoTv = tv("", 9.4f, Punisher.mut(LIGHT), false);
-        punWxHiLoTv.setGravity(gh);
-        fitOneLine(punWxHiLoTv);
-        autoShrink(punWxHiLoTv, 6.8f, 9.4f);
-
-        // reloj: luna/estrella + hora, fecha, línea y fecha hijri
+        autoShrink(timeTv, 21f, 31f);
+        place(card, timeTv, clockX, bandY, cw, 37);
         Punisher.Glyph moon = new Punisher.Glyph(this, Punisher.Glyph.MOONSTAR, s, Punisher.gold(LIGHT));
-        place(card, moon, uiRtl ? clockX : clockX + cw - 20, cy + 3, 20, 20);
-        place(card, timeTv, uiRtl ? clockX + 22 : clockX, cy, cw - 22, 28);
-        place(card, dateTv, clockX, cy + 31, cw, 16);
-        View hl = new View(this);
-        hl.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.45f));
-        place(card, hl, clockX + 4, cy + 51, cw - 8, 1);
-        place(card, prayerHijriTv, clockX, cy + 56, cw, 15);
+        place(card, moon, uiRtl ? clockX - 25 : clockX + cw + 3, bandY + 8, 22, 22);
+        float dw = Math.max(120, w - 16 - cw - 26 - 10);
+        float dateX = uiRtl ? 8 : w - 8 - dw;
+        dateTv = tv("", 13.5f, Punisher.gold(LIGHT), false);
+        dateTv.setGravity(gOutV);
+        fitOneLine(dateTv);
+        autoShrink(dateTv, 10f, 13.5f);
+        place(card, dateTv, dateX, bandY, dw, 20);
+        prayerHijriTv = tv("", 12.5f, Punisher.soft(LIGHT), false);
+        prayerHijriTv.setGravity(gOutV);
+        fitOneLine(prayerHijriTv);
+        autoShrink(prayerHijriTv, 9.5f, 12.5f);
+        place(card, prayerHijriTv, dateX, bandY + 20, dw, 18);
 
+        float bodyY = 46;
         if (wxOn) {
-            View sep1 = new View(this);
-            sep1.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.30f));
-            place(card, sep1, uiRtl ? clockX - 6 : clockX + cw + 5, cy - 2, 1, hh - 2 * cy + 4);
-            float tw = Math.max(64, Math.min(78, w * 0.225f));
-            float icW = Math.max(22, Math.min(28, w * 0.08f));
-            float xt0 = uiRtl ? clockX - 12 - tw : clockX + cw + 12;
-            float xt1 = xt0 + tw;
-            float xIc = uiRtl ? xt0 - 6 - icW : xt1 + 6;
-            float sep2x = uiRtl ? xIc - 6 : xIc + icW + 5;
-            float gx = uiRtl ? 8 : sep2x + 6;
-            float gridW = uiRtl ? (sep2x - 6 - 8) : (w - 8 - gx);
-            View sep2 = new View(this);
-            sep2.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.30f));
-            place(card, sep2, sep2x, cy - 2, 1, hh - 2 * cy + 4);
-            // ciudad + pin
-            place(card, punWxCityTv, uiRtl ? xt0 : xt0 + 13, cy, tw - 13, 16);
-            Punisher.Glyph pin = new Punisher.Glyph(this, Punisher.Glyph.PIN, s, Punisher.gold(LIGHT));
-            place(card, pin, uiRtl ? xt1 - 12 : xt0, cy + 1, 12, 13);
-            place(card, punWxTv, xt0, cy + 15, tw, 29);
-            place(card, punWxDescTv, xt0, cy + 45, tw, 15);
-            place(card, punWxHiLoTv, xt0, cy + 60, tw, 14);
-            punWxIc = new Faro.Icon(this, Faro.I_SUN, Punisher.gold(LIGHT));
-            place(card, punWxIc, xIc, cy + 14, icW, icW);
+            punWxCityTv = tv("Kuwait", 15f, Punisher.txt(LIGHT), true);
+            punWxCityTv.setGravity(gEnd);
+            fitOneLine(punWxCityTv);
+            autoShrink(punWxCityTv, 11f, 15f);
+            punWxTv = tv("--°", 31f, Punisher.txt(LIGHT), true);
+            punWxTv.setGravity(gEnd);
+            fitOneLine(punWxTv);
+            autoShrink(punWxTv, 20f, 31f);
+            punWxDescTv = tv("Weather", 14f, Punisher.soft(LIGHT), false);
+            punWxDescTv.setGravity(gh);
+            fitOneLine(punWxDescTv);
+            autoShrink(punWxDescTv, 10f, 14f);
+            punWxHiLoTv = tv("", 13f, Punisher.mut(LIGHT), false);
+            punWxHiLoTv.setGravity(gh);
+            fitOneLine(punWxHiLoTv);
+            autoShrink(punWxHiLoTv, 9.5f, 13f);
 
-            // rejilla 2×2: viento, lluvia, humedad, sensación
-            float gY = cy - 2;
-            float cellH = Math.max(38, Math.min(46, (hh - 2 * gY - 2) / 2f));
+            float iconS = 40;
+            float tw = Math.min(124, Math.max(104, w * 0.30f));
+            float textX = uiRtl ? (w - 8 - iconS - 6 - tw) : (8 + iconS + 6);
+            float iconX = uiRtl ? (w - 8 - iconS) : 8;
+            float divX = uiRtl ? (textX - 8) : (textX + tw + 8);
+            float gridW = uiRtl ? Math.max(120, Math.min(260, divX - 16)) : Math.max(120, Math.min(260, w - 8 - (divX + 8)));
+            float gridX = uiRtl ? 8 : (w - 8 - gridW);
+            View div = new View(this);
+            div.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.30f));
+            place(card, div, divX, bodyY + 2, 1, Math.max(30, hh - bodyY - 8));
+            // ciudad + pin
+            place(card, punWxCityTv, uiRtl ? textX : textX + 16, bodyY, tw - 16, 21);
+            Punisher.Glyph pin = new Punisher.Glyph(this, Punisher.Glyph.PIN, s, Punisher.gold(LIGHT));
+            place(card, pin, uiRtl ? textX + tw - 15 : textX, bodyY + 2, 15, 16);
+            place(card, punWxTv, textX, bodyY + 21, tw, 40);
+            place(card, punWxDescTv, textX, bodyY + 62, tw, 20);
+            place(card, punWxHiLoTv, textX, bodyY + 83, tw, 18);
+            punWxIc = new Faro.Icon(this, Faro.I_SUN, Punisher.gold(LIGHT));
+            place(card, punWxIc, iconX, bodyY + Math.max(0, (hh - bodyY - 8 - iconS) / 2f), iconS, iconS);
+
+            // rejilla 2×2: viento, lluvia, humedad, sensación (1.0.39: etiquetas, íconos y valores más grandes, llenando el hueco)
+            float gY = bodyY;
+            float cellH = Math.max(42, Math.min(56, (hh - gY - 6) / 2f));
             float cellW = gridW / 2f;
             String[] lbl = {"Wind", "Rain", "Humidity", "Feels like"};
             String[] icn = {"air", "umbrella", "water_drop", "thermostat"};
             TextView[] vals = new TextView[4];
             for (int i = 0; i < 4; i++) {
                 int rw = i / 2, cl = i % 2;   // cl 0 = más cercano a la zona de clima
-                float cx = uiRtl ? (gx + gridW - (cl + 1) * cellW) : (gx + cl * cellW);
+                float cx = uiRtl ? (gridX + gridW - (cl + 1) * cellW) : (gridX + cl * cellW);
                 float ry = gY + rw * cellH;
-                FrameLayout ic = new FrameLayout(this);
-                ImageView iv = icon(icn[i], 11);
+                LinearLayout cell = new LinearLayout(this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setGravity(Gravity.CENTER_HORIZONTAL | Gravity.CENTER_VERTICAL);
+                LinearLayout top = new LinearLayout(this);
+                top.setGravity(Gravity.CENTER_VERTICAL);
+                ImageView iv = icon(icn[i], 17);
                 iv.setColorFilter(Punisher.gold(LIGHT));
-                FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams((int) (11 * s), (int) (11 * s));
-                ilp.gravity = Gravity.CENTER;
-                ic.addView(iv, ilp);
-                place(card, ic, cx, ry + 1, cellW, 13);
-                TextView l = tv(lbl[i], 8.2f, Punisher.mut(LIGHT), false);
-                l.setGravity(Gravity.CENTER);
+                TextView l = tv(lbl[i], 12.5f, Punisher.mut(LIGHT), false);
+                l.setGravity(Gravity.CENTER_VERTICAL);
                 fitOneLine(l);
-                autoShrink(l, 6.4f, 8.2f);
-                place(card, l, cx, ry + 14, cellW, 11);
-                TextView v = tv("—", 9.8f, Punisher.txt(LIGHT), true);
+                autoShrink(l, 9.5f, 12.5f);
+                LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(-2, -2);
+                if (uiRtl) {
+                    llp.rightMargin = (int) (5 * s);
+                    top.addView(l, llp);
+                    top.addView(iv, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
+                } else {
+                    llp.leftMargin = (int) (5 * s);
+                    top.addView(iv, new LinearLayout.LayoutParams((int) (17 * s), (int) (17 * s)));
+                    top.addView(l, llp);
+                }
+                cell.addView(top, new LinearLayout.LayoutParams(-2, (int) (20 * s)));
+                TextView v = tv("—", 16.5f, Punisher.txt(LIGHT), true);
                 v.setGravity(Gravity.CENTER);
                 fitOneLine(v);
-                autoShrink(v, 7f, 9.8f);
-                place(card, v, cx, ry + 25, cellW, 15);
+                autoShrink(v, 11.5f, 16.5f);
+                cell.addView(v, new LinearLayout.LayoutParams(-1, (int) (23 * s)));
+                place(card, cell, cx, ry, cellW, cellH);
                 vals[i] = v;
             }
             punG1V = vals[0]; punG2V = vals[1]; punG3V = vals[2]; punG4V = vals[3];
         } else {
             // sin clima: la tarjeta queda de reloj con el saludo en el espacio libre
-            TextView gtv = tv("", 18f, Punisher.txt(LIGHT), true);
+            TextView gtv = tv("", 24f, Punisher.txt(LIGHT), true);
             gtv.setGravity(gEnd);
             fitOneLine(gtv);
-            autoShrink(gtv, 11f, 18f);
+            autoShrink(gtv, 15f, 24f);
             gtv.setText(greetingText());
-            if (uiRtl) place(card, gtv, 8, (hh - 32) / 2f, clockX - 18, 32);
-            else place(card, gtv, clockX + cw + 10, (hh - 32) / 2f, w - (clockX + cw + 10) - 8, 32);
+            if (uiRtl) place(card, gtv, 8, bodyY, clockX - 34, hh - bodyY - 8);
+            else place(card, gtv, clockX + cw + 10, bodyY, w - (clockX + cw + 10) - 8, hh - bodyY - 8);
             punGreetBigTv = gtv;
         }
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showWeatherDetail(); } });
@@ -12751,58 +12771,64 @@ public class Main extends Activity {
         int gh = uiRtl ? Gravity.RIGHT : Gravity.LEFT;
         View.OnClickListener om = new View.OnClickListener() { public void onClick(View v) { openMosqueMap(); } };
 
-        float msW = 58, msH = 50;
+        float msW = 64, msH = 54;
         Otis.Mosque msq = new Otis.Mosque(this, s, LIGHT);
         place(card, msq, uiRtl ? w - 8 - msW : 8, 2, msW, msH);
         float lx = uiRtl ? w - 8 - msW - 8 : 8 + msW + 8;
-        float titleW = Math.min(180, w * 0.5f);
-        TextView title = tv("Prayer times", 16.5f, Punisher.txt(LIGHT), true);
+        float titleW = Math.min(220, w * 0.55f);
+        TextView title = tv("Prayer times", 19f, Punisher.txt(LIGHT), true);
         title.setGravity(gEnd);
         fitOneLine(title);
-        autoShrink(title, 11f, 16.5f);
-        place(card, title, uiRtl ? lx - titleW : lx, 8, titleW, 23);
+        autoShrink(title, 13f, 19f);
+        place(card, title, uiRtl ? lx - titleW : lx, 6, titleW, 26);
         // ubicación: [pin] [lugar] • [الكويت]  (en pantalla, de izquierda a derecha)
-        float subW = Math.min(190, w * 0.55f);
+        float subW = Math.min(230, w * 0.62f);
         LinearLayout sub = new LinearLayout(this);
         sub.setGravity((uiRtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-        prayerPlaceTv = tv(prayerPlace(), 11f, Punisher.gold(LIGHT), false);
+        prayerPlaceTv = tv(prayerPlace(), 13.5f, Punisher.gold(LIGHT), false);
         fitOneLine(prayerPlaceTv);
-        prayerPlaceTv.setMaxWidth((int) (104 * s));
-        autoShrink(prayerPlaceTv, 8f, 11f);
-        TextView dot = tv("•", 11f, Punisher.gold(LIGHT), false);
-        TextView kuw = tv("Kuwait", 11f, Punisher.gold(LIGHT), true);
+        prayerPlaceTv.setMaxWidth((int) (128 * s));
+        autoShrink(prayerPlaceTv, 10.5f, 13.5f);
+        TextView dot = tv("•", 13.5f, Punisher.gold(LIGHT), false);
+        TextView kuw = tv("Kuwait", 13.5f, Punisher.gold(LIGHT), true);
         FrameLayout pinF = new FrameLayout(this);
         Punisher.Glyph pin = new Punisher.Glyph(this, Punisher.Glyph.PIN, s, Punisher.gold(LIGHT));
-        FrameLayout.LayoutParams pinLp = new FrameLayout.LayoutParams((int) (11 * s), (int) (11 * s));
+        FrameLayout.LayoutParams pinLp = new FrameLayout.LayoutParams((int) (13 * s), (int) (13 * s));
         pinLp.gravity = Gravity.CENTER;
         pinF.addView(pin, pinLp);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(-2, -2);
-        dlp.leftMargin = (int) (4 * s); dlp.rightMargin = (int) (4 * s);
+        dlp.leftMargin = (int) (5 * s); dlp.rightMargin = (int) (5 * s);
         if (uiRtl) {
-            sub.addView(pinF, new LinearLayout.LayoutParams((int) (14 * s), (int) (16 * s)));
+            sub.addView(pinF, new LinearLayout.LayoutParams((int) (16 * s), (int) (18 * s)));
             sub.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-2, -2));
             sub.addView(dot, dlp);
             sub.addView(kuw, new LinearLayout.LayoutParams(-2, -2));
         } else {
-            sub.addView(pinF, new LinearLayout.LayoutParams((int) (14 * s), (int) (16 * s)));
+            sub.addView(pinF, new LinearLayout.LayoutParams((int) (16 * s), (int) (18 * s)));
             sub.addView(kuw, new LinearLayout.LayoutParams(-2, -2));
             sub.addView(dot, dlp);
             sub.addView(prayerPlaceTv, new LinearLayout.LayoutParams(-2, -2));
         }
-        place(card, sub, uiRtl ? lx - subW : lx, 31, subW, 18);
-        ImageView chev = icon("chevron_right", 16);
+        place(card, sub, uiRtl ? lx - subW : lx, 33, subW, 22);
+        ImageView chev = icon("chevron_right", 18);
         chev.setColorFilter(Punisher.gold(LIGHT));
         if (uiRtl) chev.setRotation(180f);
-        place(card, chev, uiRtl ? 8 : w - 8 - 16, 13, 16, 16);
+        place(card, chev, uiRtl ? 6 : w - 6 - 18, 14, 18, 18);
         chev.setOnClickListener(om);
         title.setOnClickListener(om);
         View hl = new View(this);
         hl.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.28f));
-        place(card, hl, 10, 55, w - 20, 1);
+        place(card, hl, 10, 58, w - 20, 1);
 
         // seis columnas
         float colW = (w - 20) / 6f;
-        float cy0 = 60, ch = Math.max(60, Math.min(84, hh - 102));
+        float cy0 = 63, ch = Math.max(60, Math.min(96, hh - 102));
+        boolean bigCol = ch >= 76;
+        float glyphS = bigCol ? 24 : 18;
+        float nmSize = bigCol ? 13.5f : 11.5f;
+        float tmSize = bigCol ? 17f : 14.5f;
+        float nmH = bigCol ? 18 : 16, tmH = bigCol ? 22 : 19;
+        float gy0 = Math.max(2, (ch - (glyphS + 2 + nmH + tmH)) / 2f);
         final int[] pg = {Punisher.Glyph.MOON, Punisher.Glyph.SUNRISE, Punisher.Glyph.SUN, Punisher.Glyph.CLOUD, Punisher.Glyph.SUNSET, Punisher.Glyph.MOON};
         int dk = 0xFF1B1408;
         for (int i = 0; i < 5; i++) {
@@ -12827,46 +12853,46 @@ public class Main extends Activity {
                 place(col, bg, 2, 0, colW - 4, ch);
                 View hair = new View(this);
                 hair.setBackgroundColor(0x33FFFFFF);
-                place(col, hair, colW * 0.48f, 9, colW * 0.04f, 6);
+                place(col, hair, colW * 0.48f, gy0 + 2, colW * 0.04f, 6);
             }
             Punisher.Glyph gl = new Punisher.Glyph(this, pg[i], s, hi ? dk : Punisher.gold(LIGHT));
-            place(col, gl, (colW - 18) / 2f, Math.max(5, ch * 0.08f), 18, 18);
-            TextView nm = tv(pLabel(i), 11f, hi ? dk : Punisher.txt(LIGHT), hi);
+            place(col, gl, (colW - glyphS) / 2f, gy0, glyphS, glyphS);
+            TextView nm = tv(pLabel(i), nmSize, hi ? dk : Punisher.txt(LIGHT), hi);
             nm.setGravity(Gravity.CENTER);
             fitOneLine(nm);
-            autoShrink(nm, 8f, 11f);
-            place(col, nm, 0, ch * 0.34f, colW, 15);
-            TextView tm = tv(ntHm(t != null ? t[i] : Double.NaN, h24), 13.5f, hi ? dk : Punisher.soft(LIGHT), true);
+            autoShrink(nm, nmSize - 3f, nmSize);
+            place(col, nm, 0, gy0 + glyphS + 2, colW, nmH);
+            TextView tm = tv(ntHm(t != null ? t[i] : Double.NaN, h24), tmSize, hi ? dk : Punisher.soft(LIGHT), true);
             tm.setGravity(Gravity.CENTER);
             fitOneLine(tm);
-            autoShrink(tm, 9.5f, 13.5f);
-            place(col, tm, 0, ch * 0.34f + 16, colW, 19);
+            autoShrink(tm, tmSize - 4.5f, tmSize);
+            place(col, tm, 0, gy0 + glyphS + 2 + nmH, colW, tmH);
         }
         View hl2 = new View(this);
         hl2.setBackgroundColor(Aurora.a(Punisher.gold(LIGHT), 0.28f));
-        place(card, hl2, 10, cy0 + ch + 6, w - 20, 1);
+        place(card, hl2, 10, cy0 + ch + 4, w - 20, 1);
 
         // fila inferior: cuenta atrás | «faltan … para …» | barra
-        float by = cy0 + ch + 10, bh = Math.max(16, Math.min(22, hh - by - 4));
-        float cw2 = 80, nw = Math.min(118, w * 0.34f);
-        prayerCountTv = tv("", 15f, Punisher.gold(LIGHT), true);
+        float by = cy0 + ch + 8, bh = Math.max(18, Math.min(26, hh - by - 4));
+        float cw2 = 96, nw = Math.min(140, w * 0.36f);
+        prayerCountTv = tv("", 18f, Punisher.gold(LIGHT), true);
         prayerCountTv.setGravity(gEnd);
         fitOneLine(prayerCountTv);
-        autoShrink(prayerCountTv, 11f, 15f);
-        punNextNameTv = tv("", 11f, Punisher.soft(LIGHT), false);
+        autoShrink(prayerCountTv, 13f, 18f);
+        punNextNameTv = tv("", 13.5f, Punisher.soft(LIGHT), false);
         punNextNameTv.setGravity(gEnd);
         fitOneLine(punNextNameTv);
-        autoShrink(punNextNameTv, 7.5f, 11f);
+        autoShrink(punNextNameTv, 10f, 13.5f);
         punPrayBar = new Faro.Timeline(this, s, LIGHT ? 0x2A141B2A : 0x33FFFFFF, Punisher.gold(LIGHT));
         float barW = Math.max(50, w - 20 - cw2 - nw - 16);
         if (uiRtl) {
             place(card, prayerCountTv, w - 10 - cw2, by, cw2, bh);
             place(card, punNextNameTv, w - 10 - cw2 - 6 - nw, by, nw, bh);
-            place(card, punPrayBar, 12, by + bh / 2f - 4, barW, 8);
+            place(card, punPrayBar, 12, by + bh / 2f - 5, barW, 10);
         } else {
             place(card, prayerCountTv, 10, by, cw2, bh);
             place(card, punNextNameTv, 10 + cw2 + 6, by, nw, bh);
-            place(card, punPrayBar, 10 + cw2 + 6 + nw + 10, by + bh / 2f - 4, barW, 8);
+            place(card, punPrayBar, 10 + cw2 + 6 + nw + 10, by + bh / 2f - 5, barW, 10);
         }
         card.setOnClickListener(om);
         FrameLayout page2 = new FrameLayout(this);
@@ -12881,72 +12907,87 @@ public class Main extends Activity {
         final FrameLayout card = punCard(punAX, punAY, punAW, punAH, 16);
         if (otWinView != null) otWinView[3] = (View) card.getParent();
         float w = punAW, hh = punAH;
-        float d = Math.max(44, Math.min(hh - 54, w * 0.32f));
+        float d = Math.max(48, Math.min(hh - 56, w * 0.32f));
         playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
         playerArt.setTile(LIGHT ? 0xFFE4E8EE : 0xFF1C2C44);
         playerArt.setVizColor(Punisher.gold(LIGHT));
         place(card, playerArt, uiRtl ? w - 10 - d : 10, 8, d, d);
         int gEnd = (uiRtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL;
         int gh = uiRtl ? Gravity.RIGHT : Gravity.LEFT;
-        float connW = 44;
+        float connW = 66;
         float connX = uiRtl ? 10 : w - 10 - connW;
         float tx0 = uiRtl ? 10 + connW + 2 : 10 + d + 8;
         float tx1 = uiRtl ? w - 10 - d - 8 : w - 10 - connW - 2;
         float tw = Math.max(60, tx1 - tx0);
-        trackTv = tv("Nothing playing", 14.5f, Punisher.txt(LIGHT), true);
+        // 1.0.39: en vertical la tarjeta es ancha y baja: el texto queda junto al arte y la onda ocupa el hueco a su lado
+        boolean wide = tw >= 300;
+        float twT = wide ? Math.min(260, Math.max(150, tw * 0.45f)) : tw;
+        float txT = wide && uiRtl ? tx1 - twT : tx0;
+        trackTv = tv("Nothing playing", 17f, Punisher.txt(LIGHT), true);
         trackTv.setGravity(gEnd);
         fitOneLine(trackTv);
-        autoShrink(trackTv, 9.5f, 14.5f);
-        place(card, trackTv, tx0, 8, tw, 20);
-        artistTv = tv("Radio, Bluetooth or USB", 11.5f, Punisher.gold(LIGHT), false);
+        autoShrink(trackTv, 12f, 17f);
+        place(card, trackTv, txT, 6, twT, 23);
+        artistTv = tv("Radio, Bluetooth or USB", 13.5f, Punisher.gold(LIGHT), false);
         artistTv.setGravity(gh);
         fitOneLine(artistTv);
-        autoShrink(artistTv, 8.5f, 11.5f);
-        place(card, artistTv, tx0, 28, tw, 15);
-        sourceTv = tv("", 9.8f, Punisher.mut(LIGHT), false);
+        autoShrink(artistTv, 10.5f, 13.5f);
+        place(card, artistTv, txT, 30, twT, 18);
+        sourceTv = tv("", 11.5f, Punisher.mut(LIGHT), false);
         sourceTv.setGravity(gh);
         sourceTv.setSingleLine(true);
-        place(card, sourceTv, tx0, 44, tw, 14);
+        place(card, sourceTv, txT, 50, twT, 16);
         timePosTv = tv("", 8, Punisher.mut(LIGHT), false);
 
         LinearLayout conn = new LinearLayout(this);
         conn.setOrientation(LinearLayout.VERTICAL);
         conn.setGravity(Gravity.CENTER_HORIZONTAL);
-        ImageView bic = icon("bluetooth", 14);
+        ImageView bic = icon("bluetooth", 26);
         bic.setColorFilter(Punisher.gold(LIGHT));
-        conn.addView(bic, new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s)));
-        punConnTv = tv("", 9.8f, Punisher.soft(LIGHT), false);
+        conn.addView(bic, new LinearLayout.LayoutParams((int) (26 * s), (int) (26 * s)));
+        punConnTv = tv("", 13.5f, Punisher.soft(LIGHT), false);
         punConnTv.setGravity(Gravity.CENTER_HORIZONTAL);
         fitOneLine(punConnTv);
-        autoShrink(punConnTv, 7.5f, 9.8f);
-        conn.addView(punConnTv, new LinearLayout.LayoutParams(-1, -2));
-        place(card, conn, connX, 8, connW, 40);
+        autoShrink(punConnTv, 10.5f, 13.5f);
+        LinearLayout.LayoutParams connLp = new LinearLayout.LayoutParams(-1, -2);
+        connLp.topMargin = (int) (3 * s);
+        conn.addView(punConnTv, connLp);
+        place(card, conn, connX, 6, connW, 68);
 
         // onda + tiempos + línea de progreso
-        float wx0 = uiRtl ? 46 : tx0;
-        float wx1 = uiRtl ? tx1 : w - 56;
-        float waveW = Math.max(60, wx1 - wx0);
-        cdPosTv = tv("", 9.5f, Punisher.mut(LIGHT), false);
+        cdPosTv = tv("", 12f, Punisher.mut(LIGHT), false);
         cdPosTv.setGravity(Gravity.CENTER);
         cdPosTv.setSingleLine(true);
-        place(card, cdPosTv, wx0, 68, 32, 14);
-        cdDurTv = tv("", 9.5f, Punisher.mut(LIGHT), false);
+        cdDurTv = tv("", 12f, Punisher.mut(LIGHT), false);
         cdDurTv.setGravity(Gravity.CENTER);
         cdDurTv.setSingleLine(true);
-        place(card, cdDurTv, wx1 - 32, 68, 32, 14);
         punViz = new Punisher.Viz(this, s, LIGHT);
-        place(card, punViz, wx0 + 34, 59, Math.max(40, waveW - 68), 36);
         faroBar = new Faro.Timeline(this, s, LIGHT ? 0x2A141B2A : 0x33FFFFFF, Punisher.gold(LIGHT));
-        place(card, faroBar, wx0 + 4, 100, Math.max(40, waveW - 8), 8);
+        if (wide) {
+            float ww = Math.max(80, tx1 - tx0 - twT - 14);
+            float wx0 = uiRtl ? tx0 : tx0 + twT + 14;
+            place(card, punViz, wx0, 6, ww, 52);
+            place(card, faroBar, wx0 + 2, 66, Math.max(40, ww - 4), 9);
+            place(card, cdPosTv, wx0, 80, 40, 17);
+            place(card, cdDurTv, wx0 + ww - 40, 80, 40, 17);
+        } else {
+            float wx0 = uiRtl ? 10 + connW + 4 : tx0;
+            float wx1 = uiRtl ? tx1 : w - 10 - connW - 5;
+            float waveW = Math.max(60, wx1 - wx0);
+            place(card, cdPosTv, wx0, 74, 38, 16);
+            place(card, cdDurTv, wx1 - 38, 74, 38, 16);
+            place(card, punViz, wx0 + 40, 66, Math.max(40, waveW - 80), 40);
+            place(card, faroBar, wx0 + 4, 112, Math.max(40, waveW - 8), 9);
+        }
 
         // controles
         final LinearLayout ctl = new LinearLayout(this);
         ctl.setGravity(Gravity.CENTER_VERTICAL);
-        place(card, ctl, 8, hh - 40, w - 16, 34);
-        ImageView spk = icon("volume_up", 13);
+        place(card, ctl, 8, hh - 46, w - 16, 44);
+        ImageView spk = icon("volume_up", 16);
         spk.setColorFilter(Punisher.soft(LIGHT));
         punVol = new Punisher.VolSlider(this, s, LIGHT);
-        final TextView pct = tv("0%", 9.5f, Punisher.soft(LIGHT), true);
+        final TextView pct = tv("0%", 12f, Punisher.soft(LIGHT), true);
         pct.setSingleLine(true);
         try {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
@@ -12967,7 +13008,7 @@ public class Main extends Activity {
         });
         FrameLayout shuf = punGlyphBtn(Punisher.Glyph.SHUFFLE, Punisher.soft(LIGHT), "Shuffle");
         shuf.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
-        FrameLayout pv = faroIconBtn(Faro.I_PREV, 24, 12, 0);
+        FrameLayout pv = faroIconBtn(Faro.I_PREV, 30, 16, 0);
         if (pv.getTag() instanceof Faro.Icon) ((Faro.Icon) pv.getTag()).setColor(Punisher.txt(LIGHT));
         pv.setContentDescription(I18n.t("Previous"));
         pv.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
@@ -12980,12 +13021,12 @@ public class Main extends Activity {
         playIc.setImageBitmap(asset("ic/play_arrow.png"));
         playIc.setColorFilter(0xFF1B1408);
         playIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams((int) (16 * s), (int) (16 * s));
+        FrameLayout.LayoutParams playLp = new FrameLayout.LayoutParams((int) (20 * s), (int) (20 * s));
         playLp.gravity = Gravity.CENTER;
         punPlayBtn.addView(playIc, playLp);
         punPlayBtn.setContentDescription(I18n.t("Play"));
         punPlayBtn.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
-        FrameLayout nx2 = faroIconBtn(Faro.I_NEXT, 24, 12, 0);
+        FrameLayout nx2 = faroIconBtn(Faro.I_NEXT, 30, 16, 0);
         if (nx2.getTag() instanceof Faro.Icon) ((Faro.Icon) nx2.getTag()).setColor(Punisher.txt(LIGHT));
         nx2.setContentDescription(I18n.t("Next"));
         nx2.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT));
@@ -12995,22 +13036,22 @@ public class Main extends Activity {
         lst.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
         java.util.ArrayList<View> vs = new java.util.ArrayList<View>();
         java.util.ArrayList<LinearLayout.LayoutParams> lps = new java.util.ArrayList<LinearLayout.LayoutParams>();
-        vs.add(spk); lps.add(new LinearLayout.LayoutParams((int) (13 * s), (int) (13 * s)));
-        vs.add(punVol); lps.add(new LinearLayout.LayoutParams((int) (Math.max(36, Math.min(64, w * 0.18f)) * s), (int) (24 * s)));
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (30 * s), -2); plp.leftMargin = (int) (3 * s);
+        vs.add(spk); lps.add(new LinearLayout.LayoutParams((int) (16 * s), (int) (16 * s)));
+        vs.add(punVol); lps.add(new LinearLayout.LayoutParams((int) (Math.max(44, Math.min(64, w * 0.17f)) * s), (int) (26 * s)));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (34 * s), -2); plp.leftMargin = (int) (3 * s);
         vs.add(pct); lps.add(plp);
         View sp1 = new View(this);
         vs.add(sp1); lps.add(new LinearLayout.LayoutParams(0, 1, 1f));
-        vs.add(shuf); lps.add(new LinearLayout.LayoutParams((int) (24 * s), (int) (26 * s)));
-        vs.add(pv); lps.add(new LinearLayout.LayoutParams((int) (24 * s), (int) (26 * s)));
-        LinearLayout.LayoutParams playLp2 = new LinearLayout.LayoutParams((int) (34 * s), (int) (34 * s));
+        vs.add(shuf); lps.add(new LinearLayout.LayoutParams((int) (30 * s), (int) (32 * s)));
+        vs.add(pv); lps.add(new LinearLayout.LayoutParams((int) (30 * s), (int) (32 * s)));
+        LinearLayout.LayoutParams playLp2 = new LinearLayout.LayoutParams((int) (42 * s), (int) (42 * s));
         playLp2.leftMargin = (int) (3 * s); playLp2.rightMargin = (int) (3 * s);
         vs.add(punPlayBtn); lps.add(playLp2);
-        vs.add(nx2); lps.add(new LinearLayout.LayoutParams((int) (24 * s), (int) (26 * s)));
-        vs.add(rep); lps.add(new LinearLayout.LayoutParams((int) (24 * s), (int) (26 * s)));
+        vs.add(nx2); lps.add(new LinearLayout.LayoutParams((int) (30 * s), (int) (32 * s)));
+        vs.add(rep); lps.add(new LinearLayout.LayoutParams((int) (30 * s), (int) (32 * s)));
         View sp2 = new View(this);
         vs.add(sp2); lps.add(new LinearLayout.LayoutParams(0, 1, 1f));
-        vs.add(lst); lps.add(new LinearLayout.LayoutParams((int) (24 * s), (int) (26 * s)));
+        vs.add(lst); lps.add(new LinearLayout.LayoutParams((int) (30 * s), (int) (32 * s)));
         // volumen a la izquierda y controles en su orden natural (anterior a la izquierda de reproducir) en ambos idiomas
         for (int i = 0; i < vs.size(); i++) ctl.addView(vs.get(i), lps.get(i));
         card.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { openMusicApp(); } });
@@ -13022,7 +13063,7 @@ public class Main extends Activity {
     private FrameLayout punGlyphBtn(int type, int color, String desc) {
         FrameLayout f = new FrameLayout(this);
         Punisher.Glyph g = new Punisher.Glyph(this, type, s, color);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (16 * s), (int) (16 * s));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (20 * s), (int) (20 * s));
         lp.gravity = Gravity.CENTER;
         f.addView(g, lp);
         if (desc != null) f.setContentDescription(I18n.t(desc));
@@ -13039,10 +13080,10 @@ public class Main extends Activity {
         punGauge.setUnit(useMph());
         punGauge.setArabic(arabic());
         place(punGaugeBox, punGauge, 0, 0, punGW, punGH);
-        punLimitTv = tv("", 12.5f, Punisher.gold(LIGHT), true);
+        punLimitTv = tv("", 14.5f, Punisher.gold(LIGHT), true);
         punLimitTv.setGravity(Gravity.CENTER);
         punLimitTv.setSingleLine(true);
-        place(punGaugeBox, punLimitTv, 0, punGH * 0.80f, punGW, 18);
+        place(punGaugeBox, punLimitTv, 0, punGH * 0.80f, punGW, 21);
         int lim = limitShown();
         punLimitTv.setText(lim > 0 ? I18n.t("Limit") + " " + I18n.integer(lim) : "");
         punLimitTv.setVisibility(lim > 0 ? View.VISIBLE : View.GONE);
@@ -13067,14 +13108,14 @@ public class Main extends Activity {
         LinearLayout eta = new LinearLayout(this);
         eta.setGravity(Gravity.CENTER_VERTICAL);
         Punisher.Glyph cl = new Punisher.Glyph(this, Punisher.Glyph.CLOCK, s, gc);
-        eta.addView(cl, new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s)));
+        eta.addView(cl, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
         LinearLayout etaCol = new LinearLayout(this);
         etaCol.setOrientation(LinearLayout.VERTICAL);
-        etaCol.setPadding((int) (6 * s), 0, 0, 0);
-        punEtaTv = tv("", 12.5f, Punisher.txt(LIGHT), true);
+        etaCol.setPadding((int) (7 * s), 0, 0, 0);
+        punEtaTv = tv("", 15.5f, Punisher.txt(LIGHT), true);
         fitOneLine(punEtaTv);
-        autoShrink(punEtaTv, 8.5f, 12.5f);
-        punEtaSubTv = tv("", 9f, Punisher.soft(LIGHT), false);
+        autoShrink(punEtaTv, 11f, 15.5f);
+        punEtaSubTv = tv("", 11f, Punisher.soft(LIGHT), false);
         punEtaSubTv.setSingleLine(true);
         etaCol.addView(punEtaTv, new LinearLayout.LayoutParams(-2, -2));
         etaCol.addView(punEtaSubTv, new LinearLayout.LayoutParams(-2, -2));
@@ -13084,18 +13125,18 @@ public class Main extends Activity {
         LinearLayout dist = new LinearLayout(this);
         dist.setGravity(Gravity.CENTER_VERTICAL);
         Punisher.Glyph rt = new Punisher.Glyph(this, Punisher.Glyph.ROUTE, s, gc);
-        dist.addView(rt, new LinearLayout.LayoutParams((int) (15 * s), (int) (15 * s)));
-        punDistTv = tv("", 12.5f, Punisher.txt(LIGHT), true);
+        dist.addView(rt, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
+        punDistTv = tv("", 15.5f, Punisher.txt(LIGHT), true);
         fitOneLine(punDistTv);
-        autoShrink(punDistTv, 8.5f, 12.5f);
+        autoShrink(punDistTv, 11f, 15.5f);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(0, -2, 1f);
-        dlp.leftMargin = (int) (6 * s);
+        dlp.leftMargin = (int) (7 * s);
         dist.addView(punDistTv, dlp);
 
         // duración
-        punDurTv = tv("", 12.5f, Punisher.txt(LIGHT), true);
+        punDurTv = tv("", 15.5f, Punisher.txt(LIGHT), true);
         fitOneLine(punDurTv);
-        autoShrink(punDurTv, 8.5f, 12.5f);
+        autoShrink(punDurTv, 11f, 15.5f);
         punDurTv.setGravity(Gravity.CENTER);
 
         View s1 = new View(this);
@@ -13118,9 +13159,9 @@ public class Main extends Activity {
     }
 
     private LinearLayout.LayoutParams punRouteSep() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, (int) (1 * s)), (int) (24 * s));
-        lp.leftMargin = (int) (8 * s);
-        lp.rightMargin = (int) (8 * s);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Math.max(1, (int) (1 * s)), (int) (28 * s));
+        lp.leftMargin = (int) (7 * s);
+        lp.rightMargin = (int) (7 * s);
         return lp;
     }
 
@@ -13132,17 +13173,18 @@ public class Main extends Activity {
         LinearLayout rail = new LinearLayout(this);
         rail.setOrientation(LinearLayout.VERTICAL);
         rail.setGravity(Gravity.CENTER_HORIZONTAL);
-        rail.setBackground(Punisher.box(14 * s, 1.1f * s, LIGHT, pillTop[0], pillTop[1]));
+        rail.setBackground(Punisher.box(18 * s, 1.1f * s, LIGHT, pillTop[0], pillTop[1]));
         float itemH = Math.max(34, punLH / 3f);
         FrameLayout comp = new FrameLayout(this);
         Punisher.Glyph cg = new Punisher.Glyph(this, Punisher.Glyph.COMPASS, s, Punisher.gold(LIGHT));
-        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams((int) (Math.min(20, itemH - 12) * s), (int) (Math.min(20, itemH - 12) * s));
+        float csz = Math.max(28, Math.min(34, itemH - 12));
+        FrameLayout.LayoutParams clp = new FrameLayout.LayoutParams((int) (csz * s), (int) (csz * s));
         clp.gravity = Gravity.CENTER;
         comp.addView(cg, clp);
         comp.setContentDescription(I18n.t("My location"));
         comp.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapFollow(); } });
         rail.addView(comp, new LinearLayout.LayoutParams((int) (punLW * s), (int) (itemH * s)));
-        float isz = Math.max(14, Math.min(18, itemH * 0.45f));
+        float isz = Math.max(18, Math.min(30, itemH * 0.62f));
         FrameLayout zin = faroIconBtn(Faro.I_PLUS, itemH, isz, 0), zout = faroIconBtn(Faro.I_MINUS, itemH, isz, 0);
         if (zin.getTag() instanceof Faro.Icon) ((Faro.Icon) zin.getTag()).setColor(Punisher.txt(LIGHT));
         if (zout.getTag() instanceof Faro.Icon) ((Faro.Icon) zout.getTag()).setColor(Punisher.txt(LIGHT));
@@ -13154,16 +13196,17 @@ public class Main extends Activity {
         zin.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(1); } });
         zout.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { mapZoomBy(-1); } });
 
-        float lsz = Math.max(34, punLW);
+        float lsz = Math.max(44, punLW);
         FrameLayout layers = new FrameLayout(this);
-        layers.setBackground(Punisher.box(12 * s, 1.1f * s, LIGHT, pillTop[0], pillTop[1]));
+        layers.setBackground(Punisher.box(16 * s, 1.1f * s, LIGHT, pillTop[0], pillTop[1]));
         Punisher.Glyph lg = new Punisher.Glyph(this, Punisher.Glyph.LAYERS, s, Punisher.gold(LIGHT));
-        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (18 * s), (int) (18 * s));
+        float lgs = Math.max(26, Math.min(32, lsz * 0.55f));
+        FrameLayout.LayoutParams llp = new FrameLayout.LayoutParams((int) (lgs * s), (int) (lgs * s));
         llp.gravity = Gravity.CENTER;
         layers.addView(lg, llp);
         layers.setContentDescription(I18n.t("Map"));
         layers.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_MAP); } });
-        place(board, layers, punLX, punLY + punLH + 6, lsz, lsz);
+        place(board, layers, punLX, punLY + punLH + 4, lsz, lsz);
     }
 
     /** Elemento de la barra de Punisher: ícono y nombre; en dorado si es la navegación activa. */
@@ -13203,7 +13246,7 @@ public class Main extends Activity {
         }
         int icsz = (int) (sz * s);
         if (lbl) {
-            TextView tl = tv(dockName(i), 10.3f, active ? dark : Punisher.txt(LIGHT), active);
+            TextView tl = tv(dockName(i), 12.3f, active ? dark : Punisher.txt(LIGHT), active);
             tl.setSingleLine(true);
             tl.setEllipsize(android.text.TextUtils.TruncateAt.END);
             tl.setGravity(uiRtl ? Gravity.RIGHT : Gravity.LEFT | Gravity.CENTER_VERTICAL);
@@ -13233,21 +13276,21 @@ public class Main extends Activity {
         dock.setBackground(Punisher.box((punKH / 2f) * s, 1.1f * s, LIGHT, LIGHT ? 0xF7FFFFFF : 0xF2142033, LIGHT ? 0xEEEAF1FA : 0xE60B1423));
         dock.setPadding((int) (8 * s), 0, (int) (8 * s), 0);
         place(board, dock, punKX, punKY, punKW, punKH);
-        float isz = Math.min(18f * cardsIconK(), punKH * 0.38f);
+        float isz = Math.min(22f * cardsIconK(), punKH * 0.40f);
         boolean label = dockLabels && punKH >= 44;
         boolean wxOn = prefs.getBoolean("weather_on", true);
-        float tempW = wxOn ? 118 : 0;
+        float tempW = wxOn ? 132 : 0;
         float slot = (punKW - 16 - tempW - 18) / Math.max(1, dockCount);
         LinearLayout tc = null;
         View sep = null;
         if (wxOn) {
             tc = new LinearLayout(this);
             tc.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView ti = icon("thermostat", 14);
+            ImageView ti = icon("thermostat", 18);
             ti.setColorFilter(Punisher.gold(LIGHT));
-            punTempTv = tv("--°", 12.5f, Punisher.txt(LIGHT), true);
-            TextView tl = tv("Temperature", 10f, Punisher.soft(LIGHT), false);
-            LinearLayout.LayoutParams v1 = new LinearLayout.LayoutParams((int) (14 * s), (int) (14 * s));
+            punTempTv = tv("--°", 15f, Punisher.txt(LIGHT), true);
+            TextView tl = tv("Temperature", 12f, Punisher.soft(LIGHT), false);
+            LinearLayout.LayoutParams v1 = new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s));
             LinearLayout.LayoutParams v2 = new LinearLayout.LayoutParams(-2, -2); v2.leftMargin = (int) (4 * s); v2.rightMargin = (int) (4 * s);
             if (uiRtl) { tc.addView(ti, v1); tc.addView(punTempTv, v2); tc.addView(tl, new LinearLayout.LayoutParams(-2, -2)); }
             else { tc.addView(tl, new LinearLayout.LayoutParams(-2, -2)); tc.addView(punTempTv, v2); tc.addView(ti, v1); }

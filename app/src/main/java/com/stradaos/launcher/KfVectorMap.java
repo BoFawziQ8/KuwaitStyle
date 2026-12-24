@@ -40,6 +40,9 @@ final class KfVectorMap {
         return TILE_URL.replace("{z}", String.valueOf(z)).replace("{y}", String.valueOf(y)).replace("{x}", String.valueOf(x));
     }
 
+    /** Fondo de las teselas (color de la tierra): la vista lo usa para rellenar las que aún no han llegado. */
+    static int land(boolean light) { return light ? LAND_DAY : LAND_NIGHT; }
+
     static boolean available(Context ctx) {
         try { return sprite(ctx) != null; } catch (Throwable t) { return false; }
     }

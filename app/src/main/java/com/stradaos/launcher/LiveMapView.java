@@ -237,14 +237,15 @@ public class LiveMapView extends View {
     private final File dir;
     private final Handler ui = new Handler(Looper.getMainLooper());
     // compartida entre vistas: al reconstruir el inicio (cambiar un ajuste) no se vuelve a dibujar todo
-    // 2.43: ~20 MB como siempre; si la app tiene mucha memoria (pantallas densas, donde cada tesela del archivo pesa
-    // hasta 4 veces más), hasta 40 MB: la vista inclinada muestra más teselas a la vez
+    // 1.0.39: las teselas de Kuwait Finder miden 512×512 (1 MB en memoria, el doble que las demás): un mapa girado o
+    // inclinado necesita 20–30 a la vez, y al cambiar el zoom se suman las del nivel nuevo. Con 20–40 MB se expulsaban
+    // teselas todavía visibles y el mapa parpadeaba; ahora hasta 48 MB (max/6, mínimo 24).
     private static final LruCache<Long, Bitmap> mem = new LruCache<Long, Bitmap>(memBytes()) {
         @Override protected int sizeOf(Long k, Bitmap b) { return b.getRowBytes() * b.getHeight(); }
     };
     private static int memBytes() {
         long max = Runtime.getRuntime().maxMemory();
-        return (int) Math.max(20L * 1024 * 1024, Math.min(40L * 1024 * 1024, max / 8));
+        return (int) Math.max(24L * 1024 * 1024, Math.min(48L * 1024 * 1024, max / 6));
     }
     private final HashSet<Long> pending = new HashSet<Long>();
     private final HashSet<Long> failed = new HashSet<Long>();
@@ -273,6 +274,10 @@ public class LiveMapView extends View {
     private static final int FADE_MS = 250;
     private int lastLv = -1, fadeLv = -1;
     private long fadeAt;
+    // 1.0.39: al terminar el zoom, lo que se veía sigue encima (a tamaño completo) hasta que el nivel nuevo está casi
+    // listo, como mucho HOLD_MS, y solo entonces se desvanece: así no se ve el hueco mientras llegan las teselas.
+    private static final int HOLD_MS = 1800;
+    private boolean holding;
     private float lastKmh = Float.NaN;   // última velocidad (para volver al zoom según la velocidad)
 
     private final Paint tile = new Paint(Paint.FILTER_BITMAP_FLAG);
@@ -943,6 +948,7 @@ public class LiveMapView extends View {
         if (!anim) zv = z;
         zStart = now;
         lastLv = fadeLv = -1;
+        holding = false;
         invalidate();
     }
 
@@ -1575,7 +1581,7 @@ public class LiveMapView extends View {
         lastDrawAt = now;
         boolean moving = step(now);
         final boolean ex = exploring;
-        if (ex) { zv = zFrom = zoom; fadeLv = -1; backing = false; }   // explorando, el zoom cambia de golpe como siempre
+        if (ex) { zv = zFrom = zoom; fadeLv = -1; backing = false; holding = false; }   // explorando, el zoom cambia de golpe como siempre
         boolean wasZooming = zv != zoom;
         boolean zooming = stepZoom(now), fading = false;
         viewCy = -1;
@@ -1594,10 +1600,13 @@ public class LiveMapView extends View {
             // Las del nivel nuevo se piden aparte (prefetch) y se ven al terminar.
             int lv = zv > zoom ? (int) Math.ceil(zv - 0.001f) : (int) Math.floor(zv + 0.001f);
             boolean ask = !zooming;
+            boolean justFinished = false;
             if (zooming) lastLv = lv;
-            else if (wasZooming) {   // acaba de llegar: lo que se veía se desvanece encima
+            else if (wasZooming) {   // acaba de llegar: lo que se veía se queda encima y luego se desvanece
                 fadeLv = lastLv != zoom && tile.getAlpha() == 255 ? lastLv : -1;
                 fadeAt = now;
+                justFinished = fadeLv >= 0;
+                holding = false;
             }
             int n = 1 << lv;
             // volviendo al carro deslizándose (backToCar): bk va de 1 (lo que se exploraba) a 0 (el carro)
@@ -1673,6 +1682,8 @@ public class LiveMapView extends View {
                 quadInv.mapPoints(quad);
                 quadPrep();
             }
+            float cullBr = rot && !tilted ? mapBr : Float.NaN;
+            if (justFinished) holding = !newLevelReady(fm, lv, fx, fy, cx, cy, w, h, rot || tilted, cullBr);
             int tx0 = (int) Math.floor(fx + (vl - cx) / ts) - 1, tx1 = (int) Math.floor(fx + (vr - cx) / ts) + 1;
             int ty0 = (int) Math.floor(fy + (vt - cy) / ts) - 1, ty1 = (int) Math.floor(fy + (vb - cy) / ts) + 1;
             if (tilted) {
@@ -1693,17 +1704,34 @@ public class LiveMapView extends View {
             int tiles = 0;
             String trTpl = trafficTpl();
             int trPv = trTpl != null ? trafficEpochPv() : 0;
+            boolean kfMap = provider == PACI_IDX;
+            float rotCos = 1f, rotSin = 0f;
+            if (rot) { double a = Math.toRadians(mapBr); rotCos = (float) Math.cos(a); rotSin = (float) Math.sin(a); }
+            askKeys.clear(); askD.clear();
             for (int tx = tx0; tx <= tx1; tx++) {
                 for (int ty = ty0; ty <= ty1; ty++) {
                     if (ty < 0 || ty >= n) continue;
                     int wx = ((tx % n) + n) % n;
                     float left = cx + (float) ((tx - fx) * ts), top = cy + (float) ((ty - fy) * ts);
                     if (tilted && !inQuad(left + ts / 2f, top + ts / 2f, ts * 0.71f)) continue;   // fuera de lo que se ve
+                    if (rot && !tilted) {
+                        // girando, la vista es un círculo: las esquinas del cuadrado no se ven ni hacen falta
+                        float dx = left + ts / 2f - cx, dy = top + ts / 2f - cy;
+                        float sx = cx + dx * rotCos + dy * rotSin, sy = cy - dx * rotSin + dy * rotCos;
+                        if (sx < -ts * 0.75f || sx > w + ts * 0.75f || sy < -ts * 0.75f || sy > h + ts * 0.75f) continue;
+                    }
                     dst.set(Math.round(left), Math.round(top), Math.round(left + ts) + 1, Math.round(top + ts) + 1);
                     tiles++;
                     // explorando lejos (zoom < 9) el archivo no se dibuja: serían teselas enormes y lentas
                     boolean fromFile = fm != null && (!ex || lv >= 9) && fm.coversFast(lv, wx, ty);
-                    Bitmap b = get(lv, wx, ty, fromFile ? L_FILE : L_BASE, ask);   // al cambiar el zoom, solo de memoria
+                    int lay = fromFile ? L_FILE : L_BASE;
+                    Bitmap b = get(lv, wx, ty, lay, false);   // al cambiar el zoom, solo de memoria
+                    if (b == null && ask) {
+                        // 1.0.39: se piden al final del recorrido, de la más lejana a la más cercana al centro
+                        float adx = left + ts / 2f - (vl + vr) / 2f, ady = top + ts / 2f - (vt + vb) / 2f;
+                        askKeys.add(key(lay, lay == L_FILE ? 0 : provider, lv, wx, ty));
+                        askD.add(adx * adx + ady * ady);
+                    }
                     if (b != null) {
                         tile.setFilterBitmap(rot || tilted || b.getWidth() != dst.width());
                         Paint tp = tile;
@@ -1719,17 +1747,37 @@ public class LiveMapView extends View {
                             if (l != null) c.drawBitmap(l, null, dst, toned ? tileTone : tile);
                         }
                     } else if (!drawFallback(c, fm, lv, wx, ty, left, top, ts, zv > zoom)) {
-                        c.drawLine(dst.left, dst.top, dst.right, dst.top, grid);
-                        c.drawLine(dst.left, dst.top, dst.left, dst.bottom, grid);
+                        if (kfMap) {
+                            // 1.0.39: Kuwait Finder: la que falta se rellena con el color de la tierra de sus teselas (con el
+                            // mismo tono del tema), no con la rejilla: al llegar la tesela no hay destello ni parpadeo
+                            tile.setFilterBitmap(false);
+                            Paint tp = tile;
+                            if (toned) { tileTone.setAlpha(tile.getAlpha()); tileTone.setFilterBitmap(false); tp = tileTone; }
+                            c.drawBitmap(landTile(), null, dst, tp);
+                        } else {
+                            c.drawLine(dst.left, dst.top, dst.right, dst.top, grid);
+                            c.drawLine(dst.left, dst.top, dst.left, dst.bottom, grid);
+                        }
                     }
                 }
             }
+            if (!askKeys.isEmpty()) requestNearest();
             lastTiles = tiles;
-            if (zooming) prefetch(fm, fx, fy, lv, cx, cy, w, h, rot || tilted);
+            if (zooming) prefetch(fm, fx, fy, lv, cx, cy, w, h, rot || tilted, cullBr);
             else if (fadeLv >= 0) {
-                float t = (now - fadeAt) / (float) FADE_MS;
-                if (t >= 1f) fadeLv = -1;
-                else { drawOld(c, fm, fx, fy, lv, cx, cy, w, h, rot || tilted, 1f - t); fading = true; }
+                if (holding) {
+                    // lo que se veía sigue tapando hasta que el nivel nuevo está casi completo (o pasa HOLD_MS)
+                    if (now - fadeAt >= HOLD_MS || newLevelReady(fm, lv, fx, fy, cx, cy, w, h, rot || tilted, cullBr)) {
+                        holding = false;
+                        fadeAt = now;
+                    }
+                    drawOld(c, fm, fx, fy, lv, cx, cy, w, h, rot || tilted, 1f);
+                    fading = true;
+                } else {
+                    float t = (now - fadeAt) / (float) FADE_MS;
+                    if (t >= 1f) fadeLv = -1;
+                    else { drawOld(c, fm, fx, fy, lv, cx, cy, w, h, rot || tilted, 1f - t); fading = true; }
+                }
             }
             drawRoute(c, fx, fy, cx, cy, ts, n);
             if (!Double.isNaN(pinLat)) drawPin(c, mapX(pinLon, fx, cx, ts, n), mapY(pinLat, fy, cy, ts, n), mapBr);
@@ -1897,23 +1945,95 @@ public class LiveMapView extends View {
     }
 
     /** Mientras cambia el zoom: pide ya las teselas del nivel nuevo que se verán al terminar. */
-    private void prefetch(OfflineMap fm, double fx, double fy, int lv, float cx, float cy, float w, float h, boolean rot) {
+    private void prefetch(OfflineMap fm, double fx, double fy, int lv, float cx, float cy, float w, float h, boolean rot, float cullBr) {
         double m = Math.pow(2, zoom - lv), gx = fx * m, gy = fy * m;   // posición en teselas del nivel nuevo
         int n = 1 << zoom;
-        int[] r = range(gx, gy, 256 * s, cx, cy, w, h, rot);
-        for (int tx = r[0]; tx <= r[1]; tx++) {
-            for (int ty = r[2]; ty <= r[3]; ty++) {
+        float ts1 = 256 * s;
+        int[] r = range(gx, gy, ts1, cx, cy, w, h, rot);
+        int rx0 = r[0], rx1 = r[1], ry0 = r[2], ry1 = r[3];
+        float cosA = 1f, sinA = 0f;
+        boolean cull = !Float.isNaN(cullBr);
+        if (cull) { double a = Math.toRadians(cullBr); cosA = (float) Math.cos(a); sinA = (float) Math.sin(a); }
+        askKeys.clear(); askD.clear();
+        for (int tx = rx0; tx <= rx1; tx++) {
+            for (int ty = ry0; ty <= ry1; ty++) {
                 if (ty < 0 || ty >= n) continue;
-                if (viewTilt) {
-                    float ts1 = 256 * s;
-                    if (!inQuad(cx + (float) ((tx - gx) * ts1) + ts1 / 2f, cy + (float) ((ty - gy) * ts1) + ts1 / 2f, ts1 * 0.71f)) continue;
+                float ox = (float) ((tx - gx) * ts1) + ts1 / 2f, oy = (float) ((ty - gy) * ts1) + ts1 / 2f;
+                if (viewTilt && !inQuad(cx + ox, cy + oy, ts1 * 0.71f)) continue;
+                if (cull) {
+                    float sx = cx + ox * cosA + oy * sinA, sy = cy - ox * sinA + oy * cosA;
+                    if (sx < -ts1 * 0.75f || sx > w + ts1 * 0.75f || sy < -ts1 * 0.75f || sy > h + ts1 * 0.75f) continue;
                 }
                 int wx = ((tx % n) + n) % n;
                 boolean f = fm != null && fm.coversFast(zoom, wx, ty);
-                get(zoom, wx, ty, f ? L_FILE : L_BASE, true);
+                int lay = f ? L_FILE : L_BASE;
+                float adx = cx + ox - w / 2f, ady = cy + oy - h / 2f;
+                askKeys.add(key(lay, lay == L_FILE ? 0 : provider, zoom, wx, ty));
+                askD.add(adx * adx + ady * ady);
                 if (!f && LABELS[provider] != null) get(zoom, wx, ty, L_LABELS, true);
             }
         }
+        requestNearest();
+    }
+
+    /** ¿Ya están en memoria casi todas (80 %) las teselas visibles del nivel z? Para esperar antes de desvanecer el anterior. */
+    private boolean newLevelReady(OfflineMap fm, int z, double gx, double gy, float cx, float cy, float w, float h, boolean rot, float cullBr) {
+        float ts1 = 256 * s;
+        int[] r = range(gx, gy, ts1, cx, cy, w, h, rot);
+        int rx0 = r[0], rx1 = r[1], ry0 = r[2], ry1 = r[3];
+        int n = 1 << z, tot = 0, have = 0;
+        float cosA = 1f, sinA = 0f;
+        boolean cull = !Float.isNaN(cullBr);
+        if (cull) { double a = Math.toRadians(cullBr); cosA = (float) Math.cos(a); sinA = (float) Math.sin(a); }
+        for (int tx = rx0; tx <= rx1; tx++) {
+            for (int ty = ry0; ty <= ry1; ty++) {
+                if (ty < 0 || ty >= n) continue;
+                float ox = (float) ((tx - gx) * ts1) + ts1 / 2f, oy = (float) ((ty - gy) * ts1) + ts1 / 2f;
+                if (viewTilt && !inQuad(cx + ox, cy + oy, ts1 * 0.71f)) continue;
+                if (cull) {
+                    float sx = cx + ox * cosA + oy * sinA, sy = cy - ox * sinA + oy * cosA;
+                    if (sx < -ts1 * 0.75f || sx > w + ts1 * 0.75f || sy < -ts1 * 0.75f || sy > h + ts1 * 0.75f) continue;
+                }
+                tot++;
+                int wx = ((tx % n) + n) % n;
+                boolean f = fm != null && fm.coversFast(z, wx, ty);
+                if (get(z, wx, ty, f ? L_FILE : L_BASE, false) != null) have++;
+            }
+        }
+        return tot == 0 || have * 5 >= tot * 4;
+    }
+
+    private final java.util.ArrayList<Long> askKeys = new java.util.ArrayList<Long>();
+    private final java.util.ArrayList<Float> askD = new java.util.ArrayList<Float>();
+
+    /** Pide las teselas recogidas en este cuadro, de la más lejana a la más cercana al centro de la vista: la cola es
+     * LIFO (addFirst), así la más cercana queda en la cabecera y se atiende primero. */
+    private void requestNearest() {
+        int n = askKeys.size();
+        int[] ord = new int[n];
+        for (int i = 0; i < n; i++) ord[i] = i;
+        for (int i = 1; i < n; i++) {
+            int o = ord[i]; float d = askD.get(o);
+            int j = i - 1;
+            while (j >= 0 && askD.get(ord[j]) < d) { ord[j + 1] = ord[j]; j--; }
+            ord[j + 1] = o;
+        }
+        for (int i = 0; i < n; i++) getKeyed(askKeys.get(ord[i]), true);
+        askKeys.clear(); askD.clear();
+    }
+
+    private Bitmap landTile;
+    private boolean landTileLight;
+
+    /** Relleno de 2×2 px con el color de la tierra de las teselas de Kuwait Finder (día/noche). */
+    private Bitmap landTile() {
+        boolean lt = Main.MAP_LIGHT;
+        if (landTile == null || landTileLight != lt) {
+            int col = KfVectorMap.land(lt);
+            landTile = Bitmap.createBitmap(new int[]{col, col, col, col}, 2, 2, Bitmap.Config.ARGB_8888);
+            landTileLight = lt;
+        }
+        return landTile;
     }
 
     // trapecio de lo que se ve con la vista inclinada, en coordenadas de dibujo antes del giro (4 puntos x,y)
