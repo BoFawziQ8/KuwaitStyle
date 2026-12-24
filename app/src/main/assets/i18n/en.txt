@@ -2977,3 +2977,9 @@ Zoom out	Zoom out
 My location	My location
 Bluetooth	Bluetooth
 A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.	A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.
+Drag to move the window	Drag to move the window
+Window freedom	Window freedom
+Long-press any window and drag it anywhere. Drag the white handles to resize or move the edges	Long-press any window and drag it anywhere; the white handles appear briefly for resizing or moving the edges
+Reset window layout	Reset window layout
+Every window and cell goes back to its original place and size in every theme	Every window and cell goes back to its original place and size in every theme
+Long-press any window and drag it anywhere	Long-press any window and drag it anywhere

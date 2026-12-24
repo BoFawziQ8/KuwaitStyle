@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.SharedPreferences;
 import android.text.InputType;
+import android.util.DisplayMetrics;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 
@@ -582,7 +583,11 @@ class ObdDialogs {
         et.setHintTextColor(Main.MUTED);
         et.setSelection(et.getText().length());
         FrameLayout box = new FrameLayout(a);
-        int p = Math.round(8 * a.getResources().getDisplayMetrics().density);
+        DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        int sw = dm.widthPixels, sh = dm.heightPixels;
+        float S = sw >= sh ? Math.min(sw / 1024f, sh / 600f) : Math.min(sw / 600f, sh / 1024f);
+        if (S <= 0) S = 1f;
+        int p = Math.round(8 * S);
         box.setPadding(p / 2, p, p / 2, 0);
         box.addView(et);
         tb().raw().wide().setTitle(title).setView(box)

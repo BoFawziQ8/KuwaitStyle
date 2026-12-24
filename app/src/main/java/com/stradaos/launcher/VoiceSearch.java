@@ -38,6 +38,7 @@ final class VoiceSearch {
     private String lang = "en", otherLang = "ar";
     private boolean triedOther, running, allowRetry, dead;
     private int idx, gen, tries;
+    private float sc = 1f;
     private long createdAt;
     private final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
 
@@ -124,7 +125,7 @@ final class VoiceSearch {
         dismissDlg();
         DisplayMetrics dm = a.getResources().getDisplayMetrics();
         int sw = dm.widthPixels, sh = dm.heightPixels;
-        float sc = sw >= sh ? Math.min(sw / 1024f, sh / 600f) : Math.min(sw / 600f, sh / 1024f);
+        sc = sw >= sh ? Math.min(sw / 1024f, sh / 600f) : Math.min(sw / 600f, sh / 1024f);
         if (sc <= 0) sc = 1f;
         LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
@@ -182,7 +183,7 @@ final class VoiceSearch {
     private TextView text(float size, int color, boolean medium) {
         TextView v = new TextView(a);
         v.setTextColor(color);
-        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * a.getResources().getDisplayMetrics().density * Main.FONT);
+        v.setTextSize(TypedValue.COMPLEX_UNIT_PX, size * sc * Main.FONT);
         v.setIncludeFontPadding(false);
         v.setTypeface(android.graphics.Typeface.create(medium ? "sans-serif-medium" : "sans-serif", android.graphics.Typeface.NORMAL));
         return v;

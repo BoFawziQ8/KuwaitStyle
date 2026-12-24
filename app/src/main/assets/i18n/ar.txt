@@ -2997,3 +2997,9 @@ Zoom out	تصغير
 My location	موقعي
 Bluetooth	البلوتوث
 A luxury night dashboard on a full-screen deep navy map: a gold-ringed speedometer with the speed limit and the car with green leaves at the bottom left, the route card beside it, a glass prayer card with the mosque, the six prayers and the next prayer highlighted in gold, the clock and weather card with its four readings, and the player with a gold waveform and volume slider. A search pill, a compass and zoom rail, a Kuwait emblem and a labelled app dock complete it. Light mode turns it pearl white with gold borders.	لوحة قيادة ليلية فاخرة فوق خريطة كحلية داكنة تملأ الشاشة: عدّاد سرعة بإطار ذهبي مع حدّ السرعة والسيارة بأوراقها الخضراء أسفل اليسار، وبجانبه بطاقة معلومات المسار، وبطاقة مواقيت صلاة زجاجية فيها المسجد والصلوات الست مع تمييز الصلاة القادمة بالذهبي، وبطاقة الساعة والطقس بقراءاتها الأربع، والمشغّل بموجة ذهبية وشريط صوت. وتكتمل اللوحة بحقل بحث وبوصلة وشريط تكبير وعلم الكويت وشريط تطبيقات بأسمائها. يتحول الوضع الفاتح إلى أبيض لؤلؤي بحدود ذهبية.
+Drag to move the window	اسحب لنقل النافذة
+Window freedom	مرونة النوافذ
+Long-press any window and drag it anywhere. Drag the white handles to resize or move the edges	اضغط مطولًا على أي نافذة واسحبها إلى أي مكان، وتظهر المقابض البيضاء مؤقتًا لتغيير الحجم أو تحريك الحواف
+Reset window layout	إعادة تعيين ترتيب النوافذ
+Every window and cell goes back to its original place and size in every theme	ترجع كل نافذة وخانة إلى مكانها وحجمها الأصلي في كل الثيمات
+Long-press any window and drag it anywhere	اضغط مطولًا على أي نافذة واسحبها إلى أي مكان

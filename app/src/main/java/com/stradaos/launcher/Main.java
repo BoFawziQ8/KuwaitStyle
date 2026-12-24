@@ -14,6 +14,7 @@ import android.content.pm.ResolveInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -34,6 +35,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.AdapterView;
@@ -180,7 +182,7 @@ public class Main extends Activity {
     private boolean rzKeepYt;
     /** El inicio personalizado ya tiene una celda de oración: la ventana de YouTube no repite la barra. */
     private boolean homePrayerCellShown;
-    /** Arrastrar celdas del inicio personalizado tras la pulsación larga: se reordenan y las demás se corren. */
+    /** 1.0.40: pulsación larga y arrastrar una celda del inicio personalizado la mueve libre por todo el hueco. */
     private FrameLayout[] homeCells;
     private float[] homeSlotX, homeSlotY, homeSlotW, homeSlotH;
     /** 1.0.38: rectángulos libres de las celdas del inicio personalizado (lienzo: x,y,w,h) y su área vigente. */
@@ -193,11 +195,11 @@ public class Main extends Activity {
     private static final float HOME_FREE_MIN = 96f, HOME_FREE_COUPLE = 16f;
     private int homeDragN;
     private boolean lpArmed, cellDragging;
-    private int lpIdx, dragCurPos;
+    private int lpIdx;
     private FrameLayout lpCellView;
     private Runnable lpMenu;
     private float lpDownRawX, lpDownRawY;
-    private int[] dragOrder;
+    private float cellDragOffX, cellDragOffY;
     private YouTubePane cellYtFullPane;
     private ViewGroup cellYtFullParent;
     private int cellYtFullIndex = -1;
@@ -262,6 +264,14 @@ public class Main extends Activity {
     private final Runnable linkRun = new Runnable() { public void run() { processPendingMapsLink(); } };
     private LiveMapView liveMap;
     private GmMapView gmView;
+    // 1.0.40: ventanita flotante que imita el PiP de Google Maps (mini-mapa + franja verde con la maniobra) (ver GmNav)
+    private FrameLayout gmPip;
+    private GmPipMap gmPipMap;
+    private ImageView gmPipIc;
+    private TextView gmPipInstrTv, gmPipTimeTv;
+    private boolean gmPipShown;
+    private int gmPipSeen = -1;
+    private float gmHomeMapX, gmHomeMapY, gmHomeMapW, gmHomeMapH;   // celda del mapa en el inicio personalizado (dp)
     private float liveMapS;
     // 1.0.21: mapa a pantalla completa (el mismo LiveMapView pasa a una capa sobre todo lo demás y vuelve a su tarjeta)
     private FrameLayout mapFsOverlay, mapFsHome, mapFsHudHome;
@@ -635,6 +645,7 @@ public class Main extends Activity {
         Quran.setListener(null);
         releaseYouTubePane();
         releaseGmView();
+        GmNav.onChange = null;
         GoogleTraffic.cancel();
         try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
         carMediaSession = null;
@@ -658,6 +669,8 @@ public class Main extends Activity {
         if (videoCard != null) videoCard.onResume();
         if (youtubePane != null) youtubePane.onResume();
         if (gmView != null) gmView.onResume();
+        GmNav.onChange = new Runnable() { public void run() { if (!isFinishing()) updateGmNavHud(); } };
+        updateGmNavHud();
         for (YouTubePane p : homeYtCells) { try { p.onResume(); } catch (Throwable ignored) { } }
         if (videoYtPane != null && (centerPager == null || isVideoPage())) videoYtPane.onResume();
         Obd.addListener(obdWatch);
@@ -758,14 +771,26 @@ public class Main extends Activity {
         if (act == MotionEvent.ACTION_DOWN) {
             idleReset();
             if (lpArmed || cellDragging) resetCellDrag(false);
-            if (otMvCandidate || otMvArmed || otMvDragging) otMvReset();
             lpDownRawX = e.getRawX(); lpDownRawY = e.getRawY();
             rzCancelPending();
+            if (rzMoveCandidate || rzMoveArmed || rzMoveDragging) rzMoveReset();
             if (rzDragging) rzDragEnd(true);
             if (rzTryHandle(lpDownRawX, lpDownRawY)) return true;
             rzTryStart(lpDownRawX, lpDownRawY);
-            if (!rzCandidate && !rzDragging) otMvTryStart(lpDownRawX, lpDownRawY);
+            if (!rzCandidate && !rzDragging) {
+                rzMoveTryStart(lpDownRawX, lpDownRawY);
+                // 1.0.40: pulsación larga en cualquier sitio muestra las cápsulas blancas un rato
+                h.removeCallbacks(rzRevealRun);
+                h.postDelayed(rzRevealRun, 330L);
+            }
             return super.dispatchTouchEvent(e);
+        }
+        if (act == MotionEvent.ACTION_MOVE) {
+            float mdx = e.getRawX() - lpDownRawX, mdy = e.getRawY() - lpDownRawY;
+            int mslop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+            if (Math.abs(mdx) > mslop || Math.abs(mdy) > mslop) h.removeCallbacks(rzRevealRun);
+        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+            h.removeCallbacks(rzRevealRun);
         }
         if (rzDragging) {
             if (act == MotionEvent.ACTION_MOVE) { rzDragMove(e.getRawX(), e.getRawY()); return true; }
@@ -782,36 +807,36 @@ public class Main extends Activity {
                 rzCancelPending();
             }
         }
-        if (otMvArmed || otMvDragging) {
+        if (rzMoveCandidate) {
             if (act == MotionEvent.ACTION_MOVE) {
-                float dx = e.getRawX() - otMvDownRawX, dy = e.getRawY() - otMvDownRawY;
-                if (!otMvDragging) {
+                float dx = e.getRawX() - rzMoveDownRawX, dy = e.getRawY() - rzMoveDownRawY;
+                int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+                if (Math.abs(dx) > slop || Math.abs(dy) > slop) rzMoveCancelPending();
+            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                rzMoveCancelPending();
+            }
+        }
+        if (rzMoveArmed || rzMoveDragging) {
+            if (act == MotionEvent.ACTION_MOVE) {
+                float dx = e.getRawX() - rzMoveDownRawX, dy = e.getRawY() - rzMoveDownRawY;
+                if (!rzMoveDragging) {
                     int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-                    if (Math.abs(dx) > slop || Math.abs(dy) > slop) otMvBegin();
+                    if (Math.abs(dx) > slop || Math.abs(dy) > slop) rzMoveBegin();
                 }
-                if (otMvDragging) otMvMove(dx, dy);
+                if (rzMoveDragging) rzMoveDrag(e.getRawX(), e.getRawY());
                 return true;
             }
             if (act == MotionEvent.ACTION_UP) {
-                if (otMvDragging) otMvEnd();
+                int w = rzMoveIdx;
+                if (rzMoveDragging) rzMoveEnd(false);
                 else {
-                    int w = otMvFrom;
-                    otMvReset();
-                    if (Prem.nights()) ntWindowMenu(w);
-                    else if (Prem.pun()) punWindowMenu(w);
+                    rzMoveReset();
+                    if (Prem.nights() && w >= 0 && w < 5) ntWindowMenu(w);
+                    else if (Prem.pun() && w >= 0 && w < 5) punWindowMenu(w);
                 }
                 return true;
             }
-            if (act == MotionEvent.ACTION_CANCEL) { otMvReset(); return true; }
-        }
-        if (otMvCandidate) {
-            if (act == MotionEvent.ACTION_MOVE) {
-                float dx = e.getRawX() - otMvDownRawX, dy = e.getRawY() - otMvDownRawY;
-                int slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
-                if (Math.abs(dx) > slop || Math.abs(dy) > slop) otMvCancelPending();
-            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
-                otMvCancelPending();
-            }
+            if (act == MotionEvent.ACTION_CANCEL) { rzMoveReset(); return true; }
         }
         if (lpArmed || cellDragging) {
             if (act == MotionEvent.ACTION_MOVE) {
@@ -4712,6 +4737,7 @@ public class Main extends Activity {
             }
             updatePlayIcon();
             updateStatusIcons();
+            updateGmNavHud();
             if (!prayerRealtime()) {
                 updatePrayerLive();
                 prayerTickAcc += 2;
@@ -4784,7 +4810,9 @@ public class Main extends Activity {
         releaseYouTubePane();
         releaseGmView();
         resetCellDrag(false);
-        otMvReset();
+        if (!rzMoveDragging) { rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1; h.removeCallbacks(rzMoveArmRun); }
+        rzWinCur = null; rzWinZone = null; rzWinZ = null;
+        rzWinViews.clear();
         rzCuts.clear();
         rzHandles.clear();
         homeCells = null; homeSlotX = homeSlotY = homeSlotW = homeSlotH = null; homeDragN = 0;
@@ -4981,6 +5009,8 @@ public class Main extends Activity {
             if (!noDock) buildDock();
         }
         buildDockHandle();
+        buildGmPip();
+        step("ventanas", new Runnable() { public void run() { rzApplyZ(); } });
         step("yt-top", new Runnable() { public void run() { buildYtTopPrayer(); } });
         if (!homeCustom() && ytFloat()) step("yt-flotante", new Runnable() { public void run() { buildYouTubeFloat(); } });
         if (!showMap) step("nav", new Runnable() { public void run() { updateNavHud(); } });
@@ -5050,6 +5080,7 @@ public class Main extends Activity {
 
     /** 1.0.34: cápsulas blancas tipo deslizador sobre cada borde ajustable (como la barra de la foto). */
     private void buildRzHandles() {
+        rzHandleViews.clear();
         if (rzHandles.isEmpty() || !rzCanStart() || homeEdit || welcome != null || countryWelcome != null) return;
         for (int i = 0; i < rzHandles.size(); i++) {
             RzHandle k = rzHandles.get(i);
@@ -5063,7 +5094,9 @@ public class Main extends Activity {
             g.setStroke(Math.max(1, (int) (1f * s)), 0x40000000);
             pill.setBackground(g);
             place(board, pill, x, y, w, hh);
+            rzHandleViews.add(halo); rzHandleViews.add(pill);
         }
+        rzApplyHandleVis();
     }
 
     /** 1.0.28: un paso que falla al armar la pantalla queda en el registro y el resto se dibuja igual. */
@@ -5420,6 +5453,219 @@ public class Main extends Activity {
     private void mapAutoZoom() {
         if (liveMap != null) liveMap.autoZoom();
         else if (gmView != null) gmView.follow();
+    }
+
+    // ───────────────────────── navegación de la app de Google Maps dentro del tema (1.0.40) ─────────────────────────
+
+    /**
+     * 1.0.40: ventanita flotante que imita el PiP de Google Maps (mini-mapa con la ruta + franja verde con la indicación
+     * y el ETA). Vive encima del tablero en todos los temas, se arrastra con el dedo (recuerda su sitio) y al tocarla
+     * abre Google Maps.
+     */
+    private void buildGmPip() {
+        gmPip = null; gmPipMap = null; gmPipIc = null; gmPipInstrTv = null; gmPipTimeTv = null;
+        gmPipShown = false; gmPipSeen = -1;
+        // ventana que la aloja: el área real del mapa (sin paneles divididos) o la celda de mapa del inicio
+        // personalizado; si no hay ventana de mapa no se muestra (nunca suelta encima de otras tarjetas)
+        float hx, hy, hw, hh;
+        if (homeCustom()) {
+            if (gmHomeMapW <= 0 || gmHomeMapH <= 0) return;
+            hx = gmHomeMapX; hy = gmHomeMapY; hw = gmHomeMapW; hh = gmHomeMapH;
+        } else {
+            if (mapW <= 0 || mapH <= 0) return;
+            hx = mapX; hy = mapY; hw = mapW; hh = mapH;
+        }
+        // se dimensiona con la ventana: 38 % de su ancho, nunca más del 62 % de su alto ni del 20 % del tablero,
+        // con un mínimo legible que también cabe dentro de la ventana
+        final float bw = premW() + (sideDock ? RAIL + 8 : 0);
+        final float pwFit = Math.min(Math.min(hw * 0.38f, hh * 0.62f / 1.2886f), bw * 0.20f);
+        final float pwFloor = Math.min(96f, Math.min(hw * 0.9f, hh * 0.9f / 1.2886f));
+        final float pw = Math.max(pwFloor, pwFit);
+        final float mh = pw * 1.05f, ft = pw * 0.2386f, ph = mh + ft;
+        final float q = pw / 176f;                // escala de textos, icono, esquinas y márgenes
+        final float mg = pw * 0.045f;             // margen con el borde de la ventana
+        final float ax = hx + mg, ay = hy + mg;
+        final float aw = Math.max(0f, hw - 2 * mg - pw), ah = Math.max(0f, hh - 2 * mg - ph);
+        float fx = prefs.getFloat("gm_pip_fx", 1f), fy = prefs.getFloat("gm_pip_fy", 1f);
+        fx = Math.max(0f, Math.min(1f, fx)); fy = Math.max(0f, Math.min(1f, fy));
+        final float px = ax + fx * aw, py = ay + fy * ah;
+        final FrameLayout card = new FrameLayout(this);
+        card.setBackground(round(0xFFFFFFFF, 16 * q));
+        if (SDK >= 21) {
+            card.setOutlineProvider(new ViewOutlineProvider() {
+                public void getOutline(View v, Outline o) { o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), 16 * q * s); }
+            });
+            card.setClipToOutline(true);
+            card.setElevation(24 * s);   // por encima de la ventana flotante de YouTube (14) y de cualquier tarjeta
+        }
+        gmPipMap = new GmPipMap(this);
+        FrameLayout.LayoutParams mlp = new FrameLayout.LayoutParams(-1, (int) (mh * s));
+        mlp.gravity = Gravity.TOP | Gravity.LEFT;
+        card.addView(gmPipMap, mlp);
+        LinearLayout foot = new LinearLayout(this);
+        foot.setOrientation(LinearLayout.HORIZONTAL);
+        foot.setBackgroundColor(0xFF00654F);
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(-1, (int) (ft * s));
+        flp.gravity = Gravity.BOTTOM | Gravity.LEFT;
+        card.addView(foot, flp);
+        gmPipIc = new ImageView(this);
+        gmPipIc.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        gmPipIc.setBackgroundColor(0xFF00513E);
+        int ip = (int) (8 * q * s);
+        gmPipIc.setPadding(ip, ip, ip, ip);
+        foot.addView(gmPipIc, new LinearLayout.LayoutParams((int) (36 * q * s), -1));
+        LinearLayout txt = new LinearLayout(this);
+        txt.setOrientation(LinearLayout.VERTICAL);
+        txt.setGravity(Gravity.CENTER_VERTICAL);
+        txt.setPadding((int) (9 * q * s), 0, (int) (8 * q * s), 0);
+        gmPipInstrTv = new TextView(this);
+        gmPipInstrTv.setTextColor(0xFFFFFFFF);
+        gmPipInstrTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * q * s);
+        gmPipInstrTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        gmPipInstrTv.setIncludeFontPadding(false);
+        gmPipInstrTv.setSingleLine(false);
+        gmPipInstrTv.setMaxLines(1);
+        if (SDK >= 26) {
+            try {
+                gmPipInstrTv.setAutoSizeTextTypeUniformWithConfiguration((int) (7.5f * q * s), (int) (12.5f * q * s), 1, TypedValue.COMPLEX_UNIT_PX);
+            } catch (Throwable ignored) { }
+        } else {
+            gmPipInstrTv.setSingleLine(true);
+            gmPipInstrTv.setEllipsize(TextUtils.TruncateAt.END);
+        }
+        txt.addView(gmPipInstrTv, new LinearLayout.LayoutParams(-1, -2));
+        gmPipTimeTv = new TextView(this);
+        gmPipTimeTv.setTextColor(0xCCFFFFFF);
+        gmPipTimeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 11.5f * q * s);
+        gmPipTimeTv.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        gmPipTimeTv.setIncludeFontPadding(false);
+        gmPipTimeTv.setSingleLine(true);
+        gmPipTimeTv.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, -2);
+        tlp.topMargin = (int) (2 * q * s);
+        txt.addView(gmPipTimeTv, tlp);
+        foot.addView(txt, new LinearLayout.LayoutParams(0, -1, 1f));
+        card.setVisibility(View.GONE);
+        final int minL = (int) (ax * s), maxL = (int) ((ax + aw) * s), minT = (int) (ay * s), maxT = (int) ((ay + ah) * s);
+        final float spanX = Math.max(1f, aw * s), spanY = Math.max(1f, ah * s);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams((int) (pw * s), (int) (ph * s));
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = (int) (px * s);
+        lp.topMargin = (int) (py * s);
+        card.setOnTouchListener(new View.OnTouchListener() {
+            float x0, y0; int l0, t0; boolean mv;
+            public boolean onTouch(View v, MotionEvent e) {
+                FrameLayout.LayoutParams llp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                int a = e.getActionMasked();
+                if (a == MotionEvent.ACTION_DOWN) {
+                    x0 = e.getRawX(); y0 = e.getRawY(); l0 = llp.leftMargin; t0 = llp.topMargin; mv = false;
+                    return true;
+                }
+                if (a == MotionEvent.ACTION_MOVE) {
+                    float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
+                    if (!mv && dx * dx + dy * dy > 64 * q * s * q * s) mv = true;
+                    if (mv) {
+                        llp.leftMargin = Math.max(minL, Math.min(maxL, l0 + (int) dx));
+                        llp.topMargin = Math.max(minT, Math.min(maxT, t0 + (int) dy));
+                        v.setLayoutParams(llp);
+                    }
+                    return true;
+                }
+                if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
+                    if (mv) {
+                        prefs.edit().putFloat("gm_pip_fx", (llp.leftMargin - minL) / spanX)
+                                .putFloat("gm_pip_fy", (llp.topMargin - minT) / spanY).apply();
+                    } else if (a == MotionEvent.ACTION_UP) openGoogleNavApp();
+                    return true;
+                }
+                return false;
+            }
+        });
+        gmPip = card;
+        board.addView(card, lp);
+        updateGmNavHud();
+    }
+
+    private static boolean hasArabic(String t) {
+        if (t == null) return false;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if (c >= 0x0600 && c <= 0x06FF) return true;
+        }
+        return false;
+    }
+
+    /** ETA de la notificación de Google («6 min · 1.6 km · 2:14 PM ETA» → «2:14 PM»). */
+    private static String gmEtaText(String sub) {
+        if (sub == null) return "";
+        String[] parts = sub.split("·");
+        String t = parts.length > 0 ? parts[parts.length - 1].trim() : sub.trim();
+        t = t.replaceAll("(?i)\\bETA\\b", "").replace("وقت الوصول", "").replace("الوصول", "").trim();
+        while (t.startsWith("·") || t.startsWith("-") || t.startsWith(",")) t = t.substring(1).trim();
+        return t;
+    }
+
+    /** Nombre de la calle para la etiqueta del mini-mapa, sacado de la indicación («Turn right onto X» → «X»). */
+    private static String gmStreetLabel(String instr) {
+        if (instr == null) return "";
+        String t = instr.trim();
+        String[] cut = {" toward ", " Toward ", " onto ", " Onto ", " on ", " On ", "باتجاه ", " إلى ", " على ", " نحو "};
+        for (String c : cut) {
+            int i = t.indexOf(c);
+            if (i >= 0 && i + c.length() < t.length()) { t = t.substring(i + c.length()).trim(); break; }
+        }
+        String[] pre = {"toward ", "Toward ", "onto ", "Onto ", "باتجاه ", "إلى ", "على ", "نحو "};
+        boolean cut2 = true;
+        while (cut2) {
+            cut2 = false;
+            for (String p : pre) if (t.startsWith(p) && t.length() > p.length()) { t = t.substring(p.length()).trim(); cut2 = true; }
+        }
+        if (t.length() > 26) t = t.substring(0, 25).trim() + "…";
+        return t;
+    }
+
+    /** Enseña la ventanita de Google mientras su navegación esté activa (si no hay una ruta interna en curso). */
+    private void updateGmNavHud() {
+        if (gmPip == null) return;
+        boolean show = GmNav.active && Nav.active == null && !homeEdit;
+        if (!show) {
+            if (gmPipShown) {
+                gmPipShown = false;
+                gmPip.setVisibility(View.GONE);
+            }
+            gmPipSeen = -1;
+            return;
+        }
+        int v = (int) GmNav.ver;
+        if (gmPipSeen != v) {
+            gmPipSeen = v;
+            String instr = GmNav.instr, eta = gmEtaText(GmNav.sub);
+            gmPipInstrTv.setText(instr);
+            gmPipTimeTv.setText(eta);
+            gmPipTimeTv.setVisibility(eta.length() == 0 ? View.GONE : View.VISIBLE);
+            int al = hasArabic(instr) ? Gravity.RIGHT : Gravity.LEFT;
+            gmPipInstrTv.setGravity(al);
+            gmPipTimeTv.setGravity(hasArabic(eta) ? Gravity.RIGHT : Gravity.LEFT);
+            Bitmap ic = GmNav.icon;
+            gmPipIc.setImageBitmap(ic);
+            gmPipIc.setVisibility(ic != null ? View.VISIBLE : View.INVISIBLE);
+            gmPipMap.setLabel(gmStreetLabel(instr));
+        }
+        if (!gmPipShown) {
+            gmPipShown = true;
+            gmPip.setVisibility(View.VISIBLE);
+        }
+        // siempre encima (la ventana flotante de YouTube se añade después del PiP y lo taparía)
+        if (gmPip.getParent() instanceof ViewGroup) {
+            ViewGroup gp = (ViewGroup) gmPip.getParent();
+            if (gp.indexOfChild(gmPip) != gp.getChildCount() - 1) gmPip.bringToFront();
+        }
+    }
+
+    /** Tocar la tarjeta de Google abre su app con la navegación en curso. */
+    private void openGoogleNavApp() {
+        String gm = googleMapsApp();
+        if (gm == null || !launchPkg(gm)) toast("Google Maps not installed");
     }
 
     private void buildTop() {
@@ -7206,6 +7452,7 @@ public class Main extends Activity {
         releaseVideoYtPane();
         centerPager = null; videoPage = -1; widgetPageStart = -1; widgetPageCount = 0; carbOvLive = null;
         mapClipView = null; mapCardView = null;
+        gmHomeMapW = 0f;
         navHud = null; navTurnIc = null; navDistTv = null; navStepTv = null;
         navEtaTv = null; navLaneBox = null; navLaneView = null; speedSignTv = null; camBadgeTv = null;
         mapTagBox = null; mapTagTv = null; navSearchBtn = null; navMicBtn = null; aaBtnTv = null; aaSubTv = null;
@@ -7485,14 +7732,14 @@ public class Main extends Activity {
         prefs.edit().putString("home_fr_" + homeDragN, sb.toString()).apply();
     }
 
-    /** Pulsación larga en una celda: si el dedo se mueve se arrastra y las demás celdas se corren a su sitio;
+    /** Pulsación larga en una celda: si el dedo se mueve se arrastra libremente por el hueco;
      *  si se suelta quieta se abre el menú de la ventana. */
     private void armCellDrag(final int idx, Runnable menu) {
         FrameLayout cell = !homeEdit && homeCells != null && idx >= 0 && idx < homeDragN && idx < homeCells.length ? homeCells[idx] : null;
         if (cell == null) { if (menu != null) menu.run(); return; }
         if (lpArmed || cellDragging) resetCellDrag(false);
         lpArmed = true; cellDragging = false;
-        lpIdx = idx; dragCurPos = idx; lpCellView = cell; lpMenu = menu; dragOrder = null;
+        lpIdx = idx; lpCellView = cell; lpMenu = menu;
         cell.animate().cancel();
         cell.animate().scaleX(1.04f).scaleY(1.04f).setDuration(120).start();
         if (android.os.Build.VERSION.SDK_INT >= 21) cell.setElevation(14f * s);
@@ -7512,68 +7759,56 @@ public class Main extends Activity {
     }
 
     private void beginCellDrag() {
-        if (lpCellView == null || homeCells == null || lpIdx < 0 || lpIdx >= homeDragN) { resetCellDrag(true); return; }
+        if (lpCellView == null || homeCells == null || lpIdx < 0 || lpIdx >= homeDragN || homeRects == null || homeArea == null
+                || lpIdx >= homeRects.length || homeRects[lpIdx] == null) { resetCellDrag(true); return; }
         cellDragging = true;
-        dragOrder = new int[homeDragN];
-        for (int i = 0; i < homeDragN; i++) dragOrder[i] = i;
-        dragCurPos = lpIdx;
+        cellDragOffX = 0f; cellDragOffY = 0f;
         lpCellView.bringToFront();
         lpCellView.animate().scaleX(1.06f).scaleY(1.06f).setDuration(120).start();
     }
 
+    /** 1.0.40: la celda sigue al dedo por todo el hueco del inicio, sin cambiar de tamaño ni mover a las demás. */
     private void dragCellMove(float dx, float dy) {
-        if (lpCellView == null || dragOrder == null || homeSlotX == null) return;
-        lpCellView.setTranslationX(dx);
-        lpCellView.setTranslationY(dy);
-        float cx = homeSlotX[lpIdx] + homeSlotW[lpIdx] / 2f + dx / s;
-        float cy = homeSlotY[lpIdx] + homeSlotH[lpIdx] / 2f + dy / s;
-        int target = -1;
-        for (int i = 0; i < homeDragN; i++) {
-            if (cx >= homeSlotX[i] && cx <= homeSlotX[i] + homeSlotW[i] && cy >= homeSlotY[i] && cy <= homeSlotY[i] + homeSlotH[i]) { target = i; break; }
-        }
-        if (target < 0 || target == dragCurPos) return;
-        int cur = dragCurPos;
-        if (cur < target) for (int i = cur; i < target; i++) dragOrder[i] = dragOrder[i + 1];
-        else for (int i = cur; i > target; i--) dragOrder[i] = dragOrder[i - 1];
-        dragOrder[target] = lpIdx;
-        dragCurPos = target;
-        for (int pos = 0; pos < homeDragN; pos++) {
-            int id = dragOrder[pos];
-            if (id == lpIdx) continue;
-            FrameLayout v = homeCells[id];
-            if (v == null) continue;
-            v.animate().translationX((homeSlotX[pos] - homeSlotX[id]) * s).translationY((homeSlotY[pos] - homeSlotY[id]) * s)
-                .setDuration(180).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        }
+        if (!cellDragging || lpCellView == null || homeRects == null || homeArea == null || lpIdx < 0 || lpIdx >= homeRects.length || homeRects[lpIdx] == null) return;
+        float[] q = homeRects[lpIdx];
+        float loX = (homeArea[0] - q[0]) * s, hiX = (homeArea[0] + homeArea[2] - q[0] - q[2]) * s;
+        float loY = (homeArea[1] - q[1]) * s, hiY = (homeArea[1] + homeArea[3] - q[1] - q[3]) * s;
+        if (hiX < loX) hiX = loX;
+        if (hiY < loY) hiY = loY;
+        float tx = Math.max(loX, Math.min(hiX, dx)), ty = Math.max(loY, Math.min(hiY, dy));
+        cellDragOffX = tx; cellDragOffY = ty;
+        lpCellView.setTranslationX(tx);
+        lpCellView.setTranslationY(ty);
     }
 
     private void endCellDrag() {
         final FrameLayout cell = lpCellView;
-        final int[] order = dragOrder;
-        final int n = homeDragN;
         final int idx = lpIdx;
-        final int movedTo = dragCurPos;
-        cellDragging = false; lpArmed = false; lpCellView = null; lpMenu = null; dragOrder = null;
-        if (cell == null || order == null || homeSlotX == null) return;
-        float tx = movedTo == idx ? 0f : (homeSlotX[movedTo] - homeSlotX[idx]) * s;
-        float ty = movedTo == idx ? 0f : (homeSlotY[movedTo] - homeSlotY[idx]) * s;
-        cell.animate().translationX(tx).translationY(ty).scaleX(1f).scaleY(1f).setDuration(170)
-            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-        if (movedTo != idx) {
-            String[] specs = new String[n];
-            for (int i = 0; i < n; i++) specs[i] = homeCell(i);
-            SharedPreferences.Editor ed = prefs.edit();
-            for (int pos = 0; pos < n; pos++) {
-                String sp = specs[order[pos]];
-                if (sp == null || sp.length() == 0) ed.remove("home_cell_" + pos);
-                else ed.putString("home_cell_" + pos, sp);
-            }
-            ed.apply();
+        float tx = cellDragOffX, ty = cellDragOffY;
+        if (cell == null || homeRects == null || homeArea == null || idx < 0 || idx >= homeRects.length || homeRects[idx] == null) { resetCellDrag(true); return; }
+        if (Math.abs(tx) < 1f && Math.abs(ty) < 1f) { resetCellDrag(true); return; }
+        float[] q = homeRects[idx];
+        q[0] += tx / s; q[1] += ty / s;
+        homeSaveFr();
+        resetCellDrag(false);
+        liveHomeChanged();
+    }
+
+    /** Guarda los rectángulos actuales de las celdas (fracciones del hueco) en home_fr_&lt;n&gt;. */
+    private void homeSaveFr() {
+        if (homeRects == null || homeArea == null || homeDragN <= 0) return;
+        StringBuilder sb = new StringBuilder();
+        for (int c = 0; c < homeDragN && c < homeRects.length; c++) {
+            float[] rc = homeRects[c];
+            if (rc == null) continue;
+            if (sb.length() > 0) sb.append(';');
+            sb.append(c).append(':')
+                    .append(homeFrVal(rc[0] - homeArea[0], homeArea[2])).append(',')
+                    .append(homeFrVal(rc[1] - homeArea[1], homeArea[3])).append(',')
+                    .append(homeFrVal(rc[2], homeArea[2])).append(',')
+                    .append(homeFrVal(rc[3], homeArea[3]));
         }
-        h.postDelayed(new Runnable() { public void run() {
-            resetCellDrag(false);
-            if (movedTo != idx) liveHomeChanged();
-        } }, 180);
+        prefs.edit().putString("home_fr_" + homeDragN, sb.toString()).apply();
     }
 
     /** Suelta el estado de arrastre; con animateBack devuelve las celdas a su sitio (gesto cancelado). */
@@ -7588,7 +7823,8 @@ public class Main extends Activity {
         }
         if (lpCellView != null && android.os.Build.VERSION.SDK_INT >= 21) lpCellView.setElevation(0f);
         if (homeCells != null) for (int i = 0; i < homeDragN && i < homeCells.length; i++) if (homeCells[i] != null && android.os.Build.VERSION.SDK_INT >= 21) homeCells[i].setElevation(0f);
-        lpArmed = false; cellDragging = false; lpCellView = null; lpMenu = null; dragOrder = null;
+        lpArmed = false; cellDragging = false; lpCellView = null; lpMenu = null;
+        cellDragOffX = 0f; cellDragOffY = 0f;
     }
 
     private void fillHomeCell(FrameLayout cell, final int idx, float cw, float ch) {
@@ -7616,6 +7852,7 @@ public class Main extends Activity {
         } else if ("win:youtube".equals(spec)) {
             homeYouTubeTile(cell, idx);
         } else if ("win:map".equals(spec)) {
+            gmHomeMapX = homeSlotX[idx]; gmHomeMapY = homeSlotY[idx]; gmHomeMapW = homeSlotW[idx]; gmHomeMapH = homeSlotH[idx];
             homeMapTile(cell, cw, ch, idx);
         } else if ("win:car".equals(spec)) {
             homeCarTile(cell, idx, cw, ch);
@@ -8665,6 +8902,7 @@ public class Main extends Activity {
         // integrada, «Navegar hasta aquí» al punto tocado (también explorando); si no, el diagnóstico de siempre
         liveMap.setOnLongClickListener(new View.OnLongClickListener() {
             public boolean onLongClick(View v) {
+                if (rzMoveBusy()) return true;   // 1.0.40: la pulsación larga es para mover la ventana
                 double[] p = navInternal() && liveMap != null ? liveMap.pressedLatLon() : null;
                 if (p != null) askNavHere(p[0], p[1]);
                 else showMapDiag();
@@ -8736,7 +8974,7 @@ public class Main extends Activity {
             try { idx = Integer.parseInt(slot.substring(5)); } catch (Throwable e) { return; }
             v.setOnLongClickListener(new View.OnLongClickListener() {
                 public boolean onLongClick(View x) {
-                    if (homeEdit) return false;
+                    if (homeEdit || rzMoveBusy()) return false;
                     cellMenuOnLongPress(idx);
                     return true;
                 }
@@ -8745,7 +8983,7 @@ public class Main extends Activity {
         }
         if (premium || (!"split".equals(slot) && !"side".equals(slot) && !"car".equals(slot))) return;
         v.setOnLongClickListener(new View.OnLongClickListener() {
-            public boolean onLongClick(View x) { windowMenu(slot); return true; }
+            public boolean onLongClick(View x) { if (rzMoveBusy()) return true; windowMenu(slot); return true; }
         });
     }
 
@@ -9198,17 +9436,18 @@ public class Main extends Activity {
         root.addView(ov, new FrameLayout.LayoutParams(-1, -1));
         ov.addView(liveMap, new FrameLayout.LayoutParams(-1, -1));
         boolean hudMoved = false;
-        if (navHud != null && navHud.getVisibility() == View.VISIBLE && navHud.getParent() instanceof ViewGroup) {
-            ViewGroup hp = (ViewGroup) navHud.getParent();
+        View hudV = navHud != null && navHud.getVisibility() == View.VISIBLE ? navHud : null;
+        if (hudV != null && hudV.getParent() instanceof ViewGroup) {
+            ViewGroup hp = (ViewGroup) hudV.getParent();
             mapFsHudHome = hp instanceof FrameLayout ? (FrameLayout) hp : null;
-            mapFsHudLp = navHud.getLayoutParams();
-            mapFsHudIndex = hp.indexOfChild(navHud);
-            hp.removeView(navHud);
+            mapFsHudLp = hudV.getLayoutParams();
+            mapFsHudIndex = hp.indexOfChild(hudV);
+            hp.removeView(hudV);
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, (int) (72 * s));
             lp.leftMargin = (int) (12 * s);
             lp.rightMargin = (int) (12 * s);
             lp.topMargin = (int) (12 * s);
-            ov.addView(navHud, lp);
+            ov.addView(hudV, lp);
             hudMoved = true;
         }
         mapFsOverlay = ov;
@@ -9220,11 +9459,13 @@ public class Main extends Activity {
         if (ov == null) return;
         mapFsOverlay = null;
         // la guía vuelve a su tarjeta antes que el mapa: mapFsHudIndex se midió sin el mapa en la tarjeta
-        if (navHud != null && navHud.getParent() == ov) {
-            ov.removeView(navHud);
-            if (mapFsHudHome != null) {
-                int idx = Math.max(0, Math.min(mapFsHudIndex, mapFsHudHome.getChildCount()));
-                mapFsHudHome.addView(navHud, idx, mapFsHudLp);
+        for (View hv : new View[]{navHud}) {
+            if (hv != null && hv.getParent() == ov) {
+                ov.removeView(hv);
+                if (mapFsHudHome != null) {
+                    int idx = Math.max(0, Math.min(mapFsHudIndex, mapFsHudHome.getChildCount()));
+                    mapFsHudHome.addView(hv, idx, mapFsHudLp);
+                }
             }
         }
         if (liveMap != null) {
@@ -10121,6 +10362,11 @@ public class Main extends Activity {
     }
 
     private void updateNavHud() {
+        updateNavHud0();
+        updateGmNavHud();
+    }
+
+    private void updateNavHud0() {
         Nav.Route r = Nav.active;
         boolean mph = useMph();
         Nav.Step st = Nav.currentStep();
@@ -17326,10 +17572,6 @@ public class Main extends Activity {
         otGX, otGY, otGW, otGH, otOX, otOY, otOW, otOH;
     private View[] otWinView;
     private float[][] otWinRect;
-    private boolean otMvCandidate, otMvArmed, otMvDragging;
-    private int otMvFrom = -1, otMvTarget = -1;
-    private float otMvDownRawX, otMvDownRawY;
-    private final Runnable otMvArmRun = new Runnable() { public void run() { otMvArm(); } };
 
     private void cockpitMetrics() {
         float W0 = premW(), H = boardH, m = 12, gap = 14;
@@ -22629,6 +22871,7 @@ public class Main extends Activity {
     private static final class RzCut {
         int axis;
         float cut, s0, s1, lo, hi, d, hit;
+        boolean off;
         String key;
         final ArrayList<Integer> low = new ArrayList<Integer>(), high = new ArrayList<Integer>();
     }
@@ -22652,6 +22895,25 @@ public class Main extends Activity {
     private int rzCutAxis;
     private final Runnable rzArmRun = new Runnable() { public void run() { rzArm(); } };
     private final Runnable rzBuildRun = new Runnable() { public void run() { rzBuildTick(); } };
+    // 1.0.40: las cápsulas blancas no se ven siempre: aparecen un rato al mantener pulsado y se ocultan solas
+    private static final long RZ_SHOW_MS = 5000L, RZ_SHOW_END_MS = 2500L;
+    private boolean rzShown;
+    private final ArrayList<View> rzHandleViews = new ArrayList<View>();
+    private final Runnable rzRevealRun = new Runnable() { public void run() { rzRevealNow(); } };
+    private final Runnable rzHideRun = new Runnable() { public void run() {
+        if (rzDragging || rzMoveDragging || rzMoveArmed) { h.postDelayed(this, 800L); return; }
+        rzShown = false; rzApplyHandleVis();
+    } };
+    // 1.0.40: mover cualquier ventana libremente con pulsación larga y arrastre (desplazamientos guardados mx:i / my:i;
+    // el orden de apilado, en z:i; todo dentro del área que ocupan las ventanas del tema)
+    private float[][] rzWinCur;
+    private float[] rzWinZone;
+    private int[] rzWinZ;
+    private final ArrayList<ArrayList<View>> rzWinViews = new ArrayList<ArrayList<View>>();
+    private boolean rzMoveCandidate, rzMoveArmed, rzMoveDragging;
+    private int rzMoveIdx = -1;
+    private float rzMoveDownRawX, rzMoveDownRawY, rzMoveStartX, rzMoveStartY, rzMoveOffX, rzMoveOffY;
+    private final Runnable rzMoveArmRun = new Runnable() { public void run() { rzMoveArm(); } };
 
     private void rzRun(String tag, float[][] r) { rzRun(tag, r, null); }
 
@@ -22739,6 +23001,55 @@ public class Main extends Activity {
             }
             rzCuts.add(g);
         }
+        // 1.0.40: desplazamiento libre de cada ventana dentro de todo el lienzo (encima del redimensionado guardado)
+        float cw = board != null && board.getWidth() > 0 ? board.getWidth() / s : (vertical ? 720f : 1024f + ex);
+        if (cw < 1f) cw = 1024f + ex;
+        float chh = boardH > 1f ? boardH : 600f;
+        float zx0 = 0f, zy0 = 0f, zx1 = cw, zy1 = chh;
+        for (int i = 0; i < n; i++) {
+            if (!on[i]) continue;
+            zx1 = Math.max(zx1, r[i][0] + r[i][2]); zy1 = Math.max(zy1, r[i][1] + r[i][3]);
+        }
+        boolean anyMove = false;
+        for (int i = 0; i < n; i++) {
+            if (!on[i]) continue;
+            float[] q = cur[i];
+            Float ox = rzOps.get("mx:" + i), oy = rzOps.get("my:" + i);
+            float mx = ox != null ? ox.floatValue() : 0f, my = oy != null ? oy.floatValue() : 0f;
+            if (mx != 0f) {
+                float nx = Math.max(zx0, Math.min(Math.max(zx0, zx1 - q[2]), q[0] + mx));
+                mx = nx - q[0]; q[0] = nx;
+            }
+            if (my != 0f) {
+                float ny = Math.max(zy0, Math.min(Math.max(zy0, zy1 - q[3]), q[1] + my));
+                my = ny - q[1]; q[1] = ny;
+            }
+            if (Math.abs(mx) >= 0.01f || Math.abs(my) >= 0.01f) anyMove = true;
+        }
+        // con ventanas movidas, los cortes y sus cápsulas se recolocan entre los bordes reales de cada lado
+        if (anyMove) {
+            for (RzCut g : rzCuts) {
+                float loE = 0, hiE = 0;
+                float l0 = 1e9f, l1 = -1e9f, h0 = 1e9f, h1 = -1e9f;
+                int nl = 0, nh = 0;
+                for (int i : g.low) {
+                    if (!on[i]) continue; float[] q = cur[i]; nl++;
+                    if (g.axis == 0) { loE += q[0] + q[2]; l0 = Math.min(l0, q[1]); l1 = Math.max(l1, q[1] + q[3]); }
+                    else { loE += q[1] + q[3]; l0 = Math.min(l0, q[0]); l1 = Math.max(l1, q[0] + q[2]); }
+                }
+                for (int i : g.high) {
+                    if (!on[i]) continue; float[] q = cur[i]; nh++;
+                    if (g.axis == 0) { hiE += q[0]; h0 = Math.min(h0, q[1]); h1 = Math.max(h1, q[1] + q[3]); }
+                    else { hiE += q[1]; h0 = Math.min(h0, q[0]); h1 = Math.max(h1, q[0] + q[2]); }
+                }
+                if (nl == 0 || nh == 0) { g.off = true; continue; }
+                loE /= nl; hiE /= nh;
+                float s0 = Math.max(l0, h0), s1 = Math.min(l1, h1);
+                if (s1 - s0 < RZ_OVL_MIN) { g.off = true; continue; }
+                g.cut = (loE + hiE) / 2f - g.d;
+                g.s0 = s0; g.s1 = s1;
+            }
+        }
         // alto de cada ventana (1.0.34): su borde de arriba se puede subir o bajar; las ventanas cuyo borde de arriba
         // ya es un corte horizontal entre filas no llevan cápsula propia porque la del corte lo ajusta
         rzHandles.clear();
@@ -22749,7 +23060,7 @@ public class Main extends Activity {
             float[] q = cur[i];
             float fl = mins != null && i < mins.length ? Math.max(RZ_MIN, mins[i]) : RZ_MIN;
             float minH = Math.min(fl, q[3] * RZ_MIN_FRAC);
-            float lo = -q[1], hi = q[3] - minH;
+            float lo = zy0 - q[1], hi = q[3] - minH;
             if (lo > 0) lo = 0;
             if (hi < 0) hi = 0;
             if (lo > hi) { lo = 0; hi = 0; }
@@ -22767,9 +23078,15 @@ public class Main extends Activity {
             if (t != 0f) { q[1] += t; q[3] -= t; }
         }
         rzFixHandles();
+        rzWinCur = new float[n][];
+        rzWinZone = new float[]{zx0, zy0, zx1 - zx0, zy1 - zy0};
+        rzWinZ = new int[n];
         for (int i = 0; i < n; i++) {
             if (!on[i]) continue;
+            Float z = rzOps.get("z:" + i);
+            rzWinZ[i] = z != null ? Math.round(z.floatValue()) : 0;
             r[i][0] = cur[i][0]; r[i][1] = cur[i][1]; r[i][2] = cur[i][2]; r[i][3] = cur[i][3];
+            rzWinCur[i] = cur[i].clone();
         }
     }
 
@@ -22788,7 +23105,7 @@ public class Main extends Activity {
     }
 
     private boolean rzAddCutHandle(RzCut g) {
-        if (g.hi - g.lo < 1f) return false;
+        if (g.off || g.hi - g.lo < 1f) return false;
         RzHandle hd = new RzHandle();
         hd.top = false; hd.axis = g.axis; hd.key = g.key; hd.lo = g.lo; hd.hi = g.hi; hd.d = g.d;
         hd.vertical = g.axis == 0;
@@ -22831,6 +23148,7 @@ public class Main extends Activity {
         float bd = 1e9f;
         for (int i = 0; i < rzCuts.size(); i++) {
             RzCut g = rzCuts.get(i);
+            if (g.off) continue;
             float pos = g.cut + g.d;
             float along = g.axis == 0 ? cy : cx, across = g.axis == 0 ? cx : cy;
             if (along < g.s0 - 8 || along > g.s1 + 8) continue;
@@ -22850,8 +23168,26 @@ public class Main extends Activity {
         return true;
     }
 
+    private void rzApplyHandleVis() {
+        int v = rzShown ? View.VISIBLE : View.GONE;
+        for (int i = 0; i < rzHandleViews.size(); i++) { View x = rzHandleViews.get(i); if (x != null) x.setVisibility(v); }
+    }
+
+    private void rzKeepShown(long ms) {
+        rzShown = true;
+        rzApplyHandleVis();
+        h.removeCallbacks(rzHideRun);
+        h.postDelayed(rzHideRun, ms);
+    }
+
+    /** 1.0.40: pulsación larga en cualquier sitio: las cápsulas aparecen y se ocultan solas pasado un rato. */
+    private void rzRevealNow() {
+        if (!rzCanStart() || rzHandles.isEmpty()) return;
+        rzKeepShown(RZ_SHOW_MS);
+    }
+
     private void rzTryStart(float rawX, float rawY) {
-        if (!rzCanStart()) return;
+        if (!rzCanStart() || !rzShown) return;
         int[] loc = new int[2];
         board.getLocationOnScreen(loc);
         float cx = (rawX - loc[0]) / s, cy = (rawY - loc[1]) / s;
@@ -22874,13 +23210,14 @@ public class Main extends Activity {
 
     /** 1.0.34: pulsar una cápsula (el deslizador visible) empieza el ajuste al momento, sin esperar la pulsación larga. */
     private boolean rzTryHandle(float rawX, float rawY) {
-        if (!rzCanStart() || rzHandles.isEmpty()) return false;
+        if (!rzShown || !rzCanStart() || rzHandles.isEmpty()) return false;
         int[] loc = new int[2];
         board.getLocationOnScreen(loc);
         float cx = (rawX - loc[0]) / s, cy = (rawY - loc[1]) / s;
         for (int i = rzHandles.size() - 1; i >= 0; i--) {
             RzHandle k = rzHandles.get(i);
             if (Math.abs(cx - k.cx) > k.hw || Math.abs(cy - k.cy) > k.hh) continue;
+            rzKeepShown(RZ_SHOW_MS);
             rzCutKey = k.key;
             rzDownRawX = rawX; rzDownRawY = rawY;
             rzCutAxis = k.axis; rzStartD = k.d; rzLo = k.lo; rzHi = k.hi;
@@ -22946,7 +23283,7 @@ public class Main extends Activity {
 
     private void rzBuildTick() {
         rzRebuildPosted = false;
-        if (!rzDragging) return;
+        if (!rzDragging && !rzMoveDragging) return;
         rzLastBuildAt = SystemClock.uptimeMillis();
         if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
     }
@@ -22988,171 +23325,220 @@ public class Main extends Activity {
         }
         if (!free) rzSaveOps();
         rzCutKey = null;
+        if (rzShown) rzKeepShown(RZ_SHOW_END_MS);
     }
 
-    // ───────────────────────── OTIS: pulsación larga en una ventana y arrastrarla sobre otra para cambiarla de lugar ─────────────────────────
-    private int otMvOilParent() {
-        if (!carSpeed) return showPlayer ? 3 : 2;
-        return Otis.v() == 1 && showPlayer ? 3 : 0;
-    }
+    // ───────────────────────── 1.0.40: ventanas libres en todos los temas: pulsación larga y arrastrar a cualquier sitio ─────────────────────────
+    private boolean rzMoveBusy() { return rzMoveCandidate || rzMoveArmed || rzMoveDragging; }
 
-    private boolean otMvCanStart() {
-        if (!premLayout() || !(Prem.otFam() || Prem.nights() || Prem.pun()) || board == null) return false;
-        if (otWinView == null || otWinRect == null || otWinRect.length < 5) return false;
+    private boolean rzMoveCanStart() {
+        if (board == null || rzWinCur == null || rzWinCur.length == 0) return false;
         if (settingsView != null || drawer != null || idleView != null || idleSwallow) return false;
-        if (mapOnly) return false;
+        if (premium && mapOnly) return false;
         if (onExtraPage()) return false;
         if (youtubePane != null || cellYtFullPane != null) return false;
+        if (homeEdit || welcome != null || countryWelcome != null || homeFixing) return false;
         return true;
     }
 
-    private int otWinAt(float cx, float cy) {
-        for (int id = 0; id < 5; id++) {
-            if (otWinView == null || otWinView[id] == null) continue;
-            float[] r = otWinRect[id];
-            if (r == null || r[2] <= 1 || r[3] <= 1) continue;
-            if (cx >= r[0] && cx <= r[0] + r[2] && cy >= r[1] && cy <= r[1] + r[3]) return id;
+    /** La ventana más por encima en ese punto (la de z mayor; a igual z, la más pequeña, para que las tarjetas ganen al mapa de fondo). */
+    private int rzMoveAt(float cx, float cy) {
+        if (rzWinCur == null) return -1;
+        int best = -1, bz = -1;
+        float barea = 1e9f;
+        for (int i = 0; i < rzWinCur.length; i++) {
+            float[] q = rzWinCur[i];
+            if (q == null || q[2] <= 1 || q[3] <= 1) continue;
+            if (rzWinZone != null && q[2] >= rzWinZone[2] - 1f && q[3] >= rzWinZone[3] - 1f) continue;
+            if (cx < q[0] || cx > q[0] + q[2] || cy < q[1] || cy > q[1] + q[3]) continue;
+            int z = rzWinZ != null && i < rzWinZ.length ? rzWinZ[i] : 0;
+            float area = q[2] * q[3];
+            if (z > bz || (z == bz && area < barea)) { bz = z; barea = area; best = i; }
         }
-        return -1;
+        return best;
     }
 
-    private void otMvTryStart(float rawX, float rawY) {
-        if (!otMvCanStart()) return;
+    private void rzMoveTryStart(float rawX, float rawY) {
+        if (!rzMoveCanStart()) return;
         int[] loc = new int[2];
         board.getLocationOnScreen(loc);
         float cx = (rawX - loc[0]) / s, cy = (rawY - loc[1]) / s;
-        int id = otWinAt(cx, cy);
-        if (id < 0) return;
-        if (id == 4 && !vertical && Prem.otFam()) id = otMvOilParent();
-        otMvFrom = id;
-        otMvDownRawX = rawX; otMvDownRawY = rawY;
-        otMvCandidate = true;
-        h.removeCallbacks(otMvArmRun);
+        int idx = rzMoveAt(cx, cy);
+        if (idx < 0) return;
+        rzMoveIdx = idx;
+        rzMoveDownRawX = rawX; rzMoveDownRawY = rawY;
+        rzMoveCandidate = true;
+        h.removeCallbacks(rzMoveArmRun);
         int t = android.view.ViewConfiguration.getLongPressTimeout() - 80;
         if (t > 330) t = 330;
         if (t < 60) t = 60;
-        h.postDelayed(otMvArmRun, t);
+        h.postDelayed(rzMoveArmRun, t);
     }
 
-    private void otMvCancelPending() {
-        otMvCandidate = false;
-        h.removeCallbacks(otMvArmRun);
+    private void rzMoveCancelPending() {
+        rzMoveCandidate = false;
+        h.removeCallbacks(rzMoveArmRun);
     }
 
-    private void otMvArm() {
-        if (!otMvCandidate || otMvDragging) return;
-        if (!otMvCanStart() || otMvFrom < 0) { otMvCancelPending(); return; }
-        otMvCandidate = false;
-        otMvArmed = true;
+    private void rzMoveArm() {
+        if (!rzMoveCandidate || rzMoveDragging) return;
+        if (!rzMoveCanStart() || rzMoveIdx < 0 || rzWinCur == null || rzMoveIdx >= rzWinCur.length || rzWinCur[rzMoveIdx] == null) { rzMoveCancelPending(); return; }
+        rzMoveCandidate = false;
+        rzMoveArmed = true;
         try { board.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Throwable ignored) { }
-        try { Toast.makeText(this, I18n.t("Drag the window onto another one to swap their places"), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
+        try { Toast.makeText(this, I18n.t("Drag to move the window"), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
         // la pulsación ya es nuestra: los hijos (mapa, botones, carátula) reciben cancelar
-        MotionEvent c = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, otMvDownRawX, otMvDownRawY, 0);
+        MotionEvent c = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, rzMoveDownRawX, rzMoveDownRawY, 0);
         try { super.dispatchTouchEvent(c); } catch (Throwable ignored) { }
         c.recycle();
     }
 
-    /** Vistas que se mueven juntas: en horizontal el aceite acompaña a su columna (tacómetro o música). */
-    private void otMvViews(int id, java.util.ArrayList<View> out) {
-        if (otWinView == null || id < 0 || id >= otWinView.length) return;
-        if (!vertical && Prem.otFam()) {
-            if (id == 4) id = otMvOilParent();
-            if (id == otMvOilParent() && otWinView[4] != null && !out.contains(otWinView[4])) out.add(otWinView[4]);
+    private void rzMoveBegin() {
+        if (rzMoveIdx < 0 || rzWinCur == null || rzMoveIdx >= rzWinCur.length || rzWinCur[rzMoveIdx] == null) { rzMoveReset(); return; }
+        rzMoveDragging = true;
+        Float ox = rzOps.get("mx:" + rzMoveIdx), oy = rzOps.get("my:" + rzMoveIdx);
+        rzMoveStartX = ox != null ? ox.floatValue() : 0f;
+        rzMoveStartY = oy != null ? oy.floatValue() : 0f;
+        rzMoveOffX = rzMoveStartX; rzMoveOffY = rzMoveStartY;
+        float maxZ = 0f;
+        for (int i = 0; i < rzWinCur.length; i++) {
+            Float z = rzOps.get("z:" + i);
+            if (z != null && z.floatValue() > maxZ) maxZ = z.floatValue();
         }
-        View v = otWinView[id];
-        if (v != null && !out.contains(v)) out.add(v);
+        rzOps.put("z:" + rzMoveIdx, Float.valueOf(Math.max(1f, (float) Math.floor(maxZ)) + 1f));
+        if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
     }
 
-    private float[] otMvUnitRect(int id) {
-        float[] r = otWinRect[id].clone();
-        if (!vertical && Prem.otFam()) {
-            int par = otMvOilParent();
-            float[] o = otWinRect[4];
-            if (par == id && o != null && o[2] > 1 && o[3] > 1) {
-                float x0 = Math.min(r[0], o[0]), y0 = Math.min(r[1], o[1]);
-                float x1 = Math.max(r[0] + r[2], o[0] + o[2]), y1 = Math.max(r[1] + r[3], o[1] + o[3]);
-                r = new float[]{x0, y0, x1 - x0, y1 - y0};
+    private void rzMoveDrag(float rawX, float rawY) {
+        if (!rzMoveDragging || rzMoveIdx < 0 || rzWinCur == null || rzMoveIdx >= rzWinCur.length || rzWinCur[rzMoveIdx] == null || rzWinZone == null) return;
+        float[] q = rzWinCur[rzMoveIdx];
+        float offX = rzMoveStartX + (rawX - rzMoveDownRawX) / s, offY = rzMoveStartY + (rawY - rzMoveDownRawY) / s;
+        float wantX = q[0] - rzMoveOffX + offX, wantY = q[1] - rzMoveOffY + offY;
+        float zx0 = rzWinZone[0], zy0 = rzWinZone[1];
+        float nx = Math.max(zx0, Math.min(Math.max(zx0, zx0 + rzWinZone[2] - q[2]), wantX));
+        float ny = Math.max(zy0, Math.min(Math.max(zy0, zy0 + rzWinZone[3] - q[3]), wantY));
+        offX += nx - wantX; offY += ny - wantY;
+        if (Math.abs(offX - rzMoveOffX) < 0.3f && Math.abs(offY - rzMoveOffY) < 0.3f) return;
+        rzMoveOffX = offX; rzMoveOffY = offY;
+        rzOps.put("mx:" + rzMoveIdx, Float.valueOf(offX));
+        rzOps.put("my:" + rzMoveIdx, Float.valueOf(offY));
+        if (rzRebuildPosted) return;
+        long wait = rzLastBuildAt + 40 - SystemClock.uptimeMillis();
+        if (wait < 0) wait = 0;
+        rzRebuildPosted = true;
+        if (wait <= 0) h.post(rzBuildRun); else h.postDelayed(rzBuildRun, wait);
+    }
+
+    private void rzMovePut(int idx, String k, float v) {
+        if (Math.abs(v) < 0.05f) rzOps.remove(k + idx); else rzOps.put(k + idx, Float.valueOf(v));
+    }
+
+    private void rzMoveEnd(boolean cancel) {
+        boolean was = rzMoveDragging;
+        int idx = rzMoveIdx;
+        rzMoveCandidate = false; rzMoveArmed = false; rzMoveDragging = false; rzMoveIdx = -1;
+        h.removeCallbacks(rzMoveArmRun);
+        h.removeCallbacks(rzBuildRun);
+        rzRebuildPosted = false;
+        if (!was || idx < 0) return;
+        if (cancel) {
+            rzMovePut(idx, "mx:", rzMoveStartX);
+            rzMovePut(idx, "my:", rzMoveStartY);
+        } else {
+            Float ox = rzOps.get("mx:" + idx), oy = rzOps.get("my:" + idx);
+            if (ox == null || Math.abs(ox.floatValue()) < 0.5f) rzOps.remove("mx:" + idx);
+            if (oy == null || Math.abs(oy.floatValue()) < 0.5f) rzOps.remove("my:" + idx);
+        }
+        rzSaveOps();
+        if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
+        if (rzShown) rzKeepShown(RZ_SHOW_END_MS);
+    }
+
+    private void rzMoveReset() {
+        if (rzMoveDragging) { rzMoveEnd(true); return; }
+        rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1;
+        h.removeCallbacks(rzMoveArmRun);
+    }
+
+    /** Vistas del tablero que caen sobre cada ventana y orden de apilado guardado (z:i): la última movida queda delante. */
+    private void rzApplyZ() {
+        final int n = rzWinCur == null ? 0 : rzWinCur.length;
+        rzWinViews.clear();
+        if (n == 0 || board == null) return;
+        for (int i = 0; i < n; i++) rzWinViews.add(null);
+        ArrayList<View> kids = new ArrayList<View>();
+        for (int c = 0; c < board.getChildCount(); c++) kids.add(board.getChildAt(c));
+        ArrayList<View> rest = new ArrayList<View>();
+        ArrayList<float[]> restR = new ArrayList<float[]>();
+        for (View v : kids) {
+            FrameLayout.LayoutParams lp = null;
+            try { lp = (FrameLayout.LayoutParams) v.getLayoutParams(); } catch (Throwable ignored) { }
+            if (lp == null || lp.width <= 0 || lp.height <= 0) continue;
+            String cn = v.getClass().getName();
+            if (cn.contains("Vignette") || cn.contains("PipMap")) continue;
+            float x = lp.leftMargin / s, y = lp.topMargin / s, w = lp.width / s, hh = lp.height / s;
+            int best = -1;
+            float bs = 1e9f;
+            for (int i = 0; i < n; i++) {
+                float[] q = rzWinCur[i];
+                if (q == null) continue;
+                float dx = Math.abs(x - q[0]), dy = Math.abs(y - q[1]), dw = Math.abs(w - q[2]), dh = Math.abs(hh - q[3]);
+                if (dx > 8.5f || dy > 8.5f || dw > 16.5f || dh > 16.5f) continue;
+                float sc = dx + dy + dw * 0.5f + dh * 0.5f;
+                if (sc < bs) { bs = sc; best = i; }
             }
+            if (best < 0) { rest.add(v); restR.add(new float[]{x, y, w, hh}); continue; }
+            ArrayList<View> l = rzWinViews.get(best);
+            if (l == null) { l = new ArrayList<View>(); rzWinViews.set(best, l); }
+            l.add(v);
         }
-        return r;
-    }
-
-    private boolean otCanSwap(int a, int b) {
-        if (a == b || a < 0 || b < 0 || a > 4 || b > 4) return false;
-        if (Prem.nights() || Prem.pun()) return true;
-        if (vertical) return (a == 2 || a == 3) == (b == 2 || b == 3);   // oraciones | audio arriba, tacómetro | aceite abajo
-        return a != 4 && b != 4;
-    }
-
-    private void otMvBegin() {
-        otMvDragging = true;
-        ArrayList<View> vs = new ArrayList<View>();
-        otMvViews(otMvFrom, vs);
-        for (View v : vs) {
-            v.animate().cancel();
-            try { v.bringToFront(); } catch (Throwable ignored) { }
-            if (android.os.Build.VERSION.SDK_INT >= 21) v.setElevation(18f * s);
-            v.setAlpha(0.94f);
-            v.animate().scaleX(1.03f).scaleY(1.03f).setDuration(120).start();
-        }
-    }
-
-    private void otMvScale(int id, float sc) {
-        ArrayList<View> vs = new ArrayList<View>();
-        otMvViews(id, vs);
-        for (View v : vs) { v.animate().cancel(); v.animate().scaleX(sc).scaleY(sc).setDuration(140).start(); }
-    }
-
-    private void otMvMove(float dx, float dy) {
-        ArrayList<View> vs = new ArrayList<View>();
-        otMvViews(otMvFrom, vs);
-        for (View v : vs) { v.setTranslationX(dx); v.setTranslationY(dy); }
-        float[] u = otMvUnitRect(otMvFrom);
-        float cx = u[0] + u[2] / 2f + dx / s, cy = u[1] + u[3] / 2f + dy / s;
-        int hit = -1;
-        for (int id = 0; id < 5; id++) {
-            if (id == otMvFrom) continue;
-            if (otWinView == null || otWinView[id] == null) continue;
-            float[] r = otWinRect[id];
-            if (r == null || r[2] <= 1 || r[3] <= 1) continue;
-            if (cx >= r[0] && cx <= r[0] + r[2] && cy >= r[1] && cy <= r[1] + r[3]) { hit = id; break; }
-        }
-        if (hit == 4 && !vertical && Prem.otFam()) {
-            int par = otMvOilParent();
-            hit = par == otMvFrom ? -1 : par;
-        }
-        if (hit >= 0 && !otCanSwap(otMvFrom, hit)) hit = -1;
-        if (hit != otMvTarget) {
-            int old = otMvTarget;
-            otMvTarget = hit;
-            if (old >= 0) otMvScale(old, 1f);
-            if (hit >= 0) otMvScale(hit, 0.94f);
-        }
-    }
-
-    private void otMvAnimateBack(boolean animate) {
-        if (otWinView == null) return;
-        for (int id = 0; id < otWinView.length; id++) {
-            final View v = otWinView[id];
-            if (v == null) continue;
-            v.animate().cancel();
-            if (animate) {
-                v.animate().translationX(0f).translationY(0f).scaleX(1f).scaleY(1f).alpha(1f).setDuration(180).withEndAction(new Runnable() { public void run() {
-                    if (android.os.Build.VERSION.SDK_INT >= 21 && v.getParent() == board) v.setElevation(0f);
-                }}).start();
-            } else {
-                v.setTranslationX(0f); v.setTranslationY(0f); v.setScaleX(1f); v.setScaleY(1f); v.setAlpha(1f);
-                if (android.os.Build.VERSION.SDK_INT >= 21) v.setElevation(0f);
+        // piezas dibujadas dentro de una ventana (p. ej. el mapa dentro del cristal de Mirage): se apilan encima de su
+        // tarjeta, en el mismo orden en que estaban, para que sigan viéndose cuando la ventana se mueve
+        for (int k = 0; k < rest.size(); k++) {
+            View v = rest.get(k);
+            float[] p = restR.get(k);
+            int best = -1;
+            float br = 0f;
+            for (int i = 0; i < n; i++) {
+                float[] q = rzWinCur[i];
+                if (q == null) continue;
+                if (p[0] < q[0] - 0.5f || p[1] < q[1] - 0.5f || p[0] + p[2] > q[0] + q[2] + 0.5f || p[1] + p[3] > q[1] + q[3] + 0.5f) continue;
+                float r = (p[2] * p[3]) / Math.max(1f, q[2] * q[3]);
+                if (r < 0.35f || r > 1.001f) continue;
+                if (r > br) { br = r; best = i; }
             }
+            if (best < 0) continue;
+            ArrayList<View> l = rzWinViews.get(best);
+            if (l == null) { l = new ArrayList<View>(); rzWinViews.set(best, l); }
+            l.add(v);
+        }
+        if (rzWinZ == null) return;
+        ArrayList<Integer> ord = new ArrayList<Integer>();
+        for (int i = 0; i < n && i < rzWinZ.length; i++) if (rzWinZ[i] > 0 && rzWinViews.get(i) != null) ord.add(Integer.valueOf(i));
+        java.util.Collections.sort(ord, new java.util.Comparator<Integer>() { public int compare(Integer a, Integer b) { return rzWinZ[a.intValue()] - rzWinZ[b.intValue()]; } });
+        for (int k = 0; k < ord.size(); k++) {
+            ArrayList<View> l = rzWinViews.get(ord.get(k).intValue());
+            for (View v : l) { try { if (v.getParent() == board) v.bringToFront(); } catch (Throwable ignored) { } }
         }
     }
 
-    private void otMvReset() {
-        boolean dragging = otMvDragging;
-        otMvCandidate = false; otMvArmed = false; otMvDragging = false;
-        otMvFrom = -1; otMvTarget = -1;
-        h.removeCallbacks(otMvArmRun);
-        if (dragging) otMvAnimateBack(true);
+    private boolean rzAnySaved() {
+        for (String k : prefs.getAll().keySet()) if (k != null && k.startsWith("rz_")) {
+            String v = prefs.getString(k, "");
+            if (v != null && v.length() > 0) return true;
+        }
+        return false;
+    }
+
+    /** Todas las ventanas y celdas vuelven a su sitio y tamaño originales. */
+    private void rzResetAll() {
+        android.content.SharedPreferences.Editor ed = prefs.edit();
+        for (String k : new ArrayList<String>(prefs.getAll().keySet())) {
+            if (k != null && (k.startsWith("rz_") || k.startsWith("home_fr_"))) ed.remove(k);
+        }
+        ed.apply();
+        rzOps.clear(); rzOpsKey = "";
+        otResetMoveOrder();
     }
 
     private void otSwapPlaces(int a, int b) {
@@ -23180,21 +23566,6 @@ public class Main extends Activity {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < o.length; i++) { if (i > 0) sb.append(','); sb.append(o[i]); }
             prefs.edit().putString("ot_mv_" + vv + "h", sb.toString()).apply();
-        }
-    }
-
-    private void otMvEnd() {
-        if (!otMvDragging) { otMvReset(); return; }
-        int from = otMvFrom, to = otMvTarget;
-        otMvCandidate = false; otMvArmed = false; otMvDragging = false;
-        otMvFrom = -1; otMvTarget = -1;
-        h.removeCallbacks(otMvArmRun);
-        if (to >= 0 && from >= 0 && to != from) {
-            otMvAnimateBack(false);
-            otSwapPlaces(from, to);
-            rebuild();
-        } else {
-            otMvAnimateBack(true);
         }
     }
 
@@ -25479,6 +25850,13 @@ public class Main extends Activity {
                     // interruptor no cambiaba hasta salir y volver)
                     prefs.edit().putBoolean("speedo_rpm", i == 1).apply(); rebuild();
                 }});
+        LinearLayout wins = section(body, "Windows");
+        row(wins, "Window freedom", "Long-press any window and drag it anywhere. Drag the white handles to resize or move the edges", null, null);
+        row(wins, "Reset window layout", "Every window and cell goes back to its original place and size in every theme", null, new Runnable() { public void run() {
+            rzResetAll();
+            rebuild();
+            showSettings(settingsCat);
+        }});
         LinearLayout top = section(body, "Top bar");
         toggle(top, "Wi-Fi and Bluetooth icons", "At the top, next to the weather. Tap to turn on or off; press and hold to open its settings",
             prefs.getBoolean("status_icons", true), new IntCb() { public void on(int i) {
@@ -25640,10 +26018,10 @@ public class Main extends Activity {
                     prefs.edit().putBoolean("ot_accent", i == 1).apply();
                     applyAccent(); rebuild(); showSettings(settingsCat);
                 }});
-            final boolean canReset = otHasMoveOrder();
-            row(pn, "Window positions", "Long-press a window and drag it onto another to swap their places", canReset ? I18n.t("Reset") : null,
+            final boolean canReset = otHasMoveOrder() || rzAnySaved();
+            row(pn, "Window positions", "Long-press any window and drag it anywhere", canReset ? I18n.t("Reset") : null,
                 canReset ? new Runnable() { public void run() {
-                    otResetMoveOrder(); rebuild(); showSettings(settingsCat);
+                    otResetMoveOrder(); rzResetAll(); rebuild(); showSettings(settingsCat);
                 }} : null);
             return;
         }
