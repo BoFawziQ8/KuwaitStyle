@@ -17,7 +17,7 @@ import java.util.Date;
  * Aviso sonoro de la oración. Suena a la hora del adhan (no del iqama) y funciona con la pantalla apagada:
  * AlarmManager lanza AdhanReceiver y este un servicio en primer plano que reproduce el audio elegido.
  *
- * Sonidos incluidos: adhan completo (voz de Salah Al-Ruwaili Al-Anzi), adhan breve (CC0, Wikimedia
+ * Sonidos incluidos: adhan completo (voz de Salah Al-Ruwaili Al-Anzi — صلاح الرويلي العنزي بوعيسى), adhan breve (CC0, Wikimedia
  * Commons), el adhan del Fajr (voz de Muhammad Sultan Al Zaabi) y la frase «حان وقت الصلاة» del usuario.
  * En el Fajr se puede elegir un archivo propio en lugar del incluido.
  */

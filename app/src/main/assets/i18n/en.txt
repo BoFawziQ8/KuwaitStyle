@@ -871,6 +871,7 @@ Horizontal	Horizontal
 Vertical	Vertical
 you can choose it in Settings → Home screen → Layout	you can choose it in Settings → Home screen → Layout
 Usable screen area:	Usable screen area:
+Layout base:	Layout base:
 Schedule	Schedule
 Sunrise and sunset: calculated with GPS, no internet	Sunrise and sunset: calculated with GPS, no internet
 Fixed hours	Fixed hours
@@ -1064,6 +1065,8 @@ Take the alternative	Take the alternative
 Switched to the faster route	Switched to the faster route
 Looking for the faster route…	Looking for the faster route…
 Couldn't find the alternative route	Couldn't find the alternative route
+Don't suggest shortcuts for this trip	Don't suggest shortcuts for this trip
+No shortcut suggestions for this trip	No shortcut suggestions for this trip
 Show estimated arrival clock time instead of remaining duration	Show estimated arrival clock time instead of remaining duration
 Check closures or accidents once when routing (TomTom)	Check closures or accidents once when routing (TomTom)
 Speed limit & alert	Speed limit & alert
@@ -2404,7 +2407,7 @@ Hijri date on the card	Hijri date on the card
 The Hijri calendar date below the prayer times	The Hijri calendar date below the prayer times
 Hijri date on the screensaver	Hijri date on the screensaver
 The Hijri date below the clock and date	The Hijri date below the clock and date
-Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)
+Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي بوعيسى). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي بوعيسى). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)
 No se pudo abrir «{}». Déjalo presionado para elegir otra app.	Couldn't open “{}”. Long-press it to choose another app.
 Botón {} · {}	Button {} · {}
 Restablecer ({})	Reset ({})
@@ -2983,3 +2986,23 @@ Long-press any window and drag it anywhere. Drag the white handles to resize or 
 Reset window layout	Reset window layout
 Every window and cell goes back to its original place and size in every theme	Every window and cell goes back to its original place and size in every theme
 Long-press any window and drag it anywhere	Long-press any window and drag it anywhere
+Add item	Add item
+Tap an empty spot to add a window, widget or app	Tap an empty spot to add a window, widget or app
+The maximum is 8 cells	The maximum is 8 cells
+Kuwait channels	Kuwait channels
+Radio button	Radio
+Window transparency	Window transparency
+Opacity of each window's background, from clear to solid. Text and icons stay readable	Opacity of each window's background, from clear to solid. Text and icons stay readable
+Radio and TV channels	Radio and TV channels
+Radio channels	Radio channels
+TV channels	TV channels
+Stations shown in the Radio list	Stations shown in the Radio list
+Channels shown in Kuwait channels	Channels shown in Kuwait channels
+Show all	Show all
+No channels shown — choose them in Settings	No channels shown — choose them in Settings
+Upscaler	Upscaler
+Scales fonts and icons together: larger to read from afar, smaller to fit more	Scales fonts and icons together: larger to read from afar, smaller to fit more
+Screen orientation	Screen orientation
+Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here	Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here
+Landscape	Landscape
+Portrait	Portrait

@@ -18,6 +18,7 @@ import android.text.style.ForegroundColorSpan;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
@@ -41,6 +42,7 @@ import android.widget.TextView;
 class Dlg extends AlertDialog {
     private final TB p;
     private float S = 1f;
+    private int LW, LH;
 
     Dlg(TB p) {
         super(p.ctx, p.theme);
@@ -60,11 +62,28 @@ class Dlg extends AlertDialog {
         w.setFormat(android.graphics.PixelFormat.TRANSLUCENT);
         DisplayMetrics dm = getContext().getResources().getDisplayMetrics();
         int sw = dm.widthPixels, sh = dm.heightPixels;
+        int rot = Main.orientRot;
+        boolean turned = rot == 90 || rot == 270;
+        if (turned) {
+            // 1.0.41: el lienzo de la app va girado dentro de la ventana real; el diálogo se mide con el
+            // tamaño lógico y luego gira igual (en vez de salir acostado respecto a la interfaz)
+            if (Main.orientLW > 0 && Main.orientLH > 0) { sw = Main.orientLW; sh = Main.orientLH; }
+            else { int tmp = sw; sw = sh; sh = tmp; }
+        }
+        LW = sw; LH = sh;
         S = sw >= sh ? Math.min(sw / 1024f, sh / 600f) : Math.min(sw / 600f, sh / 1024f);
         if (S <= 0) S = 1f;
         int width = (int) Math.min(sw * 0.94f, (p.wide ? 640 : 540) * S);
-        setContentView(card((int) (sh * 0.9f)), new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
-        w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int maxH = (int) (sh * 0.9f);
+        View cardV = card(maxH);
+        if (turned) {
+            final Runnable close = p.cancelable ? new Runnable() { public void run() { if (isShowing()) cancel(); } } : null;
+            setContentView(new Turn(getContext(), cardV, rot, width, maxH, close), new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            w.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        } else {
+            setContentView(cardV, new ViewGroup.LayoutParams(width, ViewGroup.LayoutParams.WRAP_CONTENT));
+            w.setLayout(width, ViewGroup.LayoutParams.WRAP_CONTENT);
+        }
     }
 
     private int px(float v) { return (int) (v * S); }
@@ -269,8 +288,7 @@ class Dlg extends AlertDialog {
         float longest = 0;
         TextView probe = text("", 16, Color.WHITE, true);
         for (CharSequence t : txt) if (t != null) { n++; longest = Math.max(longest, probe.getPaint().measureText(t.toString())); }
-        DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        float cardW = Math.min(dm.widthPixels * 0.94f, (p.wide ? 640 : 540) * S);
+        float cardW = Math.min(LW * 0.94f, (p.wide ? 640 : 540) * S);
         float slot = (cardW - px(18) * 2 - px(10) * (n - 1)) / n;
         boolean stack = n > 1 && longest + px(28) > slot;   // textos largos: un botón debajo del otro
         LinearLayout bar = new LinearLayout(c);
@@ -330,6 +348,52 @@ class Dlg extends AlertDialog {
             at += line.length() + 1;
         }
         return b;
+    }
+
+    /** 1.0.41: con la orientación forzada el diálogo gira igual que el lienzo de la app dentro de la ventana
+     *  completa; tocar fuera de la tarjeta lo cierra (igual que «cerrar al tocar afuera»). */
+    static class Turn extends ViewGroup {
+        private final View card;
+        private final int rot, cw, maxH;
+        private final Runnable close;
+
+        Turn(Context c, View card, int rot, int cw, int maxH, Runnable close) {
+            super(c);
+            this.card = card; this.rot = rot; this.cw = cw; this.maxH = maxH; this.close = close;
+            addView(card);
+            setClipChildren(false);
+        }
+
+        @Override protected void onMeasure(int wSpec, int hSpec) {
+            int W = MeasureSpec.getSize(wSpec), H = MeasureSpec.getSize(hSpec);
+            setMeasuredDimension(W, H);
+            card.measure(MeasureSpec.makeMeasureSpec(cw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(maxH, MeasureSpec.AT_MOST));
+        }
+
+        @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            int W = r - l, H = b - t;
+            int w = card.getMeasuredWidth(), h = card.getMeasuredHeight();
+            card.layout(0, 0, w, h);
+            card.setPivotX(w / 2f); card.setPivotY(h / 2f);
+            card.setRotation(rot);
+            card.setTranslationX((W - w) / 2f);
+            card.setTranslationY((H - h) / 2f);
+        }
+
+        @Override public boolean dispatchTouchEvent(MotionEvent e) {
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                float dx = e.getX() - getWidth() / 2f, dy = e.getY() - getHeight() / 2f;
+                float lx, ly;
+                if (rot == 90) { lx = dy; ly = -dx; }
+                else if (rot == 270) { lx = -dy; ly = dx; }
+                else { lx = dx; ly = dy; }
+                if (Math.abs(lx) > card.getMeasuredWidth() / 2f || Math.abs(ly) > card.getMeasuredHeight() / 2f) {
+                    if (close != null) close.run();
+                    return true;
+                }
+            }
+            return super.dispatchTouchEvent(e);
+        }
     }
 
     /**

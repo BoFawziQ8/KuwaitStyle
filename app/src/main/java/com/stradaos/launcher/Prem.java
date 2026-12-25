@@ -100,7 +100,9 @@ final class Prem {
             cacheKey = mk;
             return mb;
         }
-        int bw = Math.max(64, w / 2), bh = Math.max(64, h / 2);
+        // en pantallas HD o mayores (p. ej. 12,3" 1920x720) el fondo se pinta a resolución nativa: sin estirarlo ni perder el grano
+        boolean nativeRes = w * h >= 1280 * 720;
+        int bw = Math.max(64, nativeRes ? w : w / 2), bh = Math.max(64, nativeRes ? h : h / 2);
         String key = style + ":" + bw + "x" + bh + ":" + light + ":" + accent + (sky() ? ":" + Sky.key() : "");
         if (cache != null && !cache.isRecycled() && key.equals(cacheKey)) return cache;
         Bitmap b;

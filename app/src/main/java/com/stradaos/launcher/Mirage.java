@@ -241,6 +241,9 @@ final class Mirage {
         private final Path path = new Path();
         private Bitmap shaderOf;
         private float tintW = -1, tintH = -1;
+        private float winA = 1f;
+
+        void setWinAlpha(float a) { if (a != winA) { winA = a; invalidate(); } }
 
         Card(Context c, float scale, float radiusDp, boolean light, View holder) {
             super(c);
@@ -288,6 +291,8 @@ final class Mirage {
             target.getLocationInWindow(la);
             getLocationInWindow(lb);
             float dx = lb[0] - la[0], dy = lb[1] - la[1];   // de la tarjeta a target
+            int layer = -1;
+            if (winA < 0.999f) layer = c.saveLayerAlpha(dx, dy, dx + w, dy + h, Math.round(winA * 255f));
             if (shaderOf != null && holder != null && holder.getWidth() > 0) {
                 int[] lh = new int[2];
                 holder.getLocationInWindow(lh);
@@ -300,6 +305,7 @@ final class Mirage {
             m.setTranslate(dx, dy);
             pTint.getShader().setLocalMatrix(m);
             draw(c, shape, round, pTint);
+            if (layer >= 0) c.restoreToCount(layer);
         }
 
         private void draw(Canvas c, Path shape, RectF round, Paint p) {

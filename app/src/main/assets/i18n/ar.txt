@@ -871,6 +871,7 @@ Horizontal	أفقي
 Vertical	عمودي
 you can choose it in Settings → Home screen → Layout	يمكن اختياره من الإعدادات ← الشاشة الرئيسية ← التخطيط
 Usable screen area:	المساحة الصالحة للشاشة:
+Layout base:	أساس التخطيط:
 Schedule	الجدول
 Sunrise and sunset: calculated with GPS, no internet	الشروق والغروب: يُحسب بالـ GPS دون إنترنت
 Fixed hours	ساعات ثابتة
@@ -1053,6 +1054,8 @@ Take the alternative	خذ المسار البديل
 Switched to the faster route	تم التحويل إلى المسار الأسرع
 Looking for the faster route…	جارٍ البحث عن المسار الأسرع…
 Couldn't find the alternative route	تعذّر العثور على المسار البديل
+Don't suggest shortcuts for this trip	لا تنصح بالاختصار لهذه الرحلة
+No shortcut suggestions for this trip	لن يُقترح اختصار لبقية هذه الرحلة
 Show estimated arrival clock time instead of remaining duration	تعرض وقت الوصول المتوقع بدل الوقت المتبقي
 In 500 meters	بعد 500 متر
 In 150 meters	بعد 150 مترًا
@@ -2404,7 +2407,7 @@ Hijri date on the card	التاريخ الهجري في البطاقة
 The Hijri calendar date below the prayer times	تاريخ التقويم الهجري أسفل مواقيت الصلاة
 Hijri date on the screensaver	التاريخ الهجري في شاشة القفل
 The Hijri date below the clock and date	التاريخ الهجري أسفل الساعة والتاريخ
-Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	الأذان الكامل: بصوت صلاح الرويلي العنزي. الأذان المختصر: تسجيل حر (CC0) من ويكيميديا كومنز. العبارة صوت خاص. أذان الفجر: بصوت محمد سلطان الزعابي. دعاء الركوب: بصوت إبراهيم فوزي العبدالجليل (صحيح أبي داود)
+Full adhan: voice of Salah Al-Ruwaili Al-Anzi (صلاح الرويلي العنزي). Short adhan: free recording (CC0) from Wikimedia Commons. The phrase is our own audio. Fajr adhan: voice of Muhammad Sultan Al Zaabi. Riding dua: voice of Ibrahim Fawzi Al-Abduljalil (Sahih Abi Dawud)	الأذان الكامل: بصوت صلاح الرويلي العنزي بوعيسى. الأذان المختصر: تسجيل حر (CC0) من ويكيميديا كومنز. العبارة صوت خاص. أذان الفجر: بصوت محمد سلطان الزعابي. دعاء الركوب: بصوت إبراهيم فوزي العبدالجليل (صحيح أبي داود)
 No se pudo abrir «{}». Déjalo presionado para elegir otra app.	تعذّر فتح «{}». اضغط عليه مطولاً لاختيار تطبيق آخر.
 Botón {} · {}	الزر {} · {}
 Restablecer ({})	استعادة الافتراضي ({})
@@ -3003,3 +3006,23 @@ Long-press any window and drag it anywhere. Drag the white handles to resize or 
 Reset window layout	إعادة تعيين ترتيب النوافذ
 Every window and cell goes back to its original place and size in every theme	ترجع كل نافذة وخانة إلى مكانها وحجمها الأصلي في كل الثيمات
 Long-press any window and drag it anywhere	اضغط مطولًا على أي نافذة واسحبها إلى أي مكان
+Add item	إضافة عنصر
+Tap an empty spot to add a window, widget or app	اضغط على أي مكان فارغ لإضافة نافذة أو ودجة أو تطبيق
+The maximum is 8 cells	الحد الأقصى 8 خانات
+Kuwait channels	قنوات الكويت
+Radio button	المذياع
+Window transparency	شفافية النوافذ
+Opacity of each window's background, from clear to solid. Text and icons stay readable	شفافية خلفية كل نافذة، من شفافة تمامًا إلى صلبة. النصوص والأيقونات تبقى واضحة
+Radio and TV channels	قنوات المذياع والتلفزيون
+Radio channels	قنوات المذياع
+TV channels	قنوات التلفزيون
+Stations shown in the Radio list	المحطات التي تظهر في قائمة المذياع
+Channels shown in Kuwait channels	القنوات التي تظهر في قنوات الكويت
+Show all	إظهار الكل
+No channels shown — choose them in Settings	لا توجد قنوات ظاهرة — اخترها من الإعدادات
+Upscaler	أبسكالير
+Scales fonts and icons together: larger to read from afar, smaller to fit more	يكبّر أو يصغّر الخطوط والأيقونات معًا: أكبر للرؤية من بعيد وأصغر لاحتواء أكثر في الشاشة
+Screen orientation	اتجاه الشاشة
+Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here	تلقائي يتبع مقاس الشاشة الفعلي. إذا ظهر الاتجاه خطأً على هذه الشاشة فاضبطه يدويًا هنا
+Landscape	أفقي
+Portrait	عمودي

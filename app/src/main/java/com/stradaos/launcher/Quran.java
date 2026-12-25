@@ -261,6 +261,14 @@ class Quran {
 
     static void setListener(Listener l) { listener = l; }
 
+    /** 1.0.41: avisa al inicio tras cada cambio de estado (reproduce, pausa, carga, se detiene). */
+    private static Runnable stateCb;
+    static void setStateCb(Runnable r) { stateCb = r; }
+    private static void fireState() {
+        final Runnable r = stateCb;
+        if (r != null) handler().post(r);
+    }
+
     private static int idx(int reciter) { return Math.max(0, Math.min(RECS.length - 1, reciter)); }
 
     static int count() { return RECS.length; }
@@ -396,6 +404,7 @@ class Quran {
         final int g = ++gen;
         lastWhich = which;
         state = LOADING;
+        fireState();
         try {
             final MediaPlayer p = new MediaPlayer();
             mp = p;
@@ -410,10 +419,12 @@ class Quran {
                     if (callHeld) {   // 1.0.30: cargó durante una llamada; espera a que termine
                         state = PAUSED;
                         abandonFocus();
+                        fireState();
                         return;
                     }
                     state = PLAYING;
                     holdWake();
+                    fireState();
                     try { m.start(); } catch (Throwable e) { retry(); }
                 }
             });
@@ -468,6 +479,7 @@ class Quran {
         final int next = hasFb ? (lastWhich == 0 ? 1 : 0) : 0;
         long delay = RETRY_DELAY_MS[Math.min(tries - 1, RETRY_DELAY_MS.length - 1)];
         state = LOADING;
+        fireState();
         final int myGen = gen;
         handler().postDelayed(new Runnable() {
             public void run() {
@@ -491,10 +503,12 @@ class Quran {
         state = PAUSED;
         releaseWake();
         abandonFocus();
+        fireState();
     }
 
     static void resume() {
         if (state != PAUSED || mp == null || callHeld) return;
+        resumeOnFocus = false;
         if (am != null) {
             int r = am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
             if (r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return;
@@ -504,6 +518,7 @@ class Quran {
             mp.start();
             state = PLAYING;
             holdWake();
+            fireState();
         } catch (Throwable e) { fail(); }
     }
 
@@ -517,6 +532,7 @@ class Quran {
             state = PAUSED;
             releaseWake();
             abandonFocus();
+            fireState();
         } else if (state == LOADING) {
             callResume = true;
             callHeld = true;
@@ -547,12 +563,33 @@ class Quran {
 
     static void stop() { stopInternal(); }
 
+    /**
+     * 1.0.41: otro audio del inicio (YouTube u otro video con sonido) empieza a sonar con «خانة التلاوة»:
+     * pausa la recitación y conserva su posición, sin reanudarse sola cuando vuelva el foco de audio.
+     */
+    static void pauseForOther() {
+        resumeOnFocus = false;
+        callResume = false;
+        if (state == PLAYING) {
+            try { if (mp != null) mp.pause(); } catch (Throwable ignored) { }
+            state = PAUSED;
+            releaseWake();
+            abandonFocus();
+            fireState();
+        } else if (state == LOADING) {
+            stopInternal();
+        } else if (state == PAUSED) {
+            abandonFocus();
+        }
+    }
+
     private static void pauseInternal(boolean keepFocus) {
         if (state == LOADING) { stopInternal(); return; }   // aún cargando: no hay nada que reanudar
         if (state == PLAYING) try { mp.pause(); } catch (Throwable ignored) { }
         state = PAUSED;
         releaseWake();
         if (!keepFocus) abandonFocus();
+        fireState();
     }
 
     private static void startInternal() {
@@ -562,7 +599,7 @@ class Quran {
             if (r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return;
             haveFocus = true;
         }
-        try { mp.start(); state = PLAYING; holdWake(); }
+        try { mp.start(); state = PLAYING; holdWake(); fireState(); }
         catch (Throwable e) { fail(); }
     }
 
@@ -575,6 +612,7 @@ class Quran {
         resumeOnFocus = false;
         callHeld = false;
         callResume = false;
+        fireState();
     }
 
     private static void fail() {
@@ -585,6 +623,7 @@ class Quran {
         abandonFocus();
         callHeld = false;
         callResume = false;
+        fireState();
         if (listener != null) listener.onError();
     }
 
@@ -603,6 +642,7 @@ class Quran {
         abandonFocus();
         callHeld = false;
         callResume = false;
+        fireState();
     }
 
     private static void abandonFocus() {

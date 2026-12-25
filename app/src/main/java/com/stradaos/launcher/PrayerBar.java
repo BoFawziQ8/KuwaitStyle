@@ -154,7 +154,7 @@ final class PrayerBar extends LinearLayout {
                 switch (e.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         normalizePrayerPages();
-                        downRawX = e.getRawX(); downRawY = e.getRawY();
+                        downRawX = Main.tlx(e); downRawY = Main.tly(e);
                         downX = e.getX(); downY = e.getY();
                         moved = false; swiping = false; decided = false;
                         startPage = prayerPage;
@@ -178,7 +178,7 @@ final class PrayerBar extends LinearLayout {
                         }
                         if (mover != null) {
                             if (decided) {
-                                mover.drag(e.getRawX() - downRawX, e.getRawY() - downRawY);
+                                mover.drag(Main.tlx(e) - downRawX, Main.tly(e) - downRawY);
                                 moved = true;
                             }
                             return true;

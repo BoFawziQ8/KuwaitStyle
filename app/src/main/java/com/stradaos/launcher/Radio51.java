@@ -73,7 +73,22 @@ final class Radio51 {
     boolean isOn() { return player != null && current >= 0 && current < STATIONS.length; }
     String stationName() { return isOn() ? STATIONS[current][0] : null; }
     int stationIndex() { return current; }
-    int stationCount() { return STATIONS.length; }
+    boolean shown(int i) { return i >= 0 && i < STATIONS.length && !a.radioHidden().contains(STATIONS[i][1]); }
+    int stationCount() {
+        int c = 0;
+        for (int i = 0; i < STATIONS.length; i++) if (shown(i)) c++;
+        return c;
+    }
+    /** Posición (1..N) de la emisora actual entre las visibles. */
+    int stationOrder() {
+        int c = 0;
+        for (int i = 0; i < STATIONS.length; i++) {
+            if (!shown(i)) continue;
+            c++;
+            if (i == current) return c;
+        }
+        return 0;
+    }
     boolean isError() { return isOn() && error; }
     boolean isPaused() { return isOn() && (paused || callHeld); }
     boolean isLive() { return isOn() && !error && !paused && !callHeld && playState == Player.STATE_READY; }
@@ -155,7 +170,11 @@ final class Radio51 {
     void step(int dir) {
         if (!isOn()) return;
         int n = STATIONS.length;
-        play(((current + dir) % n + n) % n);
+        for (int k = 1; k <= n; k++) {
+            int j = ((current + dir * k) % n + n) % n;
+            if (j == current) break;
+            if (shown(j)) { play(j); return; }
+        }
     }
 
     void destroy() {
@@ -251,7 +270,17 @@ final class Radio51 {
         boolean rtl = "ar".equals(I18n.lang);
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
+        if (stationCount() == 0) {
+            TextView none = text(13.5f, Main.MUTED, false);
+            none.setText(I18n.t("No channels shown — choose them in Settings"));
+            none.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams nlp0 = new LinearLayout.LayoutParams(-1, -2);
+            nlp0.topMargin = p(10);
+            nlp0.bottomMargin = p(12);
+            box.addView(none, nlp0);
+        }
         for (int i = 0; i < n; i++) {
+            if (!shown(i)) continue;
             final int idx = i;
             LinearLayout r = new LinearLayout(a);
             r.setOrientation(LinearLayout.HORIZONTAL);
@@ -318,6 +347,7 @@ final class Radio51 {
         if (dlg == null || !dlg.isShowing() || rows == null || current >= STATIONS.length) return;
         boolean pz = paused || callHeld;
         for (int i = 0; i < rows.length; i++) {
+            if (rows[i] == null) continue;
             boolean active = i == current && !error && player != null;
             rowNames[i].setTextColor(active ? Main.RED : Main.TEXT);
             ImageView ic = rowIcons[i];

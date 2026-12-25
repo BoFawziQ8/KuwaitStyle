@@ -97,9 +97,9 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
         sheet.setOnTouchListener(new OnTouchListener() {
             float x0; boolean drag;
             public boolean onTouch(View v, MotionEvent e) {
-                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); drag = false; }
+                if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = Main.tlx(e); drag = false; }
                 else if (e.getActionMasked() == MotionEvent.ACTION_MOVE) {
-                    float dx = e.getRawX() - x0;
+                    float dx = Main.tlx(e) - x0;
                     if (Math.abs(dx) > px(24)) drag = true;
                     if (drag) sheet.setTranslationX(left ? Math.min(0, dx) : Math.max(0, dx));
                 } else if (e.getActionMasked() == MotionEvent.ACTION_UP || e.getActionMasked() == MotionEvent.ACTION_CANCEL) {
@@ -551,9 +551,9 @@ class VehiclePanel extends FrameLayout implements Obd.Listener {
             setOnTouchListener(new OnTouchListener() {
                 float x0; boolean fired;
                 public boolean onTouch(View v, MotionEvent e) {
-                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); fired = false; return true; }
+                    if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = Main.tlx(e); fired = false; return true; }
                     if (e.getActionMasked() == MotionEvent.ACTION_MOVE && !fired) {
-                        float dx = e.getRawX() - x0;
+                        float dx = Main.tlx(e) - x0;
                         if ((Handle.this.left ? dx : -dx) > 20 * k) { fired = true; open.run(); }
                         return true;
                     }

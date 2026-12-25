@@ -128,7 +128,7 @@ final class YouTubePane extends FrameLayout {
     private EditText input;
     private LinearLayout toolBar, toolButtons;
     private View externalBtn, fsBox, backBtn, reloadBtn;
-    private TextView toggleTv, closeTv;
+    private TextView toggleTv, closeTv, tvBtn;
     private TextView appStatusTv;
     private String ytAppPkgCache;
     private String lastAppQuery;
@@ -149,12 +149,13 @@ final class YouTubePane extends FrameLayout {
     private volatile boolean webPlaying;
     private volatile String webTitle, webArtist;
     private volatile long webPosMs, webDurMs, webPosAtMs, webStamp;
+    private volatile long paneTouchAt;
     private volatile boolean destroyed;
 
-    /** Avisa al inicio cuando cambia lo que suena en la página web (título, canal, video, estado). */
-    interface WebCb { void onWebChanged(YouTubePane p); }
-    private volatile WebCb webCb;
-    void setWebCb(WebCb c) { webCb = c; }
+    /** Avisa al inicio cuando cambia lo que suena en la ventana (página web, YouTube nativo o canal en directo). */
+    interface StateCb { void onChanged(YouTubePane p); }
+    private volatile StateCb stateCb;
+    void setStateCb(StateCb c) { stateCb = c; }
 
     // ---- in-window player ----
     private LinearLayout nativeCol, homeBox, listRows, infoBox, relatedRows;
@@ -197,7 +198,7 @@ final class YouTubePane extends FrameLayout {
     private LinearLayout controlsBar;
     private boolean isLive;
     private String liveName, liveUrl;
-    private static final String[][] LIVE_CHANNELS = {
+    static final String[][] LIVE_CHANNELS = {
         {"Kuwait TV", "https://kwtktv1ta.cdn.mangomolo.com/ktv1/smil:ktv1.stream.smil/chunklist.m3u8"},
         {"Kuwait News", "https://kwtkbta.cdn.mangomolo.com/kb/smil:kb.stream.smil/chunklist.m3u8"},
         {"Kuwait Sports", "https://kwtspta.cdn.mangomolo.com/sp/smil:sp.stream.smil/chunklist.m3u8"},
@@ -218,6 +219,13 @@ final class YouTubePane extends FrameLayout {
     private final ArrayList<DynTv> dynTvs = new ArrayList<DynTv>();
     private final ArrayList<LinearLayout> liveRows = new ArrayList<LinearLayout>();
     private TextView liveHdr;
+    // 1.0.41: vista/overlay de «قنوات الكويت» propia, independiente de la pagina de inicio (motor nativo, web o app)
+    private ScrollView tvScroll;
+    private LinearLayout tvBox;
+    private FrameLayout tvOverlay;
+    private final ArrayList<LinearLayout> tvRows = new ArrayList<LinearLayout>();
+    private TextView tvHdr;
+    private boolean tvOverlayOn, playerFromTv, webWasPlaying;
     private final Runnable dynRun = new Runnable() {
         @Override public void run() { applyDyn(); }
     };
@@ -403,6 +411,20 @@ final class YouTubePane extends FrameLayout {
         flp.leftMargin = (int) (2 * s);
         toolButtons.addView(fsf, flp);
 
+        if (!tiktok) {
+            tvBtn = text(host, "Kuwait channels", 10.5f, Main.TEXT, true);
+            TextView tvb = tvBtn;
+            tvb.setGravity(Gravity.CENTER);
+            tvb.setSingleLine(true);
+            tvb.setBackground(bg(Main.BTN, 10));
+            tvb.setPadding((int) (6 * s), 0, (int) (6 * s), 0);
+            tvb.setContentDescription(I18n.t("Kuwait TV channels"));
+            tvb.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showTvChannels(); } });
+            LinearLayout.LayoutParams vblp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) (24 * s));
+            vblp.leftMargin = (int) (2 * s);
+            toolButtons.addView(tvb, vblp);
+        }
+
         toggleTv = text(host, floating ? "Split" : "Popup", 10.5f, Main.TEXT, true);
         TextView tg = toggleTv;
         tg.setGravity(Gravity.CENTER);
@@ -499,15 +521,20 @@ final class YouTubePane extends FrameLayout {
             int hp = (int) (6 * bk * s);
             toggleTv.setPadding(hp, 0, hp, 0);
         }
+        if (tvBtn != null) {
+            tvBtn.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10.5f * bk * s * Main.FONT);
+            int hp = (int) (6 * bk * s);
+            tvBtn.setPadding(hp, 0, hp, 0);
+        }
         if (closeTv != null) closeTv.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * bk * s * Main.FONT);
         for (int i = 0; i < toolButtons.getChildCount(); i++) {
             View b = toolButtons.getChildAt(i);
             ViewGroup.LayoutParams raw = b.getLayoutParams();
             if (!(raw instanceof LinearLayout.LayoutParams)) continue;
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) raw;
-            boolean isClose = b == closeTv, isToggle = b == toggleTv;
-            int dim = Math.round(((isClose || isToggle) ? 24f : 26f) * bk * s);
-            lp.width = isToggle ? ViewGroup.LayoutParams.WRAP_CONTENT : dim;
+            boolean isClose = b == closeTv, isToggle = b == toggleTv, isChip = isToggle || b == tvBtn;
+            int dim = Math.round((isChip ? 24f : 26f) * bk * s);
+            lp.width = isChip ? ViewGroup.LayoutParams.WRAP_CONTENT : dim;
             lp.height = dim;
             lp.leftMargin = (int) ((isClose ? 3f : 2f) * s);
             b.setLayoutParams(lp);
@@ -703,11 +730,94 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void notifyWebChanged() {
-        if (webCb == null) return;
+        paneTouchAt = android.os.SystemClock.elapsedRealtime();
+        if (stateCb == null) return;
         post(new Runnable() { public void run() {
-            WebCb c = webCb;
-            if (c != null && !destroyed) c.onWebChanged(YouTubePane.this);
+            StateCb c = stateCb;
+            if (c != null && !destroyed) c.onChanged(YouTubePane.this);
         }});
+    }
+
+    /** 1.0.41: la tarjeta de audio del inicio refleja lo que muestra la ventana: reproductor propio (nativo/canal) o página web. */
+    private boolean panePlayerMode() { return isNative() || tvOverlayOn; }
+
+    boolean paneHasMedia() {
+        if (destroyed || isApp()) return false;
+        if (panePlayerMode()) return current != null || isLive;
+        return webVideo();
+    }
+
+    boolean panePlaying() {
+        if (destroyed || isApp()) return false;
+        if (panePlayerMode()) {
+            if (player == null) return false;
+            try {
+                int st = player.getPlaybackState();
+                return player.getPlayWhenReady() && st != Player.STATE_ENDED && st != Player.STATE_IDLE;
+            } catch (Throwable ignored) { return false; }
+        }
+        return webIsPlaying();
+    }
+
+    boolean paneLive() { return panePlayerMode() && isLive; }
+
+    String paneTitle() {
+        if (panePlayerMode()) {
+            if (isLive) return liveName != null && liveName.length() > 0 ? I18n.t(liveName) : I18n.t("YouTube");
+            String t = titleTv != null ? String.valueOf(titleTv.getText()) : null;
+            if (t != null && t.length() > 0) return t;
+            return current != null ? current.title : "";
+        }
+        return webTitle();
+    }
+
+    String paneArtist() {
+        if (panePlayerMode()) {
+            if (isLive) return I18n.t("Live");
+            String a = subTv != null ? String.valueOf(subTv.getText()) : null;
+            if (a != null && a.length() > 0) return a;
+            return current != null ? current.uploader : "";
+        }
+        return webArtist();
+    }
+
+    long paneDurMs() {
+        if (panePlayerMode()) {
+            if (isLive) return 0;
+            if (player != null) {
+                try { long d = player.getDuration(); if (d > 0) return d; } catch (Throwable ignored) { }
+            }
+            return curDurMs > 0 ? curDurMs : 0;
+        }
+        return webDurMs();
+    }
+
+    long panePosNow() {
+        if (panePlayerMode()) {
+            if (player == null) return Math.max(0, resumeAtMs);
+            try { return Math.max(0, player.getCurrentPosition()); } catch (Throwable ignored) { return 0; }
+        }
+        return webPosNow();
+    }
+
+    String paneThumbUrl() {
+        if (panePlayerMode()) return !isLive && current != null ? current.thumbUrl : null;
+        return webThumbUrl();
+    }
+
+    long paneStamp() { return paneTouchAt; }
+
+    /** 1.0.41: pausa lo que suene en esta ventana (deja oír la recitación u otro audio) sin perder la posición. */
+    void pauseForOtherAudio() {
+        if (destroyed) return;
+        if (panePlayerMode()) {
+            if (player != null) {
+                try { if (player.getPlayWhenReady()) player.setPlayWhenReady(false); } catch (Throwable ignored) { }
+            }
+            return;
+        }
+        if (isApp() || web == null) return;
+        webCallScript(false);
     }
 
     /** Motor web: hay una página de video de YouTube abierta en esta ventana. */
@@ -1457,6 +1567,10 @@ final class YouTubePane extends FrameLayout {
         playerView.setVisibility(View.GONE);
         contentHost.addView(playerView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        tvScroll = buildTvGridScroll(host);
+        tvScroll.setVisibility(View.GONE);
+        contentHost.addView(tvScroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
         TextView fe = text(host, "Normal", 11.5f, Color.WHITE, true);
         fullExit = fe;
         fe.setGravity(Gravity.CENTER);
@@ -1681,6 +1795,10 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void addLiveChannels(Context c) {
+        liveHdr = addLiveChannels(c, homeBox, liveRows);
+    }
+
+    private TextView addLiveChannels(Context c, LinearLayout box, ArrayList<LinearLayout> rows) {
         boolean ar = isAr();
         TextView hdr = text(c, "Kuwait TV channels", 15f, Main.SOFT, true);
         hdr.setSingleLine(true);
@@ -1688,21 +1806,27 @@ final class YouTubePane extends FrameLayout {
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         hp.topMargin = (int) (10 * s);
         hp.bottomMargin = (int) (4 * s);
-        homeBox.addView(hdr, hp);
-        liveHdr = hdr;
+        box.addView(hdr, hp);
         LinearLayout row = null;
+        String hiddenList = prefs != null ? prefs.getString("tv_hidden", "") : "";
+        int col = 0;
         for (int i = 0; i < LIVE_CHANNELS.length; i++) {
-            if (i % 2 == 0) {
+            final String name = LIVE_CHANNELS[i][0];
+            final String url = LIVE_CHANNELS[i][1];
+            if (hiddenList != null && hiddenList.length() > 0) {
+                boolean hid = false;
+                for (String hp0 : hiddenList.split(",")) if (hp0.equals(name)) { hid = true; break; }
+                if (hid) continue;
+            }
+            if (col % 2 == 0) {
                 row = new LinearLayout(c);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 if (Build.VERSION.SDK_INT >= 17) row.setLayoutDirection(ar ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
                 LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 rlp.bottomMargin = (int) (4 * s);
-                homeBox.addView(row, rlp);
-                liveRows.add(row);
+                box.addView(row, rlp);
+                rows.add(row);
             }
-            final String name = LIVE_CHANNELS[i][0];
-            final String url = LIVE_CHANNELS[i][1];
             TextView b = text(c, name, 11.5f, Main.TEXT, true);
             b.setGravity(Gravity.CENTER);
             b.setMaxLines(1);
@@ -1714,16 +1838,125 @@ final class YouTubePane extends FrameLayout {
                 @Override public void onClick(View v) { playLive(name, url, true); }
             });
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-            if (i % 2 == 1) {
+            if (col % 2 == 1) {
                 if (Build.VERSION.SDK_INT >= 17) blp.setMarginStart((int) (4 * s)); else blp.leftMargin = (int) (4 * s);
             }
             row.addView(b, blp);
+            col++;
+        }
+        if (col == 0) {
+            TextView none = text(c, "No channels shown — choose them in Settings", 12f, Main.MUTED, false);
+            none.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams nlp0 = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            nlp0.topMargin = (int) (8 * s);
+            nlp0.bottomMargin = (int) (8 * s);
+            box.addView(none, nlp0);
+        }
+        return hdr;
+    }
+
+    /** 1.0.41: rejilla de canales de Kuwait TV dentro de la propia ventana (botón «قنوات الكويت»). */
+    private ScrollView buildTvGridScroll(Activity host) {
+        ScrollView sc = new ScrollView(host);
+        sc.setFillViewport(true);
+        sc.setVerticalScrollBarEnabled(false);
+        sc.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override public void onLayoutChange(View v, int l, int t, int r, int b, int ol, int ot, int or, int ob) {
+                if (r - l != or - ol || b - t != ob - ot) { removeCallbacks(dynRun); post(dynRun); }
+            }
+        });
+        tvBox = new LinearLayout(host);
+        tvBox.setOrientation(LinearLayout.VERTICAL);
+        int p = (int) (6 * s);
+        tvBox.setPadding(p, p, p, p);
+        sc.addView(tvBox, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return sc;
+    }
+
+    private void refreshTv() {
+        if (tvBox == null || destroyed) return;
+        Context c = getContext();
+        if (c == null) return;
+        tvBox.removeAllViews();
+        tvRows.clear();
+        tvHdr = addLiveChannels(c, tvBox, tvRows);
+        removeCallbacks(dynRun);
+        post(dynRun);
+    }
+
+    /** 1.0.41: el botón alterna entre canales y reproductor; en motor web/app usa un overlay propio sobre la página. */
+    private void showTvChannels() {
+        if (destroyed) return;
+        if (!isNative()) {
+            if (tvOverlayOn) {
+                if (viewMode == 2) { pauseAndLeavePlayerSilently(); showView(3); }
+                else closeTvOverlay();
+                return;
+            }
+            openTvOverlay();
+            return;
+        }
+        if (viewMode == 2) pauseAndLeavePlayerSilently();
+        refreshTv();
+        showView(3);
+    }
+
+    private void openTvOverlay() {
+        if (tvOverlay == null) {
+            Context c = getContext();
+            if (!(c instanceof Activity)) return;
+            Activity act = (Activity) c;
+            FrameLayout ov = new FrameLayout(act);
+            GradientDrawable ob = new GradientDrawable();
+            ob.setColor(Main.CARD);
+            ov.setBackground(ob);
+            ov.setClickable(true);
+            tvScroll = buildTvGridScroll(act);
+            ov.addView(tvScroll, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            buildPlayerView(act, isAr());
+            playerView.setVisibility(View.GONE);
+            ov.addView(playerView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            column.addView(ov, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            tvOverlay = ov;
+        }
+        tvOverlayOn = true;
+        webWasPlaying = web != null && webPlaying;
+        if (web != null) {
+            captureNow();
+            webCallScript(false);
+        }
+        updateColumnOverlay();
+        refreshTv();
+        showView(3);
+    }
+
+    private void closeTvOverlay() {
+        if (!tvOverlayOn) return;
+        tvOverlayOn = false;
+        if (player != null) {
+            try { player.setPlayWhenReady(false); } catch (Throwable ignored) { }
+        }
+        updateColumnOverlay();
+        viewMode = 0;
+        if (web != null && webWasPlaying) webCallScript(true);
+        webWasPlaying = false;
+        updatePlayIcon();
+        notifyWebChanged();
+    }
+
+    private void updateColumnOverlay() {
+        if (tvOverlay == null || column == null) return;
+        for (int i = 0; i < column.getChildCount(); i++) {
+            View ch = column.getChildAt(i);
+            if (ch == header) continue;
+            if (ch == tvOverlay) ch.setVisibility(tvOverlayOn ? View.VISIBLE : View.GONE);
+            else ch.setVisibility(tvOverlayOn ? View.GONE : View.VISIBLE);
         }
     }
 
     /** 1.0.38: recalcula la escala del contenido según el tamaño real de la ventana (en cualquier tema) y reajusta las listas. */
     private void applyDyn() {
-        if (destroyed || !isNative()) return;
+        if (destroyed || isApp()) return;
         int w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
         float d = (float) Math.sqrt((w / s) * (h / s) / (DYN_REF_W * DYN_REF_H));
@@ -1739,20 +1972,21 @@ final class YouTubePane extends FrameLayout {
                 v.setTextSize(TypedValue.COMPLEX_UNIT_PX, dt.base * s * Main.FONT * dyn);
             }
         }
-        sizeLiveGrid();
+        sizeGrid(homeBox, homeScroll, liveRows, liveHdr);
+        sizeGrid(tvBox, tvScroll, tvRows, tvHdr);
         if (changed) { removeCallbacks(dynRun); post(dynRun); }
     }
 
     /** 1.0.38: las filas de canales llenan el alto libre de la ventana y la letra se ajusta al tamaño de cada celda. */
-    private void sizeLiveGrid() {
-        if (homeBox == null || homeScroll == null || liveRows.isEmpty()) return;
-        int scrollH = homeScroll.getHeight();
-        int boxW = homeBox.getWidth();
+    private void sizeGrid(LinearLayout box, ScrollView scroll, ArrayList<LinearLayout> rowsList, TextView hdr) {
+        if (box == null || scroll == null || rowsList == null || rowsList.isEmpty()) return;
+        int scrollH = scroll.getHeight();
+        int boxW = box.getWidth();
         if (scrollH <= 0 || boxW <= 0) return;
-        int overhead = homeBox.getPaddingTop() + homeBox.getPaddingBottom();
-        for (int i = 0; i < homeBox.getChildCount(); i++) {
-            View ch = homeBox.getChildAt(i);
-            if (liveRows.contains(ch)) continue;
+        int overhead = box.getPaddingTop() + box.getPaddingBottom();
+        for (int i = 0; i < box.getChildCount(); i++) {
+            View ch = box.getChildAt(i);
+            if (rowsList.contains(ch)) continue;
             int mt = 0, mb = 0;
             ViewGroup.LayoutParams lp = ch.getLayoutParams();
             if (lp instanceof LinearLayout.LayoutParams) {
@@ -1761,10 +1995,10 @@ final class YouTubePane extends FrameLayout {
             }
             overhead += ch.getHeight() + mt + mb;
         }
-        int rows = liveRows.size();
+        int rows = rowsList.size();
         int gaps = 0;
         for (int i = 0; i < rows; i++) {
-            ViewGroup.LayoutParams lp = liveRows.get(i).getLayoutParams();
+            ViewGroup.LayoutParams lp = rowsList.get(i).getLayoutParams();
             if (lp instanceof LinearLayout.LayoutParams) gaps += ((LinearLayout.LayoutParams) lp).bottomMargin;
         }
         float fnt = Math.max(1f, Main.FONT);
@@ -1775,11 +2009,11 @@ final class YouTubePane extends FrameLayout {
         if (rowH > maxRow) rowH = maxRow;
         int padY = (int) (7 * s);
         int gapX = (int) (4 * s);
-        int tileW = Math.max(1, (boxW - homeBox.getPaddingLeft() - homeBox.getPaddingRight() - gapX) / 2);
+        int tileW = Math.max(1, (boxW - box.getPaddingLeft() - box.getPaddingRight() - gapX) / 2);
         int lineH = (int) Math.floor((rowH - 2 * padY) / 1.3f);
         int minPx = Math.max(1, Math.round(12.5f * fnt * s));
         for (int i = 0; i < rows; i++) {
-            LinearLayout row = liveRows.get(i);
+            LinearLayout row = rowsList.get(i);
             LinearLayout.LayoutParams rlp = (LinearLayout.LayoutParams) row.getLayoutParams();
             if (rlp.height != rowH) { rlp.height = rowH; row.setLayoutParams(rlp); }
             for (int j = 0; j < row.getChildCount(); j++) {
@@ -1792,9 +2026,9 @@ final class YouTubePane extends FrameLayout {
                 fitTileFont(b, minPx, maxPx);
             }
         }
-        if (liveHdr != null) {
+        if (hdr != null) {
             float hpx = Math.max(14f * fnt, Math.min(26f * fnt, (lineH / s) * 0.66f));
-            liveHdr.setTextSize(TypedValue.COMPLEX_UNIT_PX, hpx * s);
+            hdr.setTextSize(TypedValue.COMPLEX_UNIT_PX, hpx * s);
         }
     }
 
@@ -1941,6 +2175,7 @@ final class YouTubePane extends FrameLayout {
         if (homeScroll != null) homeScroll.setVisibility(mode == 0 ? View.VISIBLE : View.GONE);
         if (listView != null) listView.setVisibility(mode == 1 ? View.VISIBLE : View.GONE);
         if (playerView != null) playerView.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
+        if (tvScroll != null) tvScroll.setVisibility(mode == 3 ? View.VISIBLE : View.GONE);
         if (mode == 2) startTicker();
         if (mode != 2 && controlsBar != null) { cancelControlsHide(); controlsBar.setVisibility(View.VISIBLE); }
         if (userFull && isNative()) applyUserFull();
@@ -1960,10 +2195,18 @@ final class YouTubePane extends FrameLayout {
         savePos(true);
         stopTicker();
         updatePlayIcon();
+        notifyWebChanged();
     }
 
     private void leavePlayer() {
+        boolean toTv = playerFromTv;
+        playerFromTv = false;
         pauseAndLeavePlayerSilently();
+        if (toTv && isNative()) {
+            refreshTv();
+            showView(3);
+            return;
+        }
         if (!listItems.isEmpty()) showView(1);
         else {
             refreshHome();
@@ -2033,7 +2276,7 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void togglePlay() {
-        if (!isNative() || callHeld || (current == null && !isLive)) return;
+        if (callHeld || (current == null && !isLive)) return;
         callResumeGen++;
         if (player == null) {
             retryPlay();
@@ -2055,15 +2298,17 @@ final class YouTubePane extends FrameLayout {
             }
         } catch (Throwable ignored) { }
         updatePlayIcon();
+        notifyWebChanged();
     }
 
     // ------------------------- 1.0.18: botones multimedia del coche -------------------------
 
     /** true si la ventana tiene algo que los botones del coche puedan controlar (video, en vivo o página web). */
     boolean carActive() {
-        if (destroyed || isApp()) return false;
+        if (destroyed) return false;
         if (isNative()) return current != null || isLive;
-        return web != null;
+        if (tvOverlayOn) return current != null || isLive;
+        return !isApp() && web != null;
     }
 
     /** Botones del coche: siguiente/anterior recorren resultados, historial o relacionados; play-pausa alterna. */
@@ -2071,8 +2316,8 @@ final class YouTubePane extends FrameLayout {
         if (destroyed) return;
         boolean next = keyCode == KeyEvent.KEYCODE_MEDIA_NEXT || keyCode == KeyEvent.KEYCODE_MEDIA_FAST_FORWARD;
         boolean prev = keyCode == KeyEvent.KEYCODE_MEDIA_PREVIOUS || keyCode == KeyEvent.KEYCODE_MEDIA_REWIND;
-        if (!isNative()) {
-            carWebKey(next ? KeyEvent.KEYCODE_MEDIA_NEXT : prev ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+        if (!isNative() && !tvOverlayOn) {
+            if (!isApp()) carWebKey(next ? KeyEvent.KEYCODE_MEDIA_NEXT : prev ? KeyEvent.KEYCODE_MEDIA_PREVIOUS : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
             return;
         }
         if (next || prev) {
@@ -2160,8 +2405,10 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void playLive(final String name, final String url, final boolean autoPlay) {
-        if (!isNative() || url == null) return;
+        if (url == null || destroyed) return;
+        if (!isNative() && !tvOverlayOn) return;
         ++opGen;
+        playerFromTv = isNative() && viewMode == 3;
         current = null;
         carListIdx = -1;
         isLive = true;
@@ -2183,6 +2430,7 @@ final class YouTubePane extends FrameLayout {
         try { prefs.edit().putString("yt_live_name", name).putString("yt_live_url", url).apply(); } catch (Throwable ignored) { }
         showView(2);
         updatePlayIcon();
+        notifyWebChanged();
         Context c = getContext();
         if (c == null || !ensurePlayer(c)) {
             showPlayError();
@@ -2209,7 +2457,7 @@ final class YouTubePane extends FrameLayout {
     }
 
     private void retryPlay() {
-        if (!isNative()) return;
+        if (!isNative() && player == null && !isLive) return;
         if (isLive) { playLive(liveName, liveUrl, true); return; }
         Vid v = currentVid();
         if (v == null) return;
@@ -2226,6 +2474,7 @@ final class YouTubePane extends FrameLayout {
         if (errorTv != null) errorTv.setText(I18n.t(isLive ? "Could not play this channel" : "Could not play this video"));
         if (errorBox != null) errorBox.setVisibility(View.VISIBLE);
         updatePlayIcon();
+        notifyWebChanged();
     }
 
     private void onPlayFailed(int gen) {
@@ -2338,6 +2587,7 @@ final class YouTubePane extends FrameLayout {
         if (!isNative() || v == null || ioExec == null) return;
         final int gen = ++opGen;
         isLive = false;
+        playerFromTv = false;
         liveName = null;
         liveUrl = null;
         try { prefs.edit().remove("yt_live_url").remove("yt_live_name").apply(); } catch (Throwable ignored) { }
@@ -2376,6 +2626,7 @@ final class YouTubePane extends FrameLayout {
         try { prefs.edit().putString(K_URL, url).apply(); } catch (Throwable ignored) { }
         showView(2);
         updatePlayIcon();
+        notifyWebChanged();
         ioExec.execute(new Runnable() {
             @Override public void run() {
                 try {
@@ -2447,6 +2698,7 @@ final class YouTubePane extends FrameLayout {
             updatePlayIcon();
             updateProgress();
             if (viewMode == 2) startTicker();
+            notifyWebChanged();
         } catch (Throwable t) {
             showPlayError();
         }
@@ -2463,7 +2715,7 @@ final class YouTubePane extends FrameLayout {
             p.addListener(new Player.Listener() {
                 @Override public void onPlaybackStateChanged(int state) { YouTubePane.this.onPlayerStateChanged(state); }
                 @Override public void onPlayerError(PlaybackException error) { YouTubePane.this.onPlayerFailure(); }
-                @Override public void onIsPlayingChanged(boolean isPlaying) { YouTubePane.this.updatePlayIcon(); if (isPlaying) YouTubePane.this.showControls(); }
+                @Override public void onIsPlayingChanged(boolean isPlaying) { YouTubePane.this.updatePlayIcon(); if (isPlaying) YouTubePane.this.showControls(); YouTubePane.this.notifyWebChanged(); }
                 @Override public void onVideoSizeChanged(VideoSize videoSize) { YouTubePane.this.onVideoSize(videoSize); }
             });
             return true;
@@ -2482,6 +2734,7 @@ final class YouTubePane extends FrameLayout {
             updateProgress();
         }
         updatePlayIcon();
+        notifyWebChanged();
     }
 
     private void onPlayerFailure() {
@@ -2761,6 +3014,7 @@ final class YouTubePane extends FrameLayout {
 
     private void go() {
         String q = input != null && input.getText() != null ? input.getText().toString().trim() : "";
+        if (tvOverlayOn) closeTvOverlay();
         if (isApp()) {
             if (q.length() == 0) { openInApp(null); return; }
             String url = null;
@@ -2813,11 +3067,22 @@ final class YouTubePane extends FrameLayout {
     private void back() {
         if (isNative()) {
             if (viewMode == 2) { leavePlayer(); return; }
+            if (viewMode == 3) {
+                ++opGen;
+                refreshHome();
+                showView(0);
+                return;
+            }
             if (viewMode == 1) {
                 ++opGen;
                 refreshHome();
                 showView(0);
             }
+            return;
+        }
+        if (tvOverlayOn) {
+            if (viewMode == 2) { pauseAndLeavePlayerSilently(); showView(3); }
+            else closeTvOverlay();
             return;
         }
         if (web == null) return;
@@ -2840,6 +3105,10 @@ final class YouTubePane extends FrameLayout {
             } else if (viewMode == 1 && lastQuery != null && lastQuery.length() > 0) {
                 doSearch(lastQuery);
             }
+            return;
+        }
+        if (tvOverlayOn) {
+            if (viewMode == 2 && isLive) { playLive(liveName, liveUrl, true); return; }
             return;
         }
         if (web == null) return;
@@ -2966,8 +3235,7 @@ final class YouTubePane extends FrameLayout {
     /** 1.0.30: hay una llamada en curso: pausa el video si estaba sonando y recuerda reanudarlo al colgar. */
     void callPause() {
         if (destroyed || callHeld) return;
-        if (isNative()) {
-            if (player == null) return;
+        if (player != null) {
             try {
                 int st = player.getPlaybackState();
                 boolean want = player.getPlayWhenReady() || playedBeforePause;
@@ -2991,7 +3259,7 @@ final class YouTubePane extends FrameLayout {
         callHeld = false;
         callResumeGen++;
         if (destroyed) return;
-        if (isNative()) {
+        if (player != null || isNative()) {
             if (player == null) return;
             if (paused || viewMode != 2) { playedBeforePause = true; return; }   // vuelve al primer plano: onResume lo reanuda
             try {
@@ -3026,7 +3294,7 @@ final class YouTubePane extends FrameLayout {
         if (mainHandler == null) return;
         mainHandler.postDelayed(new Runnable() {
             public void run() {
-                if (gen != callResumeGen || destroyed || callHeld || paused || Main.callAudioOn || !isNative()) return;
+                if (gen != callResumeGen || destroyed || callHeld || paused || Main.callAudioOn) return;
                 if (player == null || viewMode != 2) return;
                 try {
                     int st = player.getPlaybackState();
@@ -3055,20 +3323,18 @@ final class YouTubePane extends FrameLayout {
     void onPause() {
         paused = true;
         callResumeGen++;
-        if (isNative()) {
+        if (isNative() || player != null) {
             cancelControlsHide();
-            if (isNative()) {
-                savePos(true);
-                if (player != null) {
-                    try {
-                        int st = player.getPlaybackState();
-                        playedBeforePause = player.getPlayWhenReady() && st != Player.STATE_IDLE && st != Player.STATE_ENDED;
-                        player.setPlayWhenReady(false);
-                    } catch (Throwable ignored) { }
-                }
+            if (isNative()) savePos(true);
+            if (player != null) {
+                try {
+                    int st = player.getPlaybackState();
+                    playedBeforePause = player.getPlayWhenReady() && st != Player.STATE_IDLE && st != Player.STATE_ENDED;
+                    player.setPlayWhenReady(false);
+                } catch (Throwable ignored) { }
             }
             stopTicker();
-            return;
+            if (isNative()) return;
         }
         if (web == null) return;
         captureNow();
@@ -3080,7 +3346,7 @@ final class YouTubePane extends FrameLayout {
 
     void onResume() {
         if (destroyed) return;
-        if (isNative()) {
+        if (isNative() || player != null) {
             paused = false;
             if (playedBeforePause && viewMode == 2 && player != null && !callHeld && !Main.callAudioOn) {
                 try {
@@ -3096,7 +3362,7 @@ final class YouTubePane extends FrameLayout {
             if (!Main.callAudioOn) playedBeforePause = false;
             if (viewMode == 2) startTicker();
             if (controlsBar != null && immersiveFull()) showControls();
-            return;
+            if (isNative()) return;
         }
         if (web == null) return;
         paused = false;
@@ -3115,6 +3381,8 @@ final class YouTubePane extends FrameLayout {
         dynTvs.clear();
         liveRows.clear();
         liveHdr = null;
+        tvRows.clear();
+        tvHdr = null;
         if (isNative()) {
             if (isNative() && !destroyed) savePos(true);
             destroyed = true;
@@ -3132,6 +3400,13 @@ final class YouTubePane extends FrameLayout {
         destroyed = true;
         webPlaying = false;
         stopTicker();
+        if (player != null) {
+            try { player.release(); } catch (Throwable ignored) { }
+            player = null;
+        }
+        tvOverlay = null;
+        tvBox = null;
+        tvScroll = null;
         try { if (ioExec != null) ioExec.shutdownNow(); } catch (Throwable ignored) { }
         try { if (thumbExec != null) thumbExec.shutdownNow(); } catch (Throwable ignored) { }
         if (mainHandler != null) mainHandler.removeCallbacksAndMessages(null);
