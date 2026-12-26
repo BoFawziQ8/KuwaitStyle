@@ -29,7 +29,7 @@ public class Weather {
         public String src = "";
         public String station;   // estación oficial usada (met.gov.kw)
         public String desc;      // texto oficial del pronóstico de hoy (met.gov.kw)
-        public final List<String> alerts = new ArrayList<String>();   // avisos oficiales de met.gov.kw
+        public final List<Alert> alerts = new ArrayList<Alert>();   // avisos oficiales de met.gov.kw
         // 2.18: detalle (si Open-Meteo no lo manda, quedan vacíos y el inicio muestra solo lo de antes)
         public double feels = Double.NaN, wind = Double.NaN;
         public int humidity = -1;
@@ -43,6 +43,20 @@ public class Weather {
 
     public static class Hour { public int hour; public double temp; public int code; public int rain = -1; public boolean day = true; }
     public static class Day { public String date; public double hi, lo; public int code; public int rain = -1; }
+
+    /** Aviso oficial de met.gov.kw tal como lo muestra la web: nivel, ícono, fenómeno, descripción y tabla de datos. */
+    public static class Alert {
+        public String level;   // banner: «تنويه جوي» / «Weather Watch»
+        public String kind;    // fenómeno: «ضباب» / «Fog»
+        public String text;    // descripción completa
+        public String icon;    // ícono oficial sin tamaño: «fog_watch»
+        public int color;      // color del banner oficial (0 = el de la app)
+        public final List<String[]> fields = new ArrayList<String[]>();   // filas: etiqueta, valor
+        public boolean isEmpty() {
+            return (level == null || level.length() == 0) && (kind == null || kind.length() == 0)
+                    && (text == null || text.length() == 0) && fields.isEmpty();
+        }
+    }
 
     public interface Listener { void onWeather(Now n, String error); }
 
@@ -371,34 +385,67 @@ public class Weather {
         }
     }
 
-    /** Avisos/alertas oficiales: filas con texto de la tabla del fragmento de alertas. */
+    /** Avisos/alertas oficiales de met.gov.kw: nivel (banner), ícono, fenómeno, descripción y tabla de datos. */
     static void loadMetAlerts(Now n, String lang) throws Exception {
         String body = post(MET + "updater.php", "link=" + URLEncoder.encode("alerts/alerts_" + lang + ".php", "UTF-8"), 10000);
         String s = decodeHtml(body);
-        Matcher tr = Pattern.compile("(?is)<tr[^>]*>(.*?)</tr>").matcher(s);
-        while (tr.find()) {
-            String row = tr.group(1);
-            Matcher m = Pattern.compile("(?is)<th[^>]*>(.*?)</th>").matcher(row);
-            String th = m.find() ? textOf(m.group(1)) : "";
-            m = Pattern.compile("(?is)<td[^>]*>(.*?)</td>").matcher(row);
-            String td = m.find() ? textOf(m.group(1)) : "";
-            if (th.length() == 0 && td.length() == 0) continue;
-            String line = th.length() > 0 && td.length() > 0 ? th + ": " + td : th.length() > 0 ? th : td;
-            if (!n.alerts.contains(line)) n.alerts.add(line);
-        }
-        if (n.alerts.isEmpty()) {
-            String low = s.toLowerCase(Locale.US);
-            boolean none = low.contains("no weather alerts") || s.contains("لا يوجد تحذير") || s.contains("لايوجد تحذير");
-            if (!none) {
-                Matcher m = Pattern.compile("(?is)<div[^>]*class=['\"]col-xs-12['\"][^>]*>(.*?)</div>").matcher(s);
-                while (m.find()) {
-                    String t = textOf(m.group(1));
-                    if (t.length() == 0) continue;
-                    if (t.toLowerCase(Locale.US).contains("no weather alerts") || t.contains("لا يوجد تحذير")) continue;
-                    if (!n.alerts.contains(t)) n.alerts.add(t);
+        String low = s.toLowerCase(Locale.US);
+        if (low.contains("no weather alerts") || low.contains("no alerts")
+                || s.contains("لا يوجد تحذير") || s.contains("لايوجد تحذير")
+                || s.contains("لا يوجد تنويه") || s.contains("لايوجد تنويه")) return;
+        Matcher rows = Pattern.compile("(?is)<div\\s+class=['\"]row\\b[^>]*>").matcher(s);
+        List<Integer> starts = new ArrayList<Integer>();
+        while (rows.find()) starts.add(rows.start());
+        starts.add(s.length());
+        Alert cur = null;
+        for (int i = 0; i + 1 < starts.size(); i++) {
+            int a = starts.get(i), b = starts.get(i + 1);
+            String blk = s.substring(a, b);
+            String open = s.substring(a, Math.min(b, a + 300));
+            if (blk.contains("<table")) {
+                if (cur == null) cur = new Alert();
+                Matcher tr = Pattern.compile("(?is)<tr[^>]*>(.*?)</tr>").matcher(blk);
+                while (tr.find()) {
+                    String row = tr.group(1);
+                    Matcher m = Pattern.compile("(?is)<th[^>]*>(.*?)</th>").matcher(row);
+                    String th = m.find() ? textOf(m.group(1)) : "";
+                    m = Pattern.compile("(?is)<td[^>]*>(.*?)</td>").matcher(row);
+                    String td = m.find() ? textOf(m.group(1)) : "";
+                    if (th.length() == 0 && td.length() == 0) continue;
+                    cur.fields.add(new String[]{th, td});
+                }
+            } else if (open.contains("background-color")) {
+                if (cur != null && !cur.isEmpty()) { n.alerts.add(cur); cur = null; }
+                if (cur == null) cur = new Alert();
+                cur.level = textOf(blk);
+                Matcher mc = Pattern.compile("(?i)background-color\\s*:\\s*#([0-9a-fA-F]{3,8})").matcher(blk);
+                if (mc.find()) {
+                    try {
+                        String hx = mc.group(1);
+                        if (hx.length() == 3) hx = "" + hx.charAt(0) + hx.charAt(0) + hx.charAt(1) + hx.charAt(1) + hx.charAt(2) + hx.charAt(2);
+                        if (hx.length() >= 6) cur.color = 0xFF000000 | (int) Long.parseLong(hx.substring(0, 6), 16);
+                    } catch (Throwable ignored) { }
+                }
+            } else {
+                Matcher md = Pattern.compile("(?is)<div[^>]*class=['\"]col-xs-12['\"][^>]*>(.*?)</div>").matcher(blk);
+                if (md.find()) {
+                    if (cur == null) cur = new Alert();
+                    String d = md.group(1);
+                    Matcher mi = Pattern.compile("(?is)<img[^>]+src\\s*=\\s*['\"]([^'\"]+)['\"]").matcher(d);
+                    if (mi.find()) {
+                        String u = mi.group(1);
+                        int sl = Math.max(u.lastIndexOf('/'), u.lastIndexOf('\\'));
+                        String fn = u.substring(sl + 1);
+                        fn = fn.replaceAll("(?i)\\.(png|jpe?g|gif|webp)$", "").replaceAll("_\\d+x\\d+$", "");
+                        cur.icon = fn;
+                    }
+                    Matcher mb = Pattern.compile("(?is)<b[^>]*>(.*?)</b>").matcher(d);
+                    if (mb.find()) { cur.kind = textOf(mb.group(1)); cur.text = textOf(d.substring(mb.end())); }
+                    else cur.text = textOf(d);
                 }
             }
         }
+        if (cur != null && !cur.isEmpty()) n.alerts.add(cur);
     }
 
     /** Código de ícono de met.gov.kw → código WMO de la app (401 = polvo; -1 = desconocido). */
@@ -510,7 +557,21 @@ public class Weather {
             if (n.station != null) d.put("station", n.station);
             if (n.desc != null) d.put("desc", n.desc);
             JSONArray al = new JSONArray();
-            for (int i = 0; i < n.alerts.size(); i++) al.put(n.alerts.get(i));
+            for (int i = 0; i < n.alerts.size(); i++) {
+                Alert x = n.alerts.get(i);
+                JSONObject o = new JSONObject();
+                if (x.level != null) o.put("level", x.level);
+                if (x.kind != null) o.put("kind", x.kind);
+                if (x.text != null) o.put("text", x.text);
+                if (x.icon != null) o.put("icon", x.icon);
+                if (x.color != 0) o.put("color", x.color);
+                JSONArray fs = new JSONArray();
+                for (int k = 0; k < x.fields.size(); k++) {
+                    fs.put(new JSONArray().put(x.fields.get(k)[0]).put(x.fields.get(k)[1]));
+                }
+                if (fs.length() > 0) o.put("fields", fs);
+                al.put(o);
+            }
             d.put("alerts", al);
             JSONArray ds = new JSONArray();
             for (int i = 0; i < n.days.size(); i++) {
@@ -556,8 +617,25 @@ public class Weather {
             if (n.desc != null && n.desc.length() == 0) n.desc = null;
             JSONArray al = d.optJSONArray("alerts");
             if (al != null) for (int i = 0; i < al.length(); i++) {
-                String s = al.optString(i, "");
-                if (s.length() > 0) n.alerts.add(s);
+                Object o = al.opt(i);
+                if (o instanceof String) {
+                    String s = (String) o;
+                    if (s.length() > 0) { Alert a = new Alert(); a.text = s; n.alerts.add(a); }
+                } else if (o instanceof JSONObject) {
+                    JSONObject ao = (JSONObject) o;
+                    Alert a = new Alert();
+                    a.level = ao.optString("level", "");
+                    a.kind = ao.optString("kind", "");
+                    a.text = ao.optString("text", "");
+                    a.icon = ao.optString("icon", "");
+                    a.color = ao.optInt("color", 0);
+                    JSONArray fs = ao.optJSONArray("fields");
+                    if (fs != null) for (int k = 0; k < fs.length(); k++) {
+                        JSONArray fa = fs.optJSONArray(k);
+                        if (fa != null && fa.length() >= 2) a.fields.add(new String[]{fa.optString(0, ""), fa.optString(1, "")});
+                    }
+                    if (!a.isEmpty()) n.alerts.add(a);
+                }
             }
             java.text.SimpleDateFormat fmt = new java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US);
             String today = fmt.format(new java.util.Date());

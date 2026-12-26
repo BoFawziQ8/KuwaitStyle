@@ -10240,32 +10240,77 @@ public class Main extends Activity {
         box.setPadding(pad, pad / 2, pad, pad / 2);
 
         if (!n.alerts.isEmpty()) {
-            LinearLayout wb = new LinearLayout(this);
-            wb.setOrientation(LinearLayout.VERTICAL);
-            wb.setBackground(round(0xFF3A2A10, 12));
-            int wp = (int) (12 * s);
-            wb.setPadding(wp, wp, wp, wp);
-            LinearLayout wh = new LinearLayout(this);
-            wh.setGravity(Gravity.CENTER_VERTICAL);
-            ImageView wi = icon("info", 20);
-            wi.setColorFilter(0xFFFFD27F);
-            wh.addView(wi, new LinearLayout.LayoutParams((int) (20 * s), (int) (20 * s)));
-            TextView wt = tv("Weather warnings", 14, 0xFFFFD27F, true);
-            wt.setPadding((int) (8 * s), 0, 0, 0);
-            wh.addView(wt);
-            wb.addView(wh);
-            boolean rtl = arabic();
+            final boolean rtl = arabic();
             for (int i = 0; i < n.alerts.size(); i++) {
-                TextView at = tv("", 13, 0xFFFFF1D6, false);
-                at.setText(n.alerts.get(i));
-                at.setSingleLine(false);
-                at.setPadding(0, (int) (6 * s), 0, 0);
-                if (SDK >= 17 && rtl) at.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-                wb.addView(at);
+                Weather.Alert al = n.alerts.get(i);
+                int accent = al.color != 0 ? al.color : 0xFFFFD27F;
+                LinearLayout card = new LinearLayout(this);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setBackground(round(0xFF3A2A10, 12));
+                int wp = (int) (12 * s);
+                card.setPadding(wp, wp, wp, wp);
+                boolean hasLv = al.level != null && al.level.length() > 0;
+                boolean hasKd = al.kind != null && al.kind.length() > 0;
+                if (hasLv || hasKd) {
+                    LinearLayout hd = new LinearLayout(this);
+                    hd.setGravity(rtl ? (Gravity.RIGHT | Gravity.CENTER_VERTICAL) : Gravity.CENTER_VERTICAL);
+                    ImageView wi = icon("info", 18);
+                    wi.setColorFilter(accent);
+                    hd.addView(wi, new LinearLayout.LayoutParams((int) (18 * s), (int) (18 * s)));
+                    TextView wt = tv(hasLv ? al.level : "Weather warnings", 13, accent, true);
+                    wt.setPadding((int) (7 * s), 0, 0, 0);
+                    TextView kt = null;
+                    if (hasKd) {
+                        kt = tv(al.kind, 15, 0xFFFFF1D6, true);
+                        kt.setPadding((int) (7 * s), 0, (int) (7 * s), 0);
+                    }
+                    // sin supportsRtl: en árabe se añade el fenómeno antes del nivel para que el nivel quede a la derecha
+                    if (rtl) { if (kt != null) hd.addView(kt); hd.addView(wt); }
+                    else { hd.addView(wt); if (kt != null) hd.addView(kt); }
+                    card.addView(hd);
+                }
+                if (al.text != null && al.text.length() > 0) {
+                    TextView dt = tv(al.text, 13, 0xFFFFF1D6, false);
+                    dt.setSingleLine(false);
+                    dt.setEllipsize(null);
+                    dt.setLineSpacing((int) (2 * s), 1f);
+                    dt.setPadding(0, (int) (8 * s), 0, 0);
+                    if (SDK >= 17 && rtl) dt.setGravity(Gravity.RIGHT);
+                    card.addView(dt);
+                }
+                for (int k = 0; k < al.fields.size(); k++) {
+                    String[] f = al.fields.get(k);
+                    if (k == 0) {
+                        View sep = new View(this);
+                        sep.setBackgroundColor(0x33FFFFFF);
+                        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, Math.max(1, (int) (0.6 * s)));
+                        slp.topMargin = (int) (10 * s);
+                        slp.bottomMargin = (int) (3 * s);
+                        card.addView(sep, slp);
+                    }
+                    LinearLayout fr = new LinearLayout(this);
+                    fr.setGravity(Gravity.CENTER_VERTICAL);
+                    String lab = f[0] != null ? f[0] : "";
+                    String val = f[1] != null && f[1].length() > 0 ? f[1] : "—";
+                    TextView lv = tv(lab, 12, 0xFFE6C98F, true);
+                    lv.setSingleLine(false);
+                    lv.setEllipsize(null);
+                    TextView vv = tv(val, 13, 0xFFFFF1D6, true);
+                    vv.setSingleLine(false);
+                    vv.setEllipsize(null);
+                    if (rtl) { lv.setGravity(Gravity.RIGHT); vv.setGravity(Gravity.RIGHT); }
+                    LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 0.45f);
+                    LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, -2, 0.55f);
+                    // sin supportsRtl: el orden de los hijos manda; en árabe la etiqueta va a la derecha (se añade al final)
+                    if (rtl) { fr.addView(vv, l2); fr.addView(lv, l1); }
+                    else { fr.addView(lv, l1); fr.addView(vv, l2); }
+                    fr.setPadding(0, (int) (4 * s), 0, 0);
+                    card.addView(fr, new LinearLayout.LayoutParams(-1, -2));
+                }
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-1, -2);
+                clp.bottomMargin = (int) ((i == n.alerts.size() - 1 ? 12 : 10) * s);
+                box.addView(card, clp);
             }
-            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(-1, -2);
-            wlp.bottomMargin = (int) (12 * s);
-            box.addView(wb, wlp);
         }
 
         LinearLayout head = new LinearLayout(this);
@@ -25521,7 +25566,15 @@ public class Main extends Activity {
         weatherIc.setImageBitmap(asset("ic/" + Weather.icon(weatherNow.code, weatherNow.day) + ".png"));
         weatherTv.setText(Math.round(weatherNow.temp) + "°" + weatherNow.unit);
         weatherCityTv.setText(weatherNow.city != null ? weatherNow.city : I18n.t(Weather.describe(weatherNow.code)));
-        if (weatherAlertTv != null) weatherAlertTv.setVisibility(weatherNow.alerts.isEmpty() ? View.GONE : View.VISIBLE);
+        if (weatherAlertTv != null) {
+            boolean hasAlert = !weatherNow.alerts.isEmpty();
+            weatherAlertTv.setVisibility(hasAlert ? View.VISIBLE : View.GONE);
+            if (hasAlert) {
+                Weather.Alert a0 = weatherNow.alerts.get(0);
+                String lbl = a0.kind != null && a0.kind.length() > 0 ? a0.kind : a0.level;
+                weatherAlertTv.setText(lbl != null && lbl.length() > 0 ? lbl : I18n.t("Warning"));
+            }
+        }
     }
 
     // ───────────────────────── panel de ajustes ─────────────────────────
