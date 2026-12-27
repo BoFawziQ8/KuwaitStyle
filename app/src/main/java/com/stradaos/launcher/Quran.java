@@ -6,6 +6,7 @@ import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.PowerManager;
 
+import java.io.File;
 import java.util.ArrayList;
 
 /**
@@ -14,7 +15,8 @@ import java.util.ArrayList;
  * Se elige el recitador y la sura (o pista); al terminar una pasa a la siguiente. Usa el foco de
  * audio (el adhan y otras apps la pausan) y un wake lock mientras suena, para que siga con la pantalla apagada.
  *
- * KuwaitStyle: el audio transmitido no se guarda en el dispositivo.
+ * KuwaitStyle: lo transmitido no se guarda en el dispositivo; solo las suras que el usuario descarga
+ * para escucharlas sin conexión (QuranOffline).
  */
 class Quran {
 
@@ -325,18 +327,31 @@ class Quran {
         return trackAt(reciter, k);
     }
 
-    /** ¿Esta pista necesita internet? Las grabaciones incluidas en la app (Ruqya de Abu Fawzi) no. */
-    static boolean needsNetwork(int reciter, int track) {
+    /** 1.0.43: grabación incluida en la app (Ruqya de Abu Fawzi): no necesita internet ni descarga. */
+    static boolean isBundled(int reciter, int track) {
         Rec x = RECS[idx(reciter)];
-        if (x.tUrl == null) return true;
+        if (x.tUrl == null) return false;
         int t = clampTrack(reciter, track);
-        return !x.tUrl[t - 1].startsWith("asset:");
+        return x.tUrl[t - 1].startsWith("asset:");
+    }
+
+    /** ¿Esta pista necesita internet? Las incluidas en la app y las descargadas para uso sin conexión no. */
+    static boolean needsNetwork(int reciter, int track) {
+        if (isBundled(reciter, track)) return false;
+        int r = idx(reciter);
+        return !QuranOffline.isDownloaded(r, clampTrack(r, track));
     }
 
     static String reciterLabel(boolean ar, int reciter) {
         Rec x = RECS[idx(reciter)];
         String n = ar ? x.ar : x.en, w = ar ? x.rewAr : x.rewEn;
         return w.length() == 0 ? n : n + " — " + w;
+    }
+
+    /** 1.0.43: nombre del recitador sin la riwaya (para las etiquetas de las descargas). */
+    static String reciterName(boolean ar, int reciter) {
+        Rec x = RECS[idx(reciter)];
+        return ar ? x.ar : x.en;
     }
 
     /** Nombre de la sura o de la pista (Ruqya) que se muestra como «sura». */
@@ -364,6 +379,8 @@ class Quran {
     private static void play(Context c, int reciter, int surah, int startPos) {
         stopInternal();
         app = c.getApplicationContext();
+        QuranOffline.ensure(c);
+        skipLocal = false;
         am = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         if (am != null && !Main.callAudioOn) {
             int r = am.requestAudioFocus(focus, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
@@ -386,21 +403,32 @@ class Quran {
 
     /** URL del proveedor 0 (principal) o 1 (alterno); "" si no hay alterno. */
     private static String url(int which) {
-        Rec x = RECS[curReciter];
+        return urlFor(curReciter, curSurah, which);
+    }
+
+    /** 1.0.43: URL de cualquier par recitador/sura/pista en el proveedor indicado (para descargar también). */
+    static String urlFor(int reciter, int track, int which) {
+        int i = idx(reciter);
+        Rec x = RECS[i];
+        int s = clampTrack(i, track);
         if (x.tUrl != null) {
-            String u = x.tUrl[Math.max(0, Math.min(x.tUrl.length - 1, curSurah - 1))];
+            String u = x.tUrl[Math.max(0, Math.min(x.tUrl.length - 1, s - 1))];
             return which == 0 ? u : altOf(u);
         }
-        String n = x.files != null && x.files[curSurah] != null
-                ? x.files[curSurah] : String.format(java.util.Locale.US, "%03d", curSurah) + ".mp3";
+        String n = x.files != null && x.files[s] != null
+                ? x.files[s] : String.format(java.util.Locale.US, "%03d", s) + ".mp3";
         if (which == 0) return x.url + n;
         return x.alt == null || x.alt.length() == 0 ? "" : x.alt + n;
     }
 
+    /** Si el archivo descargado no se puede abrir (dañado), el siguiente intento vuelve a internet. */
+    private static boolean skipLocal;
+
     /** Abre la sura en el proveedor indicado; si no responde en 15 s o da error, reintenta. */
     private static void open(final int which) {
         final String u = url(which);
-        if (u.length() == 0) { retry(); return; }
+        final File local = skipLocal ? null : QuranOffline.localFile(curReciter, curSurah);
+        if (u.length() == 0 && local == null) { retry(); return; }
         final int g = ++gen;
         lastWhich = which;
         state = LOADING;
@@ -438,11 +466,14 @@ class Quran {
             p.setOnErrorListener(new MediaPlayer.OnErrorListener() {
                 public boolean onError(MediaPlayer m, int what, int extra) {
                     if (g != gen) return true;
+                    if (local != null) skipLocal = true;
                     retry();
                     return true;
                 }
             });
-            if (u.startsWith("asset:")) {   // grabación incluida en la app (Ruqya de Abu Fawzi)
+            if (local != null) {   // 1.0.43: sura descargada para escuchar sin internet
+                p.setDataSource(local.getAbsolutePath());
+            } else if (u.startsWith("asset:")) {   // grabación incluida en la app (Ruqya de Abu Fawzi)
                 AssetFileDescriptor afd = app.getAssets().openFd(u.substring(6));
                 try { p.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength()); }
                 finally { afd.close(); }
@@ -451,6 +482,7 @@ class Quran {
             }
             p.prepareAsync();
         } catch (Throwable e) {
+            if (local != null) skipLocal = true;
             retry();
             return;
         }
@@ -458,7 +490,7 @@ class Quran {
             public void run() {
                 if (g == gen && state == LOADING) retry();
             }
-        }, u.contains("archive.org/") ? PREPARE_TIMEOUT_IA_MS : PREPARE_TIMEOUT_MS);
+        }, local == null && u.contains("archive.org/") ? PREPARE_TIMEOUT_IA_MS : PREPARE_TIMEOUT_MS);
     }
 
     /**

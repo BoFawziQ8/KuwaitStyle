@@ -2900,13 +2900,13 @@ Track	Track
 Choose track	Choose track
 Starts with this track; continues with the next one when it ends	Starts with this track; continues with the next one when it ends
 End of the surahs available for this reciter	End of the surahs available for this reciter
-Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved	Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved
-Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet
-Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet
+Recitations from mp3quran.net and archive.org. Downloaded surahs and the bundled Abu Fawzi Al-Kuwaiti ruqyah play without internet; other surahs are streamed over the internet	Recitations from mp3quran.net and archive.org. Downloaded surahs and the bundled Abu Fawzi Al-Kuwaiti ruqyah play without internet; other surahs are streamed over the internet
+Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). A surah you download for offline listening is saved on the device and plays without internet; streaming lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). A surah you download for offline listening is saved on the device and plays without internet; streaming lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet
+Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). You can download a reciter's surah to listen without internet; downloaded surahs are kept on the device until you delete them. Without internet it warns and does not play unless the surah is downloaded; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). You can download a reciter's surah to listen without internet; downloaded surahs are kept on the device until you delete them. Without internet it warns and does not play unless the surah is downloaded; the Abu Fawzi Al-Kuwaiti ruqyah works without internet
 Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet	Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet
 Quran recitations	Quran recitations
 mp3quran.net (CDN) · quranicaudio.com · archive.org	mp3quran.net (CDN) · quranicaudio.com · archive.org
-Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
+Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks; a surah you download for offline listening is saved on the device. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks; a surah you download for offline listening is saved on the device. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
 Abu Fawzi Al-Kuwaiti ruqyah	Abu Fawzi Al-Kuwaiti ruqyah
 Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi	Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi
 Ruqyah — Abu Fawzi Al-Kuwaiti	Ruqyah — Abu Fawzi Al-Kuwaiti
@@ -3006,3 +3006,29 @@ Screen orientation	Screen orientation
 Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here	Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here
 Landscape	Landscape
 Portrait	Portrait
+Download for offline listening	Download for offline listening
+Downloaded	Downloaded
+Bundled	Bundled
+Bundled — plays without internet	Bundled — plays without internet
+Downloaded — plays without internet	Downloaded — plays without internet
+Downloading…	Downloading…
+Download failed — tap to try again	Download failed — tap to try again
+Delete	Delete
+Delete download?	Delete download?
+The downloaded surah will be removed from the device. It stays available by streaming.	The downloaded surah will be removed from the device. It stays available by streaming.
+Downloaded recitation deleted	Downloaded recitation deleted
+No downloaded recitations yet	No downloaded recitations yet
+Downloaded — play without internet	Downloaded — play without internet
+All surahs	All surahs
+All tracks	All tracks
+Move window	Move window
+Transparency	Transparency
+Resize	Resize
+Remove window	Remove window
+Replace	Replace
+Window font size	Window font size
+Drag the window to its new place	Drag the window to its new place
+Drag the white handles to enlarge or shrink the window	Drag the white handles to enlarge or shrink the window
+This window cannot be resized	This window cannot be resized
+This window cannot be replaced	This window cannot be replaced
+At least one window must stay	At least one window must stay

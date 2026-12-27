@@ -2920,13 +2920,13 @@ Track	المقطع
 Choose track	اختر المقطع
 Starts with this track; continues with the next one when it ends	يبدأ بهذا المقطع، ثم ينتقل إلى الذي يليه عند انتهائه
 End of the surahs available for this reciter	نهاية السور المتوفرة لهذا القارئ
-Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved	التلاوات من mp3quran.net وarchive.org. الرقية الشرعية بصوت أبوفوزي الكويتي محفوظة في الهاتف وتعمل بدون إنترنت؛ والباقي يُبثّ عبر الإنترنت ولا يُحفظ
-Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	تُبثّ التلاوات من mp3quran.net (شبكة توصيل) ومن archive.org (أرشيف الإنترنت)؛ وإذا لم يستجب خادم يُشغَّل من الخادم البديل (quranicaudio.com أو archive.org). لا تُحفظ على الجهاز وتبقى ما دام المقطع الحالي متوقفًا مؤقتًا. وتسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي محفوظان في التطبيق ويعملان بدون إنترنت
-Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	تُنزَّل كل سورة أو مقطع رقية أثناء تشغيله (نحو ٢ إلى ١٠ ميغابايت حسب المقطع). وبدون إنترنت ينبّه ولا يشغّل؛ أما الرقية الشرعية بصوت أبوفوزي الكويتي فتعمل بدون إنترنت
+Recitations from mp3quran.net and archive.org. Downloaded surahs and the bundled Abu Fawzi Al-Kuwaiti ruqyah play without internet; other surahs are streamed over the internet	التلاوات من mp3quran.net وarchive.org. السور المحمّلة والرقية الشرعية المدمجة بصوت أبوفوزي الكويتي تعمل دون إنترنت؛ وباقي السور تُبثّ عبر الإنترنت
+Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). A surah you download for offline listening is saved on the device and plays without internet; streaming lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet	تُبثّ التلاوات من mp3quran.net (شبكة توصيل) ومن archive.org (أرشيف الإنترنت)؛ وإذا لم يستجب خادم يُشغَّل من الخادم البديل (quranicaudio.com أو archive.org). والسورة التي تحمّلها للاستماع دون إنترنت تُحفظ على الجهاز وتعمل دون إنترنت، والبث يبقى ما دام المقطع الحالي متوقفًا مؤقتًا. وتسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي محفوظان في التطبيق ويعملان بدون إنترنت
+Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). You can download a reciter's surah to listen without internet; downloaded surahs are kept on the device until you delete them. Without internet it warns and does not play unless the surah is downloaded; the Abu Fawzi Al-Kuwaiti ruqyah works without internet	تُنزَّل كل سورة أو مقطع رقية أثناء تشغيله (نحو ٢ إلى ١٠ ميغابايت حسب المقطع). ويمكنك تحميل سورة لقارئ للاستماع دون إنترنت، وتبقى السور المحمّلة على الجهاز حتى تحذفها. وبدون إنترنت ينبّه ولا يشغّل ما لم تكن السورة محمّلة؛ أما الرقية الشرعية بصوت أبوفوزي الكويتي فتعمل بدون إنترنت
 Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet	تلاوات منشورة على mp3quran.net وquranicaudio.com وarchive.org للاستماع عبر الإنترنت؛ ولا يبيع KuwaitStyle الصوت. وتسجيلا الرقية الشرعية بصوت أبوفوزي الكويتي مضمّنان في التطبيق من صاحبهما ليعملا بدون إنترنت
 Quran recitations	تلاوات القرآن
 mp3quran.net (CDN) · quranicaudio.com · archive.org	mp3quran.net (CDN) · quranicaudio.com · archive.org
-Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	تُبثّ التلاوات من mp3quran.net (شبكة توصيل)، ومن archive.org (أرشيف الإنترنت) وquranicaudio.com مصادرَ وبدائل. ولا يستضيف KuwaitStyle هذا الصوت ولا يبيعه.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
+Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks; a surah you download for offline listening is saved on the device. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/	تُبثّ التلاوات من mp3quran.net (شبكة توصيل)، ومن archive.org (أرشيف الإنترنت) وquranicaudio.com مصادرَ وبدائل، والسورة التي تحمّلها للاستماع دون إنترنت تُحفظ على الجهاز. ولا يستضيف KuwaitStyle هذا الصوت ولا يبيعه.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/
 Abu Fawzi Al-Kuwaiti ruqyah	الرقية الشرعية بصوت أبوفوزي الكويتي
 Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi	تسجيلان للرقية الشرعية محفوظان في التطبيق · soundcloud.com/bofawzi
 Ruqyah — Abu Fawzi Al-Kuwaiti	الرقية الشرعية بصوت أبوفوزي الكويتي
@@ -3020,9 +3020,35 @@ Stations shown in the Radio list	المحطات التي تظهر في قائم�
 Channels shown in Kuwait channels	القنوات التي تظهر في قنوات الكويت
 Show all	إظهار الكل
 No channels shown — choose them in Settings	لا توجد قنوات ظاهرة — اخترها من الإعدادات
-Upscaler	أبسكالير
+Upscaler	ضخامة الخط
 Scales fonts and icons together: larger to read from afar, smaller to fit more	يكبّر أو يصغّر الخطوط والأيقونات معًا: أكبر للرؤية من بعيد وأصغر لاحتواء أكثر في الشاشة
 Screen orientation	اتجاه الشاشة
 Automatic follows the screen's real size. If the direction looks wrong on this screen, force it here	تلقائي يتبع مقاس الشاشة الفعلي. إذا ظهر الاتجاه خطأً على هذه الشاشة فاضبطه يدويًا هنا
 Landscape	أفقي
 Portrait	عمودي
+Download for offline listening	تحميل للاستماع دون إنترنت
+Downloaded	محمّلة
+Bundled	مدمجة
+Bundled — plays without internet	مدمجة في التطبيق — تعمل دون إنترنت
+Downloaded — plays without internet	محمّلة — تعمل دون إنترنت
+Downloading…	جارٍ التنزيل…
+Download failed — tap to try again	فشل التحميل — اضغط للمحاولة مجدداً
+Delete	حذف
+Delete download?	حذف التحميل؟
+The downloaded surah will be removed from the device. It stays available by streaming.	ستُحذف السورة المحمّلة من الجهاز، وتبقى متاحة عبر الإنترنت
+Downloaded recitation deleted	تم حذف التلاوة المحمّلة
+No downloaded recitations yet	لا توجد تلاوات محمّلة بعد
+Downloaded — play without internet	المحمّلة — تُشغَّل دون إنترنت
+All surahs	كل السور
+All tracks	كل المقاطع
+Move window	تحريك
+Transparency	شفافية
+Resize	تكبير وتصغير
+Remove window	إلغاء
+Replace	استبدال
+Window font size	ضخامة خط هذه النافذة
+Drag the window to its new place	اسحب النافذة إلى مكانها الجديد
+Drag the white handles to enlarge or shrink the window	اسحب المقابض البيضاء لتكبير النافذة أو تصغيرها
+This window cannot be resized	لا يمكن تغيير حجم هذه النافذة
+This window cannot be replaced	لا يمكن استبدال هذه النافذة
+At least one window must stay	يجب أن تبقى نافذة واحدة على الأقل

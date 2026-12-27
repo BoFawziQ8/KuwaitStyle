@@ -351,6 +351,7 @@ public class Main extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        QuranOffline.init(this);
         I18n.init(this, prefs);
         Mirage.init(this, prefs);
         LiveMapView.headingUp = prefs.getBoolean("map_heading", false);
@@ -684,6 +685,7 @@ public class Main extends Activity {
         Quran.stop();
         Quran.setListener(null);
         Quran.setStateCb(null);
+        QuranOffline.setListener(null);
         releaseYouTubePane();
         releaseGmView();
         GmNav.onChange = null;
@@ -703,6 +705,7 @@ public class Main extends Activity {
         try { Adhan.schedule(this); } catch (Throwable ignored) { }
         Quran.setListener(quranListener);
         Quran.setStateCb(quranStateCb);
+        QuranOffline.setListener(quranDlCb);
         maybeResumeQuran();
         updateQuranLive();
         resumed = true;
@@ -817,6 +820,24 @@ public class Main extends Activity {
             rzCancelPending();
             if (rzMoveCandidate || rzMoveArmed || rzMoveDragging) rzMoveReset();
             if (rzDragging) rzDragEnd(true);
+            if (rzPickIdx >= 0) {
+                int pk = rzPickIdx;
+                rzPickIdx = -1;
+                if (rzMoveCanStart() && rzWinCur != null && pk >= 0 && pk < rzWinCur.length && rzWinCur[pk] != null) {
+                    int[] loc = new int[2];
+                    board.getLocationOnScreen(loc);
+                    float cx = (lpDownRawX - loc[0]) / s, cy = (lpDownRawY - loc[1]) / s;
+                    float[] q = rzWinCur[pk];
+                    if (cx >= q[0] && cx <= q[0] + q[2] && cy >= q[1] && cy <= q[1] + q[3]) {
+                        rzMoveIdx = pk;
+                        rzMoveDownRawX = lpDownRawX; rzMoveDownRawY = lpDownRawY;
+                        rzMoveArmed = true;
+                        rzMovePicked = true;
+                        try { board.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); } catch (Throwable ignored) { }
+                        return true;
+                    }
+                }
+            }
             if (rzTryHandle(lpDownRawX, lpDownRawY)) return true;
             rzTryStart(lpDownRawX, lpDownRawY);
             if (!rzCandidate && !rzDragging) {
@@ -870,11 +891,12 @@ public class Main extends Activity {
             }
             if (act == MotionEvent.ACTION_UP) {
                 int w = rzMoveIdx;
-                if (rzMoveDragging) rzMoveEnd(false);
+                boolean picked = rzMovePicked;
+                if (rzMoveDragging) { rzMovePicked = false; rzMoveEnd(false); }
                 else {
                     rzMoveReset();
-                    if (Prem.nights() && w >= 0 && w < 5) ntWindowMenu(w);
-                    else if (Prem.pun() && w >= 0 && w < 5) punWindowMenu(w);
+                    rzMovePicked = false;
+                    if (!picked) winWindowMenu(w);
                 }
                 return true;
             }
@@ -1219,6 +1241,26 @@ public class Main extends Activity {
     private TextView tilawaSurahTv, tilawaReciterTv, tilawaTimeTv, tilawaStateTv;
     private QuranProgress tilawaBar;
     private ImageView tilawaPlayIv;
+    // 1.0.43: sección «المحمّلة» (suras descargadas para escuchar sin internet) en la celda, la barra y el reproductor
+    private ImageView quranPillOff;
+    private android.widget.HorizontalScrollView tilawaDlScroll;
+    private LinearLayout tilawaDlChips;
+    private ImageView tilawaOffIv;
+    private float tilawaDlU = 1f, tilawaDlSc = 1f;
+    private String tilawaDlSig = "";
+    private LinearLayout quranDlRow, quranDlChipBox;
+    private ImageView quranDlIc;
+    private TextView quranDlTv, quranDlDel, quranDlHeadTv;
+    private QuranProgress quranDlBar;
+    private android.widget.HorizontalScrollView quranDlScroll;
+    private String quranDlSig = null;
+    private final QuranOffline.Listener quranDlCb = new QuranOffline.Listener() {
+        public void onChanged() {
+            if (h == null) return;
+            updateQuranLive();
+            renderTilawaTile();
+        }
+    };
 
     private final Quran.Listener quranListener = new Quran.Listener() {
         public void onFinished() {
@@ -2366,6 +2408,8 @@ public class Main extends Activity {
             }
             if (show && quranPillIc != null)
                 quranPillIc.setImageBitmap(asset(canResume ? "ic/play_arrow.png" : "ic/description.png"));
+            if (quranPillOff != null)
+                quranPillOff.setVisibility(QuranOffline.isOffline(rec, sh) ? View.VISIBLE : View.GONE);
             syncQuranPillBar();
             updateQuranPillBar();
         }
@@ -2380,6 +2424,7 @@ public class Main extends Activity {
         if (quranDlgPosTv != null) quranDlgPosTv.setText(quranTime(pos));
         if (quranDlgDurTv != null) quranDlgDurTv.setText(quranTime(dur));
         if (quranPlayIv != null) quranPlayIv.setImageBitmap(asset(Quran.isPlaying() ? "ic/pause.png" : "ic/play_arrow.png"));
+        updateQuranDownloadUi();
     }
 
     /** Avance de la sura en el botón de arriba: en curso o el punto guardado al salir del programa. */
@@ -2451,14 +2496,137 @@ public class Main extends Activity {
             tilawaBar.setProgress(prog < 0 ? 0f : prog);
         }
         tilawaTimeTv.setText(dur > 0 ? quranTime(pos) + "  /  " + quranTime(dur) : "");
-        tilawaStateTv.setText(Quran.isLoading() ? I18n.t("Loading…")
-                : Quran.isPlaying() ? I18n.t("Playing")
-                : (Quran.isPaused() || resume) ? I18n.t("Paused") : I18n.t("Tap to listen"));
+        boolean idle = !Quran.isLoading() && !Quran.isPlaying() && !Quran.isPaused() && !resume;
+        boolean offDl = QuranOffline.isDownloaded(rec, sh);
+        boolean offBd = !offDl && Quran.isBundled(rec, sh);
+        String state = idle ? I18n.t("Tap to listen")
+                : Quran.isLoading() ? I18n.t("Loading…")
+                : Quran.isPlaying() ? I18n.t("Playing") : I18n.t("Paused");
+        // en reposo la propia cabecera dice «محمّلة/Bundled» (cabe también en inglés); mientras suena queda el ícono
+        if ((offDl || offBd) && idle) state = offDl ? I18n.t("Downloaded") : I18n.t("Bundled");
+        tilawaStateTv.setText(state);
         if (tilawaArt != null) {
             tilawaArt.setProgress(prog);
             tilawaArt.setPlaying(on);
         }
         if (tilawaPlayIv != null) tilawaPlayIv.setImageBitmap(asset(on ? "ic/pause.png" : "ic/play_arrow.png"));
+        if (tilawaOffIv != null) tilawaOffIv.setVisibility((offDl || offBd) ? View.VISIBLE : View.GONE);
+        renderTilawaDownloads(rec, sh);
+    }
+
+    // ───────────────────────── 1.0.43: suras descargadas sin conexión ─────────────────────────
+
+    /** Reconstruye la tira «المحمّلة» de la celda de recitación solo cuando cambia la lista de descargas. */
+    private void renderTilawaDownloads(int selRec, int selSh) {
+        if (tilawaDlScroll == null || tilawaDlChips == null) return;
+        List<int[]> items = QuranOffline.downloaded(this);
+        if (items.isEmpty()) {
+            if (tilawaDlScroll.getVisibility() != View.GONE) tilawaDlScroll.setVisibility(View.GONE);
+            tilawaDlSig = "";
+            return;
+        }
+        if (tilawaDlScroll.getVisibility() != View.VISIBLE) tilawaDlScroll.setVisibility(View.VISIBLE);
+        StringBuilder sb = new StringBuilder();
+        for (int[] p : items) sb.append(p[0]).append(':').append(p[1]).append(';');
+        String sig = sb.toString();
+        if (!sig.equals(tilawaDlSig)) {
+            tilawaDlSig = sig;
+            rebuildTilawaDlChips(items);
+            if (arabic()) {
+                tilawaDlScroll.post(new Runnable() {
+                    public void run() {
+                        if (tilawaDlScroll == null || tilawaDlChips == null) return;
+                        int w = tilawaDlScroll.getWidth();
+                        if (w > 0 && tilawaDlChips.getWidth() < w) tilawaDlChips.setMinimumWidth(w);
+                        tilawaDlScroll.fullScroll(View.FOCUS_RIGHT);
+                    }
+                });
+            }
+        }
+        highlightTilawaDlChips(selRec, selSh);
+    }
+
+    private void addTileChip(View v, LinearLayout.LayoutParams lp, boolean rtl, LinearLayout box) {
+        if (rtl) box.addView(v, 0, lp);
+        else box.addView(v, lp);
+    }
+
+    private void rebuildTilawaDlChips(List<int[]> items) {
+        tilawaDlChips.removeAllViews();
+        float u = tilawaDlU, sc = tilawaDlSc;
+        boolean rtl = arabic();
+        tilawaDlChips.setGravity(rtl ? (Gravity.RIGHT | Gravity.CENTER_VERTICAL) : Gravity.CENTER_VERTICAL);
+        tilawaDlChips.setMinimumWidth(0);
+        int cream = 0xFFF8F1E0, goldIc = 0xFFE9C87E;
+        // etiqueta de la sección: ⤓ المحمّلة
+        LinearLayout lbl = new LinearLayout(this);
+        lbl.setOrientation(LinearLayout.HORIZONTAL);
+        lbl.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView li = new ImageView(this);
+        li.setImageBitmap(asset("ic/download.png"));
+        li.setColorFilter(goldIc);
+        int lic = Math.max(1, (int) (11 * sc * s));
+        lbl.addView(li, new LinearLayout.LayoutParams(lic, lic));
+        TextView lt = tv("Downloaded", 11.5f * u, goldIc, true);
+        lt.setPadding((int) (4 * sc * s), 0, (int) (2 * sc * s), 0);
+        lbl.addView(lt);
+        addTileChip(lbl, new LinearLayout.LayoutParams(-2, -2), rtl, tilawaDlChips);
+        int gap = Math.max(2, (int) (6 * sc * s));
+        int padH = Math.max(3, (int) (9 * sc * s)), padV = Math.max(1, (int) (3.5f * sc * s));
+        for (final int[] p : items) {
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(padH, padV, padH, padV);
+            chip.setTag(p[0] + ":" + p[1]);
+            ImageView ci = new ImageView(this);
+            ci.setImageBitmap(asset("ic/download.png"));
+            int csz = Math.max(1, (int) (11 * sc * s));
+            chip.addView(ci, new LinearLayout.LayoutParams(csz, csz));
+            TextView ct = tv("", 11.5f * u, cream, false);
+            ct.setText(Quran.trackName(arabic(), p[0], p[1]) + " \u00b7 " + Quran.reciterName(arabic(), p[0]));
+            ct.setPadding((int) (4 * sc * s), 0, 0, 0);
+            chip.addView(ct);
+            chip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { playQuranPair(p[0], p[1]); }
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.leftMargin = gap;
+            addTileChip(chip, clp, rtl, tilawaDlChips);
+        }
+    }
+
+    private void highlightTilawaDlChips(int selRec, int selSh) {
+        if (tilawaDlChips == null) return;
+        float sc = tilawaDlSc;
+        String sel = selRec + ":" + selSh;
+        for (int i = 0; i < tilawaDlChips.getChildCount(); i++) {
+            View c = tilawaDlChips.getChildAt(i);
+            if (!(c instanceof LinearLayout) || !(c.getTag() instanceof String)) continue;
+            boolean cur = sel.equals(c.getTag());
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(10 * sc * s);
+            bg.setColor(cur ? 0xFFF0D28C : 0x26F7EEDB);
+            c.setBackground(bg);
+            LinearLayout ll = (LinearLayout) c;
+            if (ll.getChildCount() >= 2) {
+                View ic = ll.getChildAt(0), tx = ll.getChildAt(1);
+                if (ic instanceof ImageView) ((ImageView) ic).setColorFilter(cur ? 0xFF0A2C25 : 0xFFE9C87E);
+                if (tx instanceof TextView) {
+                    ((TextView) tx).setTextColor(cur ? 0xFF0A2C25 : 0xFFF8F1E0);
+                    ((TextView) tx).setTypeface(Typeface.create("sans-serif", cur ? Typeface.BOLD : Typeface.NORMAL));
+                }
+            }
+        }
+    }
+
+    /** Reproduce un par recitador/sura concreto (p. ej. una sura descargada): funciona sin internet. */
+    private void playQuranPair(int rec, int track) {
+        int t = Quran.clampTrack(rec, track);
+        prefs.edit().putInt(Quran.PREF_RECITER, rec).putInt(Quran.PREF_SURAH, t).apply();
+        Quran.play(Main.this, rec, t);
+        quranSavedAt = SystemClock.elapsedRealtime();
+        refreshQuranUi();
     }
 
     /** Botón de reproducción de la celda: pausa o reanuda; si no hay nada, empieza o retoma el punto guardado. */
@@ -2485,6 +2653,7 @@ public class Main extends Activity {
     private void clearTilawaViews() {
         tilawaArt = null; tilawaSurahTv = tilawaReciterTv = tilawaTimeTv = tilawaStateTv = null;
         tilawaBar = null; tilawaPlayIv = null;
+        tilawaDlScroll = null; tilawaDlChips = null; tilawaOffIv = null; tilawaDlSig = "";
     }
 
     private int quranUiKey() {
@@ -2598,7 +2767,54 @@ public class Main extends Activity {
         play.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { quranToggle(); } });
         v.addView(ctl, new LinearLayout.LayoutParams(-1, -2));
 
-        TextView src = tv("Recitations from mp3quran.net and archive.org. The Abu Fawzi Al-Kuwaiti ruqyah is stored on the phone and plays without internet; the rest is streamed and not saved", 10.5f, MUTED, false);
+        // 1.0.43: descargar la sura de este recitador para escucharla sin internet
+        LinearLayout dlBox = new LinearLayout(this);
+        dlBox.setOrientation(LinearLayout.VERTICAL);
+        quranDlRow = new LinearLayout(this);
+        quranDlRow.setGravity(Gravity.CENTER_VERTICAL);
+        quranDlRow.setBackground(round(INNER, 12));
+        quranDlRow.setPadding((int) (12 * q), (int) (8 * q), (int) (12 * q), (int) (8 * q));
+        quranDlIc = icon("download", 17 * q);
+        quranDlRow.addView(quranDlIc, new LinearLayout.LayoutParams((int) (17 * q * s), (int) (17 * q * s)));
+        quranDlTv = tv("Download for offline listening", 13, TEXT, true);
+        LinearLayout.LayoutParams dtlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        dtlp.leftMargin = (int) (8 * q);
+        quranDlRow.addView(quranDlTv, dtlp);
+        quranDlDel = tv("Delete", 12, MUTED, true);
+        quranDlDel.setPadding((int) (10 * q), (int) (2 * q), (int) (2 * q), (int) (2 * q));
+        quranDlDel.setVisibility(View.GONE);
+        quranDlRow.addView(quranDlDel);
+        quranDlRow.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { quranDownloadClick(); } });
+        quranDlDel.setOnClickListener(new View.OnClickListener() { public void onClick(View x) { confirmDeleteQuranDownload(); } });
+        dlBox.addView(quranDlRow, new LinearLayout.LayoutParams(-1, -2));
+        quranDlBar = new QuranProgress(this);
+        quranDlBar.setRtl(arabic());
+        quranDlBar.setColors(RED, (MUTED & 0x00FFFFFF) | 0x40000000);
+        quranDlBar.setVisibility(View.INVISIBLE);
+        LinearLayout.LayoutParams dblp = new LinearLayout.LayoutParams(-1, Math.max(2, (int) (3 * q)));
+        dblp.topMargin = (int) (4 * q);
+        dlBox.addView(quranDlBar, dblp);
+        LinearLayout.LayoutParams dboxlp = new LinearLayout.LayoutParams(-1, -2);
+        dboxlp.topMargin = (int) (10 * q);
+        v.addView(dlBox, dboxlp);
+
+        // 1.0.43: sección propia «المحمّلة» — las suras descargadas de cualquier recitador, listas sin internet
+        quranDlHeadTv = tv("Downloaded", 11.5f, MUTED, true);
+        LinearLayout.LayoutParams dhlp = new LinearLayout.LayoutParams(-1, -2);
+        dhlp.topMargin = (int) (10 * q);
+        v.addView(quranDlHeadTv, dhlp);
+        quranDlScroll = new android.widget.HorizontalScrollView(this);
+        quranDlScroll.setHorizontalScrollBarEnabled(false);
+        quranDlScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        quranDlChipBox = new LinearLayout(this);
+        quranDlChipBox.setOrientation(LinearLayout.HORIZONTAL);
+        quranDlChipBox.setGravity(Gravity.CENTER_VERTICAL);
+        quranDlScroll.addView(quranDlChipBox, new FrameLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams dclp = new LinearLayout.LayoutParams(-1, -2);
+        dclp.topMargin = (int) (5 * q);
+        v.addView(quranDlScroll, dclp);
+
+        TextView src = tv("Recitations from mp3quran.net and archive.org. Downloaded surahs and the bundled Abu Fawzi Al-Kuwaiti ruqyah play without internet; other surahs are streamed over the internet", 10.5f, MUTED, false);
         src.setPadding(0, (int) (8 * q), 0, 0);
         v.addView(src, new LinearLayout.LayoutParams(-1, -2));
 
@@ -2618,12 +2834,193 @@ public class Main extends Activity {
         quranSeek = null;
         quranPlayIv = null;
         quranSeeking = false;
+        quranDlRow = null; quranDlIc = null; quranDlTv = quranDlDel = quranDlHeadTv = null;
+        quranDlBar = null; quranDlScroll = null; quranDlChipBox = null; quranDlSig = null;
+    }
+
+    /** 1.0.43: estado del botón de descarga y de la sección «المحمّلة» dentro del reproductor. */
+    private void updateQuranDownloadUi() {
+        if (quranDlTv == null) return;
+        float q = uiS > 0 ? uiS : s;
+        int r = quranReciterIndex(), n = quranSurah();
+        boolean bundled = Quran.isBundled(r, n);
+        boolean dl = QuranOffline.isDownloaded(r, n);
+        boolean busy = QuranOffline.isDownloading(r, n);
+        boolean fail = QuranOffline.isFailed(r, n);
+        if (bundled) {
+            quranDlIc.setImageBitmap(asset("ic/download.png"));
+            quranDlIc.setColorFilter(MUTED);
+            quranDlTv.setText(I18n.t("Bundled — plays without internet"));
+            quranDlTv.setTextColor(MUTED);
+            quranDlDel.setVisibility(View.GONE);
+            quranDlBar.setVisibility(View.INVISIBLE);
+            quranDlRow.setEnabled(false);
+        } else if (busy) {
+            quranDlIc.setImageBitmap(asset("ic/download.png"));
+            quranDlIc.setColorFilter(RED);
+            quranDlTv.setText(I18n.t("Downloading…") + " " + QuranOffline.progress() + "%");
+            quranDlTv.setTextColor(TEXT);
+            quranDlDel.setVisibility(View.GONE);
+            quranDlBar.setVisibility(View.VISIBLE);
+            quranDlBar.setProgress(QuranOffline.progress() / 100f);
+            quranDlRow.setEnabled(true);
+        } else if (dl) {
+            quranDlIc.setImageBitmap(asset("ic/download.png"));
+            quranDlIc.setColorFilter(RED);
+            quranDlTv.setText(I18n.t("Downloaded — plays without internet"));
+            quranDlTv.setTextColor(TEXT);
+            quranDlDel.setVisibility(View.VISIBLE);
+            quranDlBar.setVisibility(View.INVISIBLE);
+            quranDlRow.setEnabled(false);
+        } else if (fail) {
+            quranDlIc.setImageBitmap(asset("ic/download.png"));
+            quranDlIc.setColorFilter(RED);
+            quranDlTv.setText(I18n.t("Download failed — tap to try again"));
+            quranDlTv.setTextColor(TEXT);
+            quranDlDel.setVisibility(View.GONE);
+            quranDlBar.setVisibility(View.INVISIBLE);
+            quranDlRow.setEnabled(true);
+        } else {
+            quranDlIc.setImageBitmap(asset("ic/download.png"));
+            quranDlIc.setColorFilter(TEXT);
+            quranDlTv.setText(I18n.t("Download for offline listening"));
+            quranDlTv.setTextColor(TEXT);
+            quranDlDel.setVisibility(View.GONE);
+            quranDlBar.setVisibility(View.INVISIBLE);
+            quranDlRow.setEnabled(true);
+        }
+        List<int[]> items = QuranOffline.downloaded(this);
+        if (quranDlHeadTv != null) {
+            quranDlHeadTv.setText(items.isEmpty() ? I18n.t("Downloaded")
+                    : I18n.t("Downloaded") + " (" + items.size() + " \u00b7 " + QuranOffline.fmtSize(QuranOffline.totalBytes(this)) + ")");
+        }
+        if (quranDlChipBox == null) return;
+        StringBuilder sb = new StringBuilder();
+        for (int[] p : items) sb.append(p[0]).append(':').append(p[1]).append(';');
+        String sig = sb.toString();
+        if (!sig.equals(quranDlSig)) {
+            quranDlSig = sig;
+            rebuildQuranDlChips(items, q);
+            if (arabic()) {
+                quranDlScroll.post(new Runnable() {
+                    public void run() {
+                        if (quranDlScroll == null || quranDlChipBox == null) return;
+                        int w = quranDlScroll.getWidth();
+                        if (w > 0 && quranDlChipBox.getWidth() < w) quranDlChipBox.setMinimumWidth(w);
+                        quranDlScroll.fullScroll(View.FOCUS_RIGHT);
+                    }
+                });
+            }
+        }
+        highlightQuranDlChips(r, n);
+    }
+
+    private void rebuildQuranDlChips(List<int[]> items, float q) {
+        quranDlChipBox.removeAllViews();
+        quranDlChipBox.setGravity(arabic() ? (Gravity.RIGHT | Gravity.CENTER_VERTICAL) : Gravity.CENTER_VERTICAL);
+        quranDlChipBox.setMinimumWidth(0);
+        if (items.isEmpty()) {
+            TextView empty = tv("No downloaded recitations yet", 12, MUTED, false);
+            empty.setPadding((int) (2 * q), (int) (2 * q), (int) (2 * q), (int) (2 * q));
+            quranDlChipBox.addView(empty);
+            return;
+        }
+        int gap = Math.max(2, (int) (6 * q * s));
+        int padH = Math.max(3, (int) (10 * q * s)), padV = Math.max(1, (int) (5 * q * s));
+        for (final int[] p : items) {
+            LinearLayout chip = new LinearLayout(this);
+            chip.setOrientation(LinearLayout.HORIZONTAL);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(padH, padV, padH, padV);
+            chip.setTag(p[0] + ":" + p[1]);
+            ImageView ci = new ImageView(this);
+            ci.setImageBitmap(asset("ic/download.png"));
+            int csz = Math.max(1, (int) (13 * q * s));
+            chip.addView(ci, new LinearLayout.LayoutParams(csz, csz));
+            TextView ct = tv("", 12.5f, TEXT, false);
+            ct.setText(Quran.trackName(arabic(), p[0], p[1]) + " \u00b7 " + Quran.reciterName(arabic(), p[0]));
+            ct.setPadding((int) (5 * q * s), 0, 0, 0);
+            chip.addView(ct);
+            chip.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    playQuranPair(p[0], p[1]);
+                    updateQuranLive();
+                }
+            });
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.leftMargin = gap;
+            addTileChip(chip, clp, arabic(), quranDlChipBox);
+        }
+    }
+
+    private void highlightQuranDlChips(int selRec, int selSh) {
+        if (quranDlChipBox == null) return;
+        float q = uiS > 0 ? uiS : s;
+        String sel = selRec + ":" + selSh;
+        for (int i = 0; i < quranDlChipBox.getChildCount(); i++) {
+            View c = quranDlChipBox.getChildAt(i);
+            if (!(c instanceof LinearLayout) || !(c.getTag() instanceof String)) continue;
+            boolean cur = sel.equals(c.getTag());
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(12 * q * s);
+            if (cur) bg.setColor(RED);
+            else { bg.setColor(INNER); bg.setStroke(Math.max(1, (int) (1.5f * q * s)), MUTED); }
+            c.setBackground(bg);
+            LinearLayout ll = (LinearLayout) c;
+            if (ll.getChildCount() >= 2) {
+                View ic = ll.getChildAt(0), tx = ll.getChildAt(1);
+                if (ic instanceof ImageView) {
+                    if (cur) ((ImageView) ic).clearColorFilter();
+                    else ((ImageView) ic).setColorFilter(RED);
+                }
+                if (tx instanceof TextView) {
+                    ((TextView) tx).setTextColor(TEXT);
+                    ((TextView) tx).setTypeface(Typeface.create("sans-serif", cur ? Typeface.BOLD : Typeface.NORMAL));
+                }
+            }
+        }
+    }
+
+    /** Botón de descarga/su progreso: toca para descargar, cancelar o reintentar. */
+    private void quranDownloadClick() {
+        int r = quranReciterIndex(), n = quranSurah();
+        if (Quran.isBundled(r, n)) return;
+        if (QuranOffline.isDownloading(r, n)) { QuranOffline.cancel(this); updateQuranLive(); return; }
+        if (QuranOffline.isDownloaded(r, n)) return;
+        if (!Nav.hasNetwork(this)) {
+            toast("No internet connection on this screen: connect it to listen to the Quran");
+            return;
+        }
+        QuranOffline.download(this, r, n);
+        updateQuranLive();
+    }
+
+    private void confirmDeleteQuranDownload() {
+        final int r = quranReciterIndex(), n = quranSurah();
+        if (!QuranOffline.isDownloaded(r, n)) return;
+        String label = Quran.trackName(arabic(), r, n) + " — " + Quran.reciterLabel(arabic(), r);
+        new TB(this, dlg()).setTitle(I18n.t("Delete download?"))
+            .setMessage(label + "\n" + I18n.t("The downloaded surah will be removed from the device. It stays available by streaming."))
+            .setPositiveButton(I18n.t("Delete"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    QuranOffline.delete(Main.this, r, n);
+                    toast("Downloaded recitation deleted");
+                    updateQuranLive();
+                }
+            }).setNegativeButton(I18n.t("Cancel"), null).show();
     }
 
     private void pickQuranReciter() {
         int n = Quran.count();
         String[] labels = new String[n];
-        for (int i = 0; i < n; i++) labels[i] = Quran.reciterLabel(arabic(), i);
+        String[] badges = new String[n];
+        List<int[]> dl = QuranOffline.downloaded(this);
+        int[] cnt = new int[n];
+        for (int[] p : dl) if (p[0] >= 0 && p[0] < n) cnt[p[0]]++;
+        for (int i = 0; i < n; i++) {
+            labels[i] = Quran.reciterLabel(arabic(), i);
+            badges[i] = cnt[i] > 0 ? String.valueOf(cnt[i]) : null;
+        }
         pickWithSearch("Choose reciter", "Search by reciter name", labels, quranReciterIndex(),
             new DialogInterface.OnClickListener() {
                 public void onClick(DialogInterface d, int w) {
@@ -2634,21 +3031,40 @@ public class Main extends Activity {
                     saveQuranState();
                     refreshQuranUi();
                 }
-            });
+            }, null, badges);
     }
 
     private void pickQuranSurah() {
         final int r = quranReciterIndex();
         final boolean list = Quran.isList(r);
         final int cnt = Quran.trackCount(r);
-        final int[] vals = new int[cnt];
-        String[] labels = new String[cnt];
-        int sel = 0;
+        // 1.0.43: las suras descargadas de este recitador van primero, en su propia sección
+        ArrayList<Integer> dlv = new ArrayList<Integer>();
+        ArrayList<Integer> rest = new ArrayList<Integer>();
         for (int i = 0; i < cnt; i++) {
-            vals[i] = Quran.trackAt(r, i);
+            int v = Quran.trackAt(r, i);
+            if (QuranOffline.isDownloaded(r, v)) dlv.add(v);
+            else rest.add(v);
+        }
+        ArrayList<Integer> order = new ArrayList<Integer>();
+        order.addAll(dlv);
+        order.addAll(rest);
+        final int[] vals = new int[order.size()];
+        String[] labels = new String[vals.length];
+        String[] sections = new String[vals.length];
+        String[] badges = new String[vals.length];
+        int sel = 0;
+        for (int i = 0; i < vals.length; i++) {
+            vals[i] = order.get(i);
             labels[i] = list ? Quran.trackName(arabic(), r, vals[i])
                     : vals[i] + ". " + Quran.surahName(arabic(), vals[i]);
             if (vals[i] == quranSurah()) sel = i;
+        }
+        if (!dlv.isEmpty()) {
+            sections[0] = I18n.t("Downloaded — play without internet");
+            for (int i = 0; i < dlv.size(); i++) badges[i] = "";
+            int k = dlv.size();
+            if (k < vals.length) sections[k] = I18n.t(list ? "All tracks" : "All surahs");
         }
         pickWithSearch(list ? "Choose track" : "Choose surah",
             list ? "Search by track name" : "Search by surah name or number", labels, sel,
@@ -2660,12 +3076,19 @@ public class Main extends Activity {
                     saveQuranState();
                     refreshQuranUi();
                 }
-            });
+            }, sections, badges);
     }
 
     /** 1.0.33: selector con buscador encima: filtra por nombre o número mientras se escribe. */
     private void pickWithSearch(String title, String hint, final String[] labels, final int selected,
                                 final DialogInterface.OnClickListener pick) {
+        pickWithSearch(title, hint, labels, selected, pick, null, null);
+    }
+
+    /** 1.0.43: sections[i] = título de la sección encima del elemento i (null = sin sección; se oculta al
+     *  buscar); badges[i] = marca de descargada junto al ícono ("" = solo ícono; null = sin marca). */
+    private void pickWithSearch(String title, String hint, final String[] labels, final int selected,
+                                final DialogInterface.OnClickListener pick, final String[] sections, final String[] badges) {
         android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
         int sw = dm.widthPixels, sh = dm.heightPixels;
         float dsc = sw >= sh ? Math.min(sw / 1024f, sh / 600f) : Math.min(sw / 600f, sh / 1024f);
@@ -2674,7 +3097,7 @@ public class Main extends Activity {
         final String[] norm = new String[labels.length];
         for (int i = 0; i < labels.length; i++) norm[i] = searchNorm(labels[i]);
         final List<Integer> view = new ArrayList<Integer>();
-        for (int i = 0; i < labels.length; i++) view.add(i);
+        fillPickList(view, norm, "", sections);
 
         final BaseAdapter ad = new BaseAdapter() {
             public int getCount() { return view.size(); }
@@ -2682,6 +3105,15 @@ public class Main extends Activity {
             public long getItemId(int p) { return p; }
             public View getView(int p, View cv, ViewGroup parent) {
                 int idx = view.get(p);
+                if (idx < 0) {
+                    TextView h = new TextView(Main.this);
+                    h.setText(sections[-1 - idx]);
+                    h.setTextColor(RED);
+                    h.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * sc * FONT);
+                    h.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+                    h.setPadding((int) (28 * sc), (int) (14 * sc), (int) (24 * sc), (int) (4 * sc));
+                    return h;
+                }
                 boolean sel = idx == selected;
                 LinearLayout row = new LinearLayout(Main.this);
                 row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2693,6 +3125,25 @@ public class Main extends Activity {
                 t.setTextSize(TypedValue.COMPLEX_UNIT_PX, 17 * sc * FONT);
                 t.setTypeface(Typeface.create("sans-serif", sel ? Typeface.BOLD : Typeface.NORMAL));
                 row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+                if (badges != null && idx < badges.length && badges[idx] != null) {
+                    LinearLayout bd = new LinearLayout(Main.this);
+                    bd.setGravity(Gravity.CENTER_VERTICAL);
+                    ImageView bi = icon("download", 15 * sc);
+                    bi.setColorFilter(RED);
+                    bd.addView(bi, new LinearLayout.LayoutParams((int) (15 * sc), (int) (15 * sc)));
+                    if (badges[idx].length() > 0) {
+                        TextView bt = new TextView(Main.this);
+                        bt.setText(badges[idx]);
+                        bt.setTextColor(MUTED);
+                        bt.setTextSize(TypedValue.COMPLEX_UNIT_PX, 12.5f * sc * FONT);
+                        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-2, -2);
+                        blp.leftMargin = (int) (4 * sc);
+                        bd.addView(bt, blp);
+                    }
+                    LinearLayout.LayoutParams bdp = new LinearLayout.LayoutParams(-2, -2);
+                    bdp.leftMargin = (int) (8 * sc);
+                    row.addView(bd, bdp);
+                }
                 FrameLayout dot = new FrameLayout(Main.this);
                 GradientDrawable ring = new GradientDrawable();
                 ring.setShape(GradientDrawable.OVAL);
@@ -2760,9 +3211,7 @@ public class Main extends Activity {
             public void beforeTextChanged(CharSequence c, int a, int b, int d) { }
             public void onTextChanged(CharSequence c, int a, int b, int d) { }
             public void afterTextChanged(android.text.Editable e) {
-                String f = searchNorm(e.toString());
-                view.clear();
-                for (int i = 0; i < norm.length; i++) if (f.length() == 0 || norm[i].contains(f)) view.add(i);
+                fillPickList(view, norm, searchNorm(e.toString()), sections);
                 ad.notifyDataSetChanged();
                 lv.setSelection(0);
             }
@@ -2773,11 +3222,27 @@ public class Main extends Activity {
             public void onItemClick(AdapterView<?> a, View v, int p, long id) {
                 if (p < 0 || p >= view.size()) return;
                 int real = view.get(p);
+                if (real < 0) return;
                 if (pick != null) pick.onClick(shown[0], real);
                 if (shown[0] != null) shown[0].dismiss();
             }
         });
         shown[0] = new TB(this, dlg()).raw().setTitle(I18n.t(title)).wide().setView(box).show();
+    }
+
+    /** 1.0.43: llena la lista del selector; con búsqueda vacía inserta cabeceras de sección (-1-i) y con
+     *  búsqueda activa las oculta. */
+    private static void fillPickList(List<Integer> view, String[] norm, String filter, String[] sections) {
+        view.clear();
+        String prev = null;
+        for (int i = 0; i < norm.length; i++) {
+            if (filter.length() > 0 && !norm[i].contains(filter)) continue;
+            if (sections != null && i < sections.length && sections[i] != null) {
+                if (filter.length() == 0 && !sections[i].equals(prev)) view.add(-1 - i);
+                prev = sections[i];
+            }
+            view.add(i);
+        }
     }
 
     /** 1.0.33: texto para comparar en el buscador: sin diacríticos, hamzas, espacios ni guiones («أحمد النفيس» = «احمدالنفيس»). */
@@ -3198,8 +3663,8 @@ public class Main extends Activity {
             Quran.isActive() ? "Open" : "Listen", new Runnable() { public void run() { showQuran(); } });
 
         LinearLayout src = section(body, "Source and credits");
-        row(src, "Recitation source", "Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). Not saved on the device; it lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet", null, null);
-        row(src, "Data use", "Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). Without internet it warns and does not play; the Abu Fawzi Al-Kuwaiti ruqyah works without internet", null, null);
+        row(src, "Recitation source", "Recitations streamed from mp3quran.net (CDN) and archive.org (Internet Archive); if a server does not respond, it plays from the alternative server (quranicaudio.com or archive.org). A surah you download for offline listening is saved on the device and plays without internet; streaming lasts while the current track is paused. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are stored in the app and play without internet", null, null);
+        row(src, "Data use", "Each surah or ruqyah track is downloaded as it plays (about 2–10 MB depending on the track). You can download a reciter's surah to listen without internet; downloaded surahs are kept on the device until you delete them. Without internet it warns and does not play unless the surah is downloaded; the Abu Fawzi Al-Kuwaiti ruqyah works without internet", null, null);
         row(src, "Rights", "Recitations published by mp3quran.net, quranicaudio.com and archive.org for online listening; KuwaitStyle does not sell audio. The two Abu Fawzi Al-Kuwaiti ruqyah recordings are included in the app by their owner so they play without internet", null, null);
     }
 
@@ -4130,6 +4595,28 @@ public class Main extends Activity {
                         quranSearchField.setSelection(quranSearchField.getText().length());
                     } catch (Throwable ignored) { }
                 }
+                // 1.0.43 (solo prueba): descarga sin conexión, cancelar, borrar y abrir el diálogo del reproductor
+                else if ("quran-dl-cancel".equals(v)) { QuranOffline.cancel(Main.this); updateQuranLive(); }
+                else if (v.startsWith("quran-dl-del:")) {
+                    String p = v.substring(13);
+                    int c = p.indexOf(':');
+                    if (c > 0) {
+                        int rc = Integer.parseInt(p.substring(0, c)), n = Integer.parseInt(p.substring(c + 1));
+                        QuranOffline.delete(Main.this, rc, n);
+                        updateQuranLive();
+                    }
+                }
+                else if (v.startsWith("quran-dl:")) {
+                    String p = v.substring(9);
+                    int c = p.indexOf(':');
+                    if (c > 0) {
+                        int rc = Integer.parseInt(p.substring(0, c)), n = Integer.parseInt(p.substring(c + 1));
+                        prefs.edit().putInt(Quran.PREF_RECITER, rc).putInt(Quran.PREF_SURAH, n).apply();
+                        QuranOffline.download(Main.this, rc, n);
+                        updateQuranLive();
+                    }
+                }
+                else if ("quran-dialog".equals(v)) showQuran();
                 else if (v.startsWith("pantalla-completa")) {
                     if ("pantalla-completa:1".equals(v)) { if (mapFsOverlay == null) toggleMapFullscreen(); }
                     else if ("pantalla-completa:0".equals(v)) { if (mapFsOverlay != null) exitMapFullscreen(); }
@@ -4868,9 +5355,10 @@ public class Main extends Activity {
         releaseYouTubePane();
         releaseGmView();
         resetCellDrag(false);
-        if (!rzMoveDragging) { rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1; h.removeCallbacks(rzMoveArmRun); }
+        if (!rzMoveDragging) { rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1; rzPickIdx = -1; rzMovePicked = false; h.removeCallbacks(rzMoveArmRun); }
         rzWinCur = null; rzWinZone = null; rzWinZ = null;
         rzWinViews.clear();
+        winExtra.clear();
         rzCuts.clear();
         rzHandles.clear();
         homeCells = null; homeSlotX = homeSlotY = homeSlotW = homeSlotH = null; homeDragN = 0;
@@ -5066,7 +5554,7 @@ public class Main extends Activity {
         }
         buildDockHandle();
         buildGmPip();
-        step("ventanas", new Runnable() { public void run() { rzApplyZ(); } });
+        step("ventanas", new Runnable() { public void run() { rzApplyZ(); winApplyHidden(); winFontApply(); } });
         step("yt-top", new Runnable() { public void run() { buildYtTopPrayer(); } });
         if (!homeCustom() && ytFloat()) step("yt-flotante", new Runnable() { public void run() { buildYouTubeFloat(); } });
         if (!showMap) step("nav", new Runnable() { public void run() { updateNavHud(); } });
@@ -5384,6 +5872,14 @@ public class Main extends Activity {
             qblp.topMargin = (int) ((compact ? 1 : 2) * k * s);
             quranPill.addView(quranPillBar, qblp);
         }
+        // 1.0.43: marca de sura descargada / incluida (suena sin internet) en el propio botón
+        float osz = (iconOnly ? 12f : 12.5f) * k;
+        quranPillOff = icon("download", osz);
+        quranPillOff.setColorFilter(RED);
+        quranPillOff.setVisibility(View.GONE);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams((int) (osz * s), (int) (osz * s));
+        olp.leftMargin = (int) (4 * k * s);
+        qrow.addView(quranPillOff, olp);
         LinearLayout.LayoutParams qlp = new LinearLayout.LayoutParams(-2, -2);
         qlp.leftMargin = (int) (marginLeft * s);
         qlp.gravity = Gravity.CENTER_VERTICAL;
@@ -5821,7 +6317,7 @@ public class Main extends Activity {
     }
 
     private void buildTop() {
-        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null; quranPillOff = null;
         topLeftCluster = null; topRightCluster = null;
         if (wxBgOn()) {
             // con el cielo vivo detrás, la barra de arriba lleva su franja de vidrio para que hora y clima se lean
@@ -8331,6 +8827,24 @@ public class Main extends Activity {
         ctl.addView(play, plp);
         ctl.addView(next, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
 
+        // 1.0.43: distintivo «محمّلة/مدمجة» en la cabecera y tira «المحمّلة» dentro de la celda
+        tilawaOffIv = icon("download", 11f * sc);
+        tilawaOffIv.setColorFilter(goldIc);
+        tilawaOffIv.setVisibility(View.GONE);
+        LinearLayout.LayoutParams oivlp = new LinearLayout.LayoutParams((int) (11f * sc * s), (int) (11f * sc * s));
+        oivlp.leftMargin = (int) (5 * sc * s);
+        head.addView(tilawaOffIv, oivlp);
+        tilawaDlU = u;
+        tilawaDlSc = sc;
+        tilawaDlScroll = new android.widget.HorizontalScrollView(this);
+        tilawaDlScroll.setHorizontalScrollBarEnabled(false);
+        tilawaDlScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        tilawaDlScroll.setVisibility(View.GONE);
+        tilawaDlChips = new LinearLayout(this);
+        tilawaDlChips.setOrientation(LinearLayout.HORIZONTAL);
+        tilawaDlChips.setGravity(Gravity.CENTER_VERTICAL);
+        tilawaDlScroll.addView(tilawaDlChips, new FrameLayout.LayoutParams(-2, -2));
+
         if (horiz) {
             boolean rtl = arabic();
             int tg = rtl ? Gravity.RIGHT : Gravity.LEFT;
@@ -8378,7 +8892,13 @@ public class Main extends Activity {
                 ctlp.leftMargin = gapCtl;
                 row.addView(ctl, ctlp);
             }
-            cell.addView(row, new FrameLayout.LayoutParams(-1, -1));
+            LinearLayout outer = new LinearLayout(this);
+            outer.setOrientation(LinearLayout.VERTICAL);
+            outer.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
+            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
+            slp.setMargins(ip, 0, ip, Math.max(2, ip / 2));
+            outer.addView(tilawaDlScroll, slp);
+            cell.addView(outer, new FrameLayout.LayoutParams(-1, -1));
         } else {
             head.setGravity(Gravity.CENTER);
             tilawaSurahTv.setGravity(Gravity.CENTER);
@@ -8406,6 +8926,9 @@ public class Main extends Activity {
             LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(-1, -2);
             clp2.topMargin = ctlM;
             col.addView(ctl, clp2);
+            LinearLayout.LayoutParams slp2 = new LinearLayout.LayoutParams(-1, -2);
+            slp2.topMargin = (int) (4 * sc * s);
+            col.addView(tilawaDlScroll, slp2);
             cell.addView(col, new FrameLayout.LayoutParams(-1, -1));
         }
         cell.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showQuran(); } });
@@ -11650,7 +12173,7 @@ public class Main extends Activity {
     private void buildPremium() {
         carCard = null; mapGauge = null; mapGaugeBox = null; carGauge = null; chipTv = null; carDataTv = null;
         faroGauge = null; faroBar = null; faroWxIc = null; faroMaintBox = null; faroPillTv = null; carbMaintBox = null; carbRpm = null;
-        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null; quranPillOff = null;
         topWxBox = null; topWxIc = null; topWxTv = null;
         otFitRow = null; otFitBase = null;
         if (Prem.pun()) { buildPunisher(); setGps(false, 0); return; }
@@ -11933,7 +12456,7 @@ public class Main extends Activity {
         topNavPill = null; topNavIc = null; topNavDistTv = null;
         aaBtnTv = null; aaSubTv = null; cpSubTv = null;
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
-        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null; quranPillOff = null;
 
         otStep("cabecera", new Runnable() { public void run() { buildOtisHeader(); } });
         otStep("estado", new Runnable() { public void run() { buildOtisStatus(); } });
@@ -12009,7 +12532,6 @@ public class Main extends Activity {
     }
 
     private static final String[] NT_HIDE_KEYS = {"nt_hide_gauge", "nt_hide_oil", "nt_hide_prayer", "nt_hide_audio", "nt_hide_weather"};
-    private static final String[] NT_WIN_LABELS = {"Speedometer", "Maintenance", "Prayer times", "Audio", "Weather"};
 
     /** ¿Esa ventana de OTIS Nights se muestra ahora? (0 velocímetro, 1 mantenimiento, 2 oraciones, 3 audio, 4 clima) */
     private boolean ntWinOn(int id) {
@@ -12018,59 +12540,6 @@ public class Main extends Activity {
         if (id == 3 && !showPlayer) return false;
         if (id == 4 && !prefs.getBoolean("weather_on", true)) return false;
         return !prefs.getBoolean(NT_HIDE_KEYS[id], false);
-    }
-
-    /** Pulsación larga en una ventana de OTIS Nights: cambiarla de lugar con otra, quitarla o recuperar las ocultas. */
-    private void ntWindowMenu(final int id) {
-        if (id < 0 || id > 4) return;
-        final java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
-        final java.util.ArrayList<Integer> acts = new java.util.ArrayList<Integer>();
-        int onCount = 0;
-        for (int i = 0; i < 5; i++) if (ntWinOn(i)) onCount++;
-        for (int i = 0; i < 5; i++) {
-            if (i == id || !ntWinOn(i)) continue;
-            labels.add(I18n.t("Swap with") + " \u00b7 " + I18n.t(NT_WIN_LABELS[i]));
-            acts.add(Integer.valueOf(i));
-        }
-        if (onCount > 1) {
-            labels.add(I18n.t("Remove this window"));
-            acts.add(Integer.valueOf(-1));
-        }
-        for (int i = 0; i < 5; i++) {
-            if (!prefs.getBoolean(NT_HIDE_KEYS[i], false)) continue;
-            labels.add(I18n.t("Restore") + " \u00b7 " + I18n.t(NT_WIN_LABELS[i]));
-            acts.add(Integer.valueOf(10 + i));
-        }
-        if (prefs.getString("nt_swaps_h", "").length() > 0 || prefs.getString("nt_swaps_v", "").length() > 0) {
-            labels.add(I18n.t("Reset layout"));
-            acts.add(Integer.valueOf(-2));
-        }
-        new TB(this, dlg()).raw().setTitle(I18n.t(NT_WIN_LABELS[id]))
-            .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) {
-                    d.dismiss();
-                    if (w < 0 || w >= acts.size()) return;
-                    int a = acts.get(w).intValue();
-                    if (a >= 0 && a < 10) {
-                        otSwapPlaces(id, a);
-                        rebuild();
-                    } else if (a == -1) {
-                        prefs.edit().putBoolean(NT_HIDE_KEYS[id], true).apply();
-                        rebuild();
-                        toast("Window hidden. Long-press another window to bring it back");
-                    } else if (a >= 10) {
-                        prefs.edit().putBoolean(NT_HIDE_KEYS[a - 10], false).apply();
-                        rebuild();
-                    } else if (a == -2) {
-                        android.content.SharedPreferences.Editor ed = prefs.edit().putString("nt_swaps_h", "").putString("nt_swaps_v", "");
-                        for (int i = 0; i < 5; i++) ed.putBoolean(NT_HIDE_KEYS[i], false);
-                        ed.apply();
-                        rebuild();
-                    }
-                }
-            })
-            .setNegativeButton(I18n.t("Cancel"), null)
-            .show();
     }
 
     private void nightsMetrics() {
@@ -12204,7 +12673,7 @@ public class Main extends Activity {
         topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
         topNavPill = null; topNavIc = null; topNavDistTv = null;
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
-        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null; quranPillOff = null;
         mapTagTv = null; mapTagBox = null; navSearchBtn = null; navMicBtn = null;
         trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null;
         speedTv = tv("0", 12, TEXT, true);
@@ -12820,7 +13289,6 @@ public class Main extends Activity {
     }
 
     private static final String[] PN_HIDE_KEYS = {"pn_hide_gauge", "pn_hide_route", "pn_hide_prayer", "pn_hide_audio", "pn_hide_weather"};
-    private static final String[] PN_WIN_LABELS = {"Speedometer", "Route info", "Prayer times", "Audio", "Weather"};
 
     /** ¿Esa ventana de Punisher se muestra ahora? (0 velocímetro, 1 info de ruta, 2 oraciones, 3 audio, 4 clima) */
     private boolean punWinOn(int id) {
@@ -12828,59 +13296,6 @@ public class Main extends Activity {
         if (id == 3 && !showPlayer) return false;
         if (id == 4 && !prefs.getBoolean("weather_on", true)) return false;
         return !prefs.getBoolean(PN_HIDE_KEYS[id], false);
-    }
-
-    /** Pulsación larga en una ventana de Punisher: cambiarla de lugar con otra, quitarla o recuperar las ocultas. */
-    private void punWindowMenu(final int id) {
-        if (id < 0 || id > 4) return;
-        final java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
-        final java.util.ArrayList<Integer> acts = new java.util.ArrayList<Integer>();
-        int onCount = 0;
-        for (int i = 0; i < 5; i++) if (punWinOn(i)) onCount++;
-        for (int i = 0; i < 5; i++) {
-            if (i == id || !punWinOn(i)) continue;
-            labels.add(I18n.t("Swap with") + " \u00b7 " + I18n.t(PN_WIN_LABELS[i]));
-            acts.add(Integer.valueOf(i));
-        }
-        if (onCount > 1) {
-            labels.add(I18n.t("Remove this window"));
-            acts.add(Integer.valueOf(-1));
-        }
-        for (int i = 0; i < 5; i++) {
-            if (!prefs.getBoolean(PN_HIDE_KEYS[i], false)) continue;
-            labels.add(I18n.t("Restore") + " \u00b7 " + I18n.t(PN_WIN_LABELS[i]));
-            acts.add(Integer.valueOf(10 + i));
-        }
-        if (prefs.getString("pn_swaps_h", "").length() > 0 || prefs.getString("pn_swaps_v", "").length() > 0) {
-            labels.add(I18n.t("Reset layout"));
-            acts.add(Integer.valueOf(-2));
-        }
-        new TB(this, dlg()).raw().setTitle(I18n.t(PN_WIN_LABELS[id]))
-            .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
-                public void onClick(DialogInterface d, int w) {
-                    d.dismiss();
-                    if (w < 0 || w >= acts.size()) return;
-                    int a = acts.get(w).intValue();
-                    if (a >= 0 && a < 10) {
-                        otSwapPlaces(id, a);
-                        rebuild();
-                    } else if (a == -1) {
-                        prefs.edit().putBoolean(PN_HIDE_KEYS[id], true).apply();
-                        rebuild();
-                        toast("Window hidden. Long-press another window to bring it back");
-                    } else if (a >= 10) {
-                        prefs.edit().putBoolean(PN_HIDE_KEYS[a - 10], false).apply();
-                        rebuild();
-                    } else if (a == -2) {
-                        android.content.SharedPreferences.Editor ed = prefs.edit().putString("pn_swaps_h", "").putString("pn_swaps_v", "");
-                        for (int i = 0; i < 5; i++) ed.putBoolean(PN_HIDE_KEYS[i], false);
-                        ed.apply();
-                        rebuild();
-                    }
-                }
-            })
-            .setNegativeButton(I18n.t("Cancel"), null)
-            .show();
     }
 
     /** Fracción del tramo entre la oración anterior y la próxima (0..1) para la barra de la tarjeta. */
@@ -13002,7 +13417,7 @@ public class Main extends Activity {
         topSpeedTv = null; topOilTv = null; topIconName = null; weatherBox = null;
         topNavPill = null; topNavIc = null; topNavDistTv = null;
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
-        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null;
+        quranPill = null; quranPillBar = null; quranPillTv = null; quranPillIc = null; quranPillOff = null;
         mapTagTv = null; mapTagBox = null; navSearchBtn = null; navMicBtn = null;
         trackTv = null; artistTv = null; sourceTv = null; timePosTv = null; playerArt = null; playIc = null;
         punGauge = null; punViz = null; punVol = null; punWxIc = null; punTurnIc = null; punPlayIc = null;
@@ -13747,6 +14162,7 @@ public class Main extends Activity {
         boolean uiRtl = otRtl();
         punRouteBox = new FrameLayout(this);
         punRouteBox.setBackground(Punisher.box((punTH / 2f) * s, 1.2f * s, LIGHT, LIGHT ? 0xF7FFFFFF : 0xF2142033, LIGHT ? 0xEEEAF1FA : 0xE60B1423));
+        winBg(punRouteBox, "route");
         place(board, punRouteBox, punTX, punTY, punTW, punTH);
         punRouteBox.setVisibility(View.GONE);
         if (otWinView != null) otWinView[1] = punRouteBox;
@@ -15823,6 +16239,8 @@ public class Main extends Activity {
         String col = Faro.car(prefs.getString("faro_car", "silver"));
         Faro.Car car = new Faro.Car(this, col, LIGHT);
         place(board, car, x, carY, w, carH);
+        winAlphaOn(car, "vehicle");
+        winAttach(1, car);
         car.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { showSettings(C_VEHICLE); } });
         car.setOnLongClickListener(new View.OnLongClickListener() { public boolean onLongClick(View v) { chooseFaroCar(); return true; } });
         // faros: encendidos en oscuro; al pasar de claro a oscuro se encienden y de oscuro a claro se apagan
@@ -15838,6 +16256,7 @@ public class Main extends Activity {
             final Faro.Beams beams = new Faro.Beams(this, s, new float[]{lxL * s, (lampY - bTop) * s, lxR * s, (lampY - bTop) * s},
                 (carSpeed ? gy + D * 0.5f - bTop : 0) * s, w / 2 * s, poolY * s, w * 0.42f * s);
             place(board, beams, x, bTop, w, bH);
+            winAttach(1, beams);
             if (fadeOut) {
                 beams.setAlpha(1f);
                 afterFirstFrame(new Runnable() { public void run() {
@@ -15863,6 +16282,7 @@ public class Main extends Activity {
             faroGauge.setMode(prefs.contains("speedo") ? prefs.getInt("speedo", 2) : 2);
             place(board, faroGauge, gx, gy, D, D);
             winAlphaOn(faroGauge, "speed");
+            winAttach(1, faroGauge);
         }
         // nombre del vehículo y el GPS (donde la referencia dice «Comfort»)
         LinearLayout lab = new LinearLayout(this);
@@ -15879,6 +16299,8 @@ public class Main extends Activity {
         gpsTv.setPadding((int) (5 * s), 0, 0, 0);
         lab.addView(gpsTv);
         place(board, lab, x, labelY, w, labelH);
+        winAlphaOn(lab, "vehicle");
+        winAttach(1, lab);
         chipTv = null;
         oilValTv = null; oilBar = null; oilBarBg = null; oilLblTv = null; oilIc = null;
     }
@@ -17659,7 +18081,7 @@ public class Main extends Activity {
 
     /** Barra de apps de vidrio: los botones repartidos a lo ancho, con su nombre debajo si caben. */
     private void buildMirageDock(Mirage.Shadows sh, float x, float y, float w, float hh) {
-        Mirage.Card card = mgCard(sh, x, y, w, hh, hh / 2);
+        Mirage.Card card = mgCard(sh, x, y, w, hh, hh / 2, "dock");
         final int n = dockCount;
         boolean label = dockLabels && hh >= 60 && w / n >= 58;
         float isz = Math.min((label ? 26 : 32) * cardsIconK(), hh - (label ? 30 : 16));
@@ -19561,6 +19983,7 @@ public class Main extends Activity {
         clock.setGravity(Gravity.CENTER_VERTICAL | Gravity.LEFT);
         clock.addView(timeTv);
         clock.addView(dateTv);
+        winAlphaOn(clock, "clock");
         premHeadViews.add(clock);
         place(board, clock, auClkX, auClkY, auClkW, auClkH);
         buildPremMusic(auMusX, auMusY, auMusW, auMusH);
@@ -21960,6 +22383,7 @@ public class Main extends Activity {
     /** Atenúa la vista completa (mapas, gauges y carátulas que son todo el contenido de su ventana). */
     private void winAlphaOn(View v, String key) {
         if (v == null) return;
+        winAlphaMap.put(v, key);
         v.setAlpha(winAlpha(key) / 100f);
     }
 
@@ -23720,6 +24144,14 @@ public class Main extends Activity {
     private float rzMoveBaseX, rzMoveBaseY, rzMoveTrX, rzMoveTrY;
     private boolean rzMoveLive;
     private final Runnable rzMoveArmRun = new Runnable() { public void run() { rzMoveArm(); } };
+    // 1.0.43: menú de pulsación larga en cualquier ventana (mover, transparencia, tamaño, quitar, sustituir, letra)
+    private int rzPickIdx = -1;
+    private boolean rzMovePicked;
+    private final java.util.WeakHashMap<View, float[]> winFontBase = new java.util.WeakHashMap<View, float[]>();
+    private final java.util.WeakHashMap<View, String> winAlphaMap = new java.util.WeakHashMap<View, String>();
+    private final java.util.HashMap<Integer, java.util.ArrayList<View>> winExtra = new java.util.HashMap<Integer, java.util.ArrayList<View>>();
+    private static final String[] NT_WIN_KEYS = {"speed", "maint", "prayer", "audio", "weather"};
+    private static final String[] PN_WIN_KEYS = {"speed", "route", "prayer", "audio", "weather"};
 
     private void rzRun(String tag, float[][] r) { rzRun(tag, r, null); }
 
@@ -24155,6 +24587,7 @@ public class Main extends Activity {
         for (int i = 0; i < rzWinCur.length; i++) {
             float[] q = rzWinCur[i];
             if (q == null || q[2] <= 1 || q[3] <= 1) continue;
+            if (winHidden(rzWinKey(i))) continue;
             if (rzWinZone != null && q[2] >= rzWinZone[2] - 1f && q[3] >= rzWinZone[3] - 1f) continue;
             if (cx < q[0] || cx > q[0] + q[2] || cy < q[1] || cy > q[1] + q[3]) continue;
             int z = rzWinZ != null && i < rzWinZ.length ? rzWinZ[i] : 0;
@@ -24192,7 +24625,6 @@ public class Main extends Activity {
         rzMoveCandidate = false;
         rzMoveArmed = true;
         try { board.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS); } catch (Throwable ignored) { }
-        try { Toast.makeText(this, I18n.t("Drag to move the window"), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
         // la pulsación ya es nuestra: los hijos (mapa, botones, carátula) reciben cancelar
         MotionEvent c = MotionEvent.obtain(SystemClock.uptimeMillis(), SystemClock.uptimeMillis(), MotionEvent.ACTION_CANCEL, rzMoveDownRawX, rzMoveDownRawY, 0);
         try { super.dispatchTouchEvent(c); } catch (Throwable ignored) { }
@@ -24202,6 +24634,7 @@ public class Main extends Activity {
     private void rzMoveBegin() {
         if (rzMoveIdx < 0 || rzWinCur == null || rzMoveIdx >= rzWinCur.length || rzWinCur[rzMoveIdx] == null) { rzMoveReset(); return; }
         rzMoveDragging = true;
+        try { Toast.makeText(this, I18n.t("Drag to move the window"), Toast.LENGTH_SHORT).show(); } catch (Throwable ignored) { }
         Float ox = rzOps.get("mx:" + rzMoveIdx), oy = rzOps.get("my:" + rzMoveIdx);
         rzMoveStartX = ox != null ? ox.floatValue() : 0f;
         rzMoveStartY = oy != null ? oy.floatValue() : 0f;
@@ -24271,7 +24704,7 @@ public class Main extends Activity {
     private void rzMoveEnd(boolean cancel) {
         boolean was = rzMoveDragging;
         int idx = rzMoveIdx;
-        rzMoveCandidate = false; rzMoveArmed = false; rzMoveDragging = false; rzMoveIdx = -1;
+        rzMoveCandidate = false; rzMoveArmed = false; rzMoveDragging = false; rzMoveIdx = -1; rzMovePicked = false;
         h.removeCallbacks(rzMoveArmRun);
         h.removeCallbacks(rzBuildRun);
         rzRebuildPosted = false;
@@ -24299,8 +24732,472 @@ public class Main extends Activity {
 
     private void rzMoveReset() {
         if (rzMoveDragging) { rzMoveEnd(true); return; }
-        rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1;
+        rzMoveCandidate = false; rzMoveArmed = false; rzMoveIdx = -1; rzMovePicked = false;
         h.removeCallbacks(rzMoveArmRun);
+    }
+
+    // ───────────────────────── 1.0.43: menú de pulsación larga en cada ventana ─────────────────────────
+    // Mover, transparencia, tamaño, quitar, sustituir y tamaño de letra SOLO de esa ventana. Cada índice de ventana
+    // de rzWinCur tiene su clave (map, prayer, audio...), que es la misma de «win_alpha_<clave>» y de la letra
+    // «win_font_<clave>». Ocultar guarda «win_off_<tema>_<clave>» (OTIS Nights y Punisher siguen usando sus claves
+    // de siempre, nt_hide_* / pn_hide_*).
+
+    private String winThemeId() {
+        return (premium ? "p_" : "f_") + (Prem.style != null ? Prem.style : "x");
+    }
+
+    private String rzWinKey(int idx) {
+        if (rzWinCur == null || idx < 0 || idx >= rzWinCur.length || rzWinCur[idx] == null) return null;
+        if (homeCustom()) return null;
+        if (premium) {
+            if (Prem.pun()) return idx < PN_WIN_KEYS.length ? PN_WIN_KEYS[idx] : null;
+            if (Prem.nights()) return idx < NT_WIN_KEYS.length ? NT_WIN_KEYS[idx] : null;
+            if (Prem.otFam()) { String[] k = {"speed", "map", "prayer", "audio", "maint"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.mirage()) { String[] k = {"map", "clock", "weather", "speed", "audio", "dock"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.cockpit()) { String[] k = {"map", "audio", "maint"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.cards()) { String[] k = {"map", "clock", "weather", "maint"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.carb()) { String[] k = {"vehicle", "map"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.faro()) { String[] k = {"map", "vehicle", "weather", "maint", "audio"}; return idx < k.length ? k[idx] : null; }
+            if (Prem.cob()) { String[] k = {"map", "audio", "vehicle"}; return idx < k.length ? k[idx] : null; }
+            String[] k = {"map", "clock", "audio", "vehicle", "weather"};
+            return idx < k.length ? k[idx] : null;
+        }
+        if (idx == 0) return "map";
+        if (idx == 1) return "vehicle";
+        if (idx == 2) return splitPlayer() ? "prayer" : "audio";
+        if (idx == 3) {
+            if (splitPlayer()) return "audio";
+            if (splitPrayer()) return "prayer";
+            if (splitWidget()) return "widget";
+        }
+        return null;
+    }
+
+    private static String winKeyLabel(String key) {
+        if (key == null) return null;
+        for (int i = 0; i < WIN_KEYS.length; i++) if (WIN_KEYS[i].equals(key)) return WIN_LABELS[i];
+        if ("route".equals(key)) return "Route info";
+        if ("dock".equals(key)) return "App bar";
+        if ("widget".equals(key)) return "Widget";
+        return null;
+    }
+
+    private String winHidePref(String key) {
+        if (key == null) return null;
+        if (Prem.nights()) for (int i = 0; i < NT_WIN_KEYS.length; i++) if (NT_WIN_KEYS[i].equals(key)) return NT_HIDE_KEYS[i];
+        if (Prem.pun()) for (int i = 0; i < PN_WIN_KEYS.length; i++) if (PN_WIN_KEYS[i].equals(key)) return PN_HIDE_KEYS[i];
+        return "win_off_" + winThemeId() + "_" + key;
+    }
+
+    private boolean winHidden(String key) {
+        if (key == null) return false;
+        if (homeCustom()) return false;
+        String hp = winHidePref(key);
+        return hp != null && prefs.getBoolean(hp, false);
+    }
+
+    private void winHiddenList(java.util.ArrayList<String> keys) {
+        keys.clear();
+        if (Prem.nights() || Prem.pun()) {
+            String[] ks = Prem.nights() ? NT_WIN_KEYS : PN_WIN_KEYS;
+            for (int i = 0; i < ks.length; i++) if (prefs.getBoolean(winHidePref(ks[i]), false)) keys.add(ks[i]);
+        } else {
+            String pfx = "win_off_" + winThemeId() + "_";
+            for (String k : new ArrayList<String>(prefs.getAll().keySet())) {
+                if (k != null && k.startsWith(pfx) && prefs.getBoolean(k, false)) keys.add(k.substring(pfx.length()));
+            }
+            java.util.Collections.sort(keys);
+        }
+    }
+
+    private void winApplyHidden() {
+        if (rzWinCur == null) return;
+        for (int i = 0; i < rzWinCur.length; i++) {
+            String k = rzWinKey(i);
+            if (k == null || !winHidden(k)) continue;
+            if (i >= rzWinViews.size()) continue;
+            ArrayList<View> vs = rzWinViews.get(i);
+            if (vs == null) continue;
+            for (int j = 0; j < vs.size(); j++) { View v = vs.get(j); if (v != null) v.setVisibility(View.GONE); }
+        }
+    }
+
+    private void winAttach(int idx, View... vs) {
+        if (vs == null) return;
+        ArrayList<View> l = winExtra.get(Integer.valueOf(idx));
+        if (l == null) { l = new ArrayList<View>(); winExtra.put(Integer.valueOf(idx), l); }
+        for (int i = 0; i < vs.length; i++) if (vs[i] != null && !l.contains(vs[i])) l.add(vs[i]);
+    }
+
+    private void winWindowMenu(final int idx) {
+        if (rzWinCur == null || idx < 0 || idx >= rzWinCur.length || rzWinCur[idx] == null || homeCustom()) return;
+        final String key = rzWinKey(idx);
+        final String label = winKeyLabel(key);
+        if (key == null || label == null) return;
+        rzPickIdx = -1;
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
+        final java.util.ArrayList<Integer> acts = new java.util.ArrayList<Integer>();
+        labels.add(I18n.t("Move window")); acts.add(Integer.valueOf(0));
+        labels.add(I18n.t("Transparency")); acts.add(Integer.valueOf(1));
+        labels.add(I18n.t("Resize")); acts.add(Integer.valueOf(2));
+        labels.add(I18n.t("Remove window")); acts.add(Integer.valueOf(3));
+        labels.add(I18n.t("Replace")); acts.add(Integer.valueOf(4));
+        labels.add(I18n.t("Window font size")); acts.add(Integer.valueOf(5));
+        int vis = 0;
+        for (int i = 0; i < rzWinCur.length; i++) {
+            String k = rzWinKey(i);
+            if (k != null && !winHidden(k)) vis++;
+        }
+        if (vis <= 1) { labels.remove(3); acts.remove(3); }
+        final java.util.ArrayList<String> restores = new java.util.ArrayList<String>();
+        java.util.ArrayList<String> hidden = new java.util.ArrayList<String>();
+        winHiddenList(hidden);
+        for (String hk : hidden) {
+            String hl = winKeyLabel(hk);
+            if (hl == null) continue;
+            restores.add(hk);
+            labels.add(I18n.t("Restore") + " \u00b7 " + I18n.t(hl));
+            acts.add(Integer.valueOf(-100 - restores.size()));
+        }
+        new TB(this, dlg()).raw().setTitle(I18n.t(label))
+            .setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    d.dismiss();
+                    if (w < 0 || w >= acts.size()) return;
+                    int a = acts.get(w).intValue();
+                    if (a == 0) winPickMove(idx);
+                    else if (a == 1) winAlphaDialog(idx, key, label);
+                    else if (a == 2) winResizeHint();
+                    else if (a == 3) winRemove(idx, key);
+                    else if (a == 4) winReplace(idx, key);
+                    else if (a == 5) winFontDialog(idx, key, label);
+                    else if (a <= -100) {
+                        int ri = -100 - a - 1;
+                        if (ri >= 0 && ri < restores.size()) {
+                            String hp = winHidePref(restores.get(ri));
+                            if (hp != null) { prefs.edit().putBoolean(hp, false).apply(); rebuild(); }
+                        }
+                    }
+                }
+            })
+            .setNegativeButton(I18n.t("Cancel"), null)
+            .show();
+    }
+
+    private void winPickMove(int idx) {
+        rzPickIdx = idx;
+        rzMovePicked = false;
+        try { Toast.makeText(this, I18n.t("Drag the window to its new place"), Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+    }
+
+    private void winResizeHint() {
+        if (rzHandles.isEmpty()) { toast("This window cannot be resized"); return; }
+        rzKeepShown(RZ_SHOW_MS * 2);
+        try { Toast.makeText(this, I18n.t("Drag the white handles to enlarge or shrink the window"), Toast.LENGTH_LONG).show(); } catch (Throwable ignored) { }
+    }
+
+    private void winRemove(int idx, String key) {
+        if (key == null) return;
+        int vis = 0;
+        if (rzWinCur != null) for (int i = 0; i < rzWinCur.length; i++) {
+            String k = rzWinKey(i);
+            if (k != null && !winHidden(k)) vis++;
+        }
+        if (vis <= 1) { toast("At least one window must stay"); return; }
+        String hp = winHidePref(key);
+        if (hp == null) return;
+        prefs.edit().putBoolean(hp, true).apply();
+        rebuild();
+        toast("Window hidden. Long-press another window to bring it back");
+    }
+
+    private void winReplace(final int idx, final String key) {
+        if (!premium) {
+            if (idx == 3) {
+                String cur = prefs.getString("map_split", "player");
+                int sel = 2;
+                for (int i = 0; i < WIN_SPLIT_VALUES.length; i++) if (WIN_SPLIT_VALUES[i].equals(cur)) sel = i;
+                String[] items = new String[WIN_SPLIT_LABELS.length];
+                for (int i = 0; i < items.length; i++) items[i] = I18n.t(WIN_SPLIT_LABELS[i]);
+                new TB(this, dlg()).raw().setTitle(I18n.t("Replace")).setSingleChoiceItems(items, sel, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) { d.dismiss(); setSplitWindow(w); }
+                }).setNegativeButton(I18n.t("Cancel"), null).show();
+                return;
+            }
+            if (idx == 2) {
+                String[] items = {I18n.t("Prayer times"), I18n.t("Audio player"), I18n.t("Swap places")};
+                new TB(this, dlg()).raw().setTitle(I18n.t("Replace")).setItems(items, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        d.dismiss();
+                        if (w == 2) { swapClassicCards(); return; }
+                        setSideWindow(w == 0);
+                    }
+                }).setNegativeButton(I18n.t("Cancel"), null).show();
+                return;
+            }
+            if (idx == 1) {
+                String[] items = {I18n.t("Swap places"), I18n.t("Photo…")};
+                new TB(this, dlg()).raw().setTitle(I18n.t("Replace")).setItems(items, new DialogInterface.OnClickListener() {
+                    public void onClick(DialogInterface d, int w) {
+                        d.dismiss();
+                        if (w == 0) swapClassicCards(); else if (w == 1) photoMenu();
+                    }
+                }).setNegativeButton(I18n.t("Cancel"), null).show();
+                return;
+            }
+            toast("This window cannot be replaced");
+            return;
+        }
+        final java.util.ArrayList<String> labels = new java.util.ArrayList<String>();
+        final java.util.ArrayList<Integer> other = new java.util.ArrayList<Integer>();
+        if (rzWinCur != null) for (int i = 0; i < rzWinCur.length; i++) {
+            if (i == idx || rzWinCur[i] == null) continue;
+            String k = rzWinKey(i);
+            if (k == null || winHidden(k)) continue;
+            String lb = winKeyLabel(k);
+            if (lb == null) continue;
+            labels.add(I18n.t("Swap with") + " \u00b7 " + I18n.t(lb));
+            other.add(Integer.valueOf(i));
+        }
+        String sh = Prem.pun() ? "pn_swaps_h" : "nt_swaps_h", sv = Prem.pun() ? "pn_swaps_v" : "nt_swaps_v";
+        boolean mid = (Prem.nights() || Prem.pun()) && (prefs.getString(sh, "").length() > 0 || prefs.getString(sv, "").length() > 0);
+        if (mid) { labels.add(I18n.t("Reset layout")); other.add(Integer.valueOf(-2)); }
+        if (labels.isEmpty()) { toast("This window cannot be replaced"); return; }
+        new TB(this, dlg()).raw().setTitle(I18n.t("Replace")).setItems(labels.toArray(new String[0]), new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface d, int w) {
+                d.dismiss();
+                if (w < 0 || w >= other.size()) return;
+                int b = other.get(w).intValue();
+                if (b == -2) {
+                    android.content.SharedPreferences.Editor ed = prefs.edit().putString("nt_swaps_h", "").putString("nt_swaps_v", "").putString("pn_swaps_h", "").putString("pn_swaps_v", "");
+                    for (int i = 0; i < NT_HIDE_KEYS.length; i++) ed.putBoolean(NT_HIDE_KEYS[i], false);
+                    for (int i = 0; i < PN_HIDE_KEYS.length; i++) ed.putBoolean(PN_HIDE_KEYS[i], false);
+                    ed.apply();
+                    rebuild();
+                } else if (Prem.nights() || Prem.pun() || Prem.otFam()) {
+                    otSwapPlaces(idx, b);
+                    rebuild();
+                } else winSwapGeom(idx, b);
+            }
+        }).setNegativeButton(I18n.t("Cancel"), null).show();
+    }
+
+    private void winSwapGeom(int a, int b) {
+        if (rzWinCur == null || a < 0 || b < 0 || a >= rzWinCur.length || b >= rzWinCur.length) return;
+        float[] A = rzWinCur[a], B = rzWinCur[b];
+        if (A == null || B == null) return;
+        Float fax = rzOps.get("mx:" + a), fay = rzOps.get("my:" + a), fbx = rzOps.get("mx:" + b), fby = rzOps.get("my:" + b);
+        float oax = fax != null ? fax.floatValue() : 0f, oay = fay != null ? fay.floatValue() : 0f;
+        float obx = fbx != null ? fbx.floatValue() : 0f, oby = fby != null ? fby.floatValue() : 0f;
+        float dx = B[0] - A[0], dy = B[1] - A[1];
+        rzOps.put("mx:" + a, Float.valueOf(oax + dx)); rzOps.put("my:" + a, Float.valueOf(oay + dy));
+        rzOps.put("mx:" + b, Float.valueOf(obx - dx)); rzOps.put("my:" + b, Float.valueOf(oby - dy));
+        rzSaveOps();
+        rebuild();
+    }
+
+    private void winAlphaDialog(final int idx, final String key, final String label) {
+        float keepS = s;
+        if (uiS > 0) s = uiS;
+        final int orig = winAlpha(key);
+        final int[] val = {orig};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) (22 * s), (int) (6 * s), (int) (22 * s), (int) (2 * s));
+        LinearLayout tr = new LinearLayout(this);
+        final TextView pv = tv(String.valueOf(val[0]) + "%", 13, MUTED, true);
+        TextView nm = tv(label, 14, TEXT, true);
+        if (arabic()) {
+            tr.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.rightMargin = (int) (10 * s);
+            tr.addView(pv, plp);
+            tr.addView(nm, new LinearLayout.LayoutParams(-2, -2));
+        } else {
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.leftMargin = (int) (10 * s);
+            tr.addView(pv, plp);
+        }
+        box.addView(tr, new LinearLayout.LayoutParams(-1, -2));
+        final android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(100);
+        sb.setProgress(orig);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar b, int p, boolean fromUser) {
+                if (!fromUser) return;
+                val[0] = p;
+                pv.setText(p + "%");
+                winAlphaPreview(idx, key, p);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar b) { }
+            public void onStopTrackingTouch(android.widget.SeekBar b) { }
+        });
+        box.addView(sb, new LinearLayout.LayoutParams(-1, (int) (28 * s)));
+        new TB(this, dlg()).raw().setTitle(I18n.t("Transparency") + " \u00b7 " + I18n.t(label)).setView(box)
+            .setPositiveButton(I18n.t("Done"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    if (val[0] >= 100) prefs.edit().remove("win_alpha_" + key).apply();
+                    else prefs.edit().putInt("win_alpha_" + key, val[0]).apply();
+                    rebuild();
+                }
+            })
+            .setNeutralButton(I18n.t("Reset"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    prefs.edit().remove("win_alpha_" + key).apply();
+                    rebuild();
+                }
+            })
+            .setNegativeButton(I18n.t("Cancel"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { rebuild(); }
+            })
+            .setOnCancelListener(new DialogInterface.OnCancelListener() { public void onCancel(DialogInterface d) { rebuild(); } })
+            .show();
+        s = keepS;
+    }
+
+    private void winAlphaPreview(int idx, String key, int p) {
+        if (idx < 0 || idx >= rzWinViews.size()) return;
+        ArrayList<View> vs = rzWinViews.get(idx);
+        if (vs == null) return;
+        for (int i = 0; i < vs.size(); i++) winAlphaPreviewView(vs.get(i), key, p);
+    }
+
+    private void winAlphaPreviewView(View v, String key, int p) {
+        if (v == null) return;
+        Drawable d = v.getBackground();
+        if (d instanceof WinBg) ((WinBg) d).setPct(p);
+        if (v instanceof Mirage.Card) ((Mirage.Card) v).setWinAlpha(p / 100f);
+        String ak = winAlphaMap.get(v);
+        if (ak != null && ak.equals(key)) v.setAlpha(p / 100f);
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) winAlphaPreviewView(g.getChildAt(i), key, p);
+        }
+    }
+
+    private int winFontPct(String key) {
+        int v = 100;
+        try { v = prefs.getInt("win_font_" + key, 100); } catch (Throwable ignored) { }
+        return Math.max(70, Math.min(180, v));
+    }
+
+    private void winFontDialog(final int idx, final String key, final String label) {
+        float keepS = s;
+        if (uiS > 0) s = uiS;
+        final int orig = winFontPct(key);
+        final int[] val = {orig};
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding((int) (22 * s), (int) (6 * s), (int) (22 * s), (int) (2 * s));
+        LinearLayout tr = new LinearLayout(this);
+        final TextView pv = tv(String.valueOf(val[0]) + "%", 13, MUTED, true);
+        TextView nm = tv(label, 14, TEXT, true);
+        if (arabic()) {
+            tr.setGravity(Gravity.CENTER_VERTICAL | Gravity.RIGHT);
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.rightMargin = (int) (10 * s);
+            tr.addView(pv, plp);
+            tr.addView(nm, new LinearLayout.LayoutParams(-2, -2));
+        } else {
+            tr.setGravity(Gravity.CENTER_VERTICAL);
+            tr.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-2, -2);
+            plp.leftMargin = (int) (10 * s);
+            tr.addView(pv, plp);
+        }
+        box.addView(tr, new LinearLayout.LayoutParams(-1, -2));
+        final android.widget.SeekBar sb = new android.widget.SeekBar(this);
+        sb.setMax(110);
+        sb.setProgress(orig - 70);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar b, int p, boolean fromUser) {
+                if (!fromUser) return;
+                int pc = 70 + p;
+                val[0] = pc;
+                pv.setText(pc + "%");
+                winFontApplyIndex(idx, pc / 100f);
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar b) { }
+            public void onStopTrackingTouch(android.widget.SeekBar b) { }
+        });
+        box.addView(sb, new LinearLayout.LayoutParams(-1, (int) (28 * s)));
+        final Runnable revert = new Runnable() { public void run() { winFontApplyIndex(idx, winFontPct(key) / 100f); } };
+        new TB(this, dlg()).raw().setTitle(I18n.t("Window font size") + " \u00b7 " + I18n.t(label)).setView(box)
+            .setPositiveButton(I18n.t("Done"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    if (val[0] == 100) prefs.edit().remove("win_font_" + key).apply();
+                    else prefs.edit().putInt("win_font_" + key, val[0]).apply();
+                    rebuild();
+                }
+            })
+            .setNeutralButton(I18n.t("Reset"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) {
+                    prefs.edit().remove("win_font_" + key).apply();
+                    rebuild();
+                }
+            })
+            .setNegativeButton(I18n.t("Cancel"), new DialogInterface.OnClickListener() {
+                public void onClick(DialogInterface d, int w) { revert.run(); }
+            })
+            .setOnCancelListener(new DialogInterface.OnCancelListener() { public void onCancel(DialogInterface d) { revert.run(); } })
+            .show();
+        s = keepS;
+    }
+
+    private void winFontApply() {
+        if (rzWinCur == null) return;
+        for (int i = 0; i < rzWinCur.length; i++) {
+            String key = rzWinKey(i);
+            if (key == null) continue;
+            float f = winFontPct(key) / 100f;
+            if (Math.abs(f - 1f) < 0.001f) continue;
+            winFontApplyIndex(i, f);
+        }
+    }
+
+    private void winFontApplyIndex(int idx, float f) {
+        if (idx < 0 || idx >= rzWinViews.size()) return;
+        ArrayList<View> vs = rzWinViews.get(idx);
+        if (vs == null) return;
+        for (int i = 0; i < vs.size(); i++) winFontView(vs.get(i), f);
+    }
+
+    private void winFontView(View v, float f) {
+        if (v == null) return;
+        if (v instanceof TextView) {
+            TextView t = (TextView) v;
+            float[] arr = winFontBase.get(t);
+            if (arr == null) {
+                boolean auto = false;
+                if (SDK >= 26) { try { auto = t.getAutoSizeTextType() == TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM; } catch (Throwable ignored) { } }
+                if (auto) {
+                    float mn = t.getAutoSizeMinTextSize(), mx = t.getAutoSizeMaxTextSize(), st = t.getAutoSizeStepGranularity();
+                    if (st <= 0f) st = 1f;
+                    arr = new float[]{1f, 1f, mn, mx, st};
+                } else {
+                    arr = new float[]{1f, 0f, t.getTextSize(), 0f, 0f};
+                }
+                winFontBase.put(t, arr);
+            }
+            if (Math.abs(arr[0] - f) > 0.001f) {
+                if (arr[1] > 0f) {
+                    try {
+                        int mn = Math.max(1, Math.round(arr[2] * f)), mx = Math.max(mn, Math.round(arr[3] * f));
+                        int st = Math.max(1, Math.round(arr[4]));
+                        t.setAutoSizeTextTypeUniformWithConfiguration(mn, mx, st, TypedValue.COMPLEX_UNIT_PX);
+                    } catch (Throwable ignored) { }
+                } else {
+                    t.setTextSize(TypedValue.COMPLEX_UNIT_PX, arr[2] * f);
+                }
+                arr[0] = f;
+            }
+        }
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) winFontView(g.getChildAt(i), f);
+        }
     }
 
     /** Vistas del tablero que caen sobre cada ventana y orden de apilado guardado (z:i): la última movida queda delante. */
@@ -24354,6 +25251,15 @@ public class Main extends Activity {
             ArrayList<View> l = rzWinViews.get(best);
             if (l == null) { l = new ArrayList<View>(); rzWinViews.set(best, l); }
             l.add(v);
+        }
+        if (!winExtra.isEmpty()) {
+            for (java.util.Map.Entry<Integer, ArrayList<View>> en : winExtra.entrySet()) {
+                int wi = en.getKey().intValue();
+                if (wi < 0 || wi >= n || rzWinCur[wi] == null) continue;
+                ArrayList<View> l = rzWinViews.get(wi);
+                if (l == null) { l = new ArrayList<View>(); rzWinViews.set(wi, l); }
+                for (View v : en.getValue()) if (v != null && v.getParent() == board && !l.contains(v)) l.add(v);
+            }
         }
         if (rzWinZ == null) return;
         ArrayList<Integer> ord = new ArrayList<Integer>();
@@ -28988,7 +29894,7 @@ public class Main extends Activity {
         row(l, "Country borders", "Natural Earth · public domain", null,
             new Runnable() { public void run() { linkDialog("Natural Earth", "The outlines used to know which country you are in come from Natural Earth, public domain: https://www.naturalearthdata.com/", "https://www.naturalearthdata.com/"); } });
         row(l, "Quran recitations", "mp3quran.net (CDN) · quranicaudio.com · archive.org", null,
-            new Runnable() { public void run() { linkDialog("Quran recitations", "Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/", "https://mp3quran.net/"); } });
+            new Runnable() { public void run() { linkDialog("Quran recitations", "Recitations are streamed from mp3quran.net (CDN), with quranicaudio.com and archive.org (Internet Archive) as sources and fallbacks; a surah you download for offline listening is saved on the device. KuwaitStyle does not host or sell this audio.\n\nhttps://mp3quran.net/ · https://quranicaudio.com/ · https://archive.org/", "https://mp3quran.net/"); } });
         row(l, "Abu Fawzi Al-Kuwaiti ruqyah", "Two Ruqyah Shariah recordings, stored in the app · soundcloud.com/bofawzi", null,
             new Runnable() { public void run() { linkDialog("Ruqyah — Abu Fawzi Al-Kuwaiti", "The two Ruqyah Shariah recordings in the voice of Abu Fawzi Al-Kuwaiti are stored inside the app so they play without internet. His recordings are published at https://soundcloud.com/bofawzi", "https://soundcloud.com/bofawzi"); } });
         row(l, "Android Auto", "Open Headunit (GPL-3.0) · Android Auto is a Google trademark", null, null);
