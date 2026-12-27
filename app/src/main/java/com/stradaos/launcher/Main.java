@@ -264,6 +264,13 @@ public class Main extends Activity {
     private LinearLayout panelWx, panelWxHours;
     private ImageView panelWxIc;
     private TextView panelWxTemp, panelWxDesc, panelWxHiLo;
+    // 1.0.44: «بيانات الصلاة والجو والصوتيات» — el clima de la ventana de datos (no comparte las vistas del clima del mapa)
+    private ImageView svWxIc;
+    private TextView svWxTemp, svWxDesc, svWxHiLo;
+    /** Main vivo (mismo proceso) para que SvWidgetActivity arme y actualice el widget en su mitad de la división. */
+    static Main inst;
+    private FrameLayout svWidgetPane;
+    private boolean svWgHost, svRestoreNeeded;
     private FrameLayout settingsView;
     private int settingsCat = -1;
     private TextView timeTv, dateTv, greetTv, speedTv, gpsTv, aaBtnTv, aaSubTv, trackTv, artistTv, carTv, chipTv;
@@ -351,6 +358,9 @@ public class Main extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN, WindowManager.LayoutParams.FLAG_FULLSCREEN);
         getWindow().setBackgroundDrawable(new ColorDrawable(BG));
         prefs = getSharedPreferences("launcher", MODE_PRIVATE);
+        inst = this;
+        // 1.0.44: una prueba anterior con map_split=services vuelve al reproductor de siempre
+        if ("services".equals(prefs.getString("map_split", null))) prefs.edit().putString("map_split", "player").apply();
         QuranOffline.init(this);
         I18n.init(this, prefs);
         Mirage.init(this, prefs);
@@ -693,6 +703,9 @@ public class Main extends Activity {
         try { if (carMediaSession != null) carMediaSession.release(); } catch (Throwable ignored) { }
         carMediaSession = null;
         Guard.stopWatchdog();
+        if (inst == this) inst = null;
+        svWidgetPane = null;
+        svWgHost = false;
         super.onDestroy();
     }
 
@@ -753,6 +766,13 @@ public class Main extends Activity {
         hideIdle();
         idleReset();
         scheduleDockHide();
+        // la widget de la división quedó atrás con sus vistas: el inicio vuelve a armar las suyas
+        if (svWidgetPane != null || svRestoreNeeded) {
+            svWidgetPane = null;
+            svWgHost = false;
+            svRestoreNeeded = false;
+            rebuild();
+        }
     }
 
     // ───────────────────────── pantalla en reposo (2.22, #27 / #28) ─────────────────────────
@@ -1022,17 +1042,20 @@ public class Main extends Activity {
         String lat = prefs.getString("mosque_lat", "");
         String lon = prefs.getString("mosque_lon", "");
         boolean hasGeo = lat.length() > 0 && lon.length() > 0;
+        // En el widget de la división el inicio está en pausa: se abre desde la pantalla visible del widget para que
+        // el mapa salga en su misma mitad.
+        Context from = (svWgHost && SvWidgetActivity.current != null) ? SvWidgetActivity.current : this;
         try {
             Uri geo = hasGeo
                 ? Uri.parse("geo:" + lat + "," + lon + "?q=" + lat + "," + lon + "(" + Uri.encode(full) + ")")
                 : Uri.parse("geo:0,0?q=" + Uri.encode(full + " Kuwait"));
-            startActivity(new Intent(Intent.ACTION_VIEW, geo));
+            from.startActivity(new Intent(Intent.ACTION_VIEW, geo));
             return;
         } catch (Throwable ignored) { }
         String web = hasGeo
             ? "https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=18/" + lat + "/" + lon
             : "https://www.openstreetmap.org/search?query=" + Uri.encode(full + " Kuwait");
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(web))); }
+        try { from.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(web))); }
         catch (Throwable e) { toast("No maps app installed"); }
     }
 
@@ -5331,6 +5354,7 @@ public class Main extends Activity {
     // ───────────────────────── construcción de la UI ─────────────────────────
 
     private void build(int W, int H) {
+        if (svWidgetPane != null) return;
         building = true;
         try {
             build0(W, H);
@@ -5529,6 +5553,7 @@ public class Main extends Activity {
         if (ckAnim != null) { ckAnim.cancel(); ckAnim = null; }
         otClock = false; otGauge = null; otSig = null; otNetTv = null; otViz = null; otWxIc = null; otWxTv = null; otCityTv = null;
         iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null; tabsWx = null;
+        svWxIc = null; svWxTemp = svWxDesc = svWxHiLo = null;
         ntClock = false; ntGauge = null; ntOilRing = null; ntSign = null; ntBatt = null; ntVol = null; ntWxIc = null;
         ntWxTv = null; ntWxDesc = null; ntTopWxTv = null; ntGreetTv = null; ntOilKm = null; ntOilPct = null; ntViz = null;
         punClock = false; punGauge = null; punViz = null; punVol = null; punWxIc = null; punTurnIc = null; punPlayIc = null;
@@ -5996,6 +6021,7 @@ public class Main extends Activity {
     private String splitAppLabel(String key) {
         String spec = prefs.getString(key, null);
         if (spec == null || spec.length() == 0) return I18n.t("None");
+        if (SplitPairActivity.isWidgetSpec(spec)) return I18n.t("Prayer, weather and audio");
         String comp = spec.startsWith("app:") ? spec.substring(4) : spec;
         ComponentName cn = ComponentName.unflattenFromString(comp);
         if (cn != null && !installed(cn.getPackageName())) return I18n.t("Not installed");
@@ -6003,14 +6029,22 @@ public class Main extends Activity {
     }
 
     private void pickSplitApp(final String key, String title) {
-        pickApp(title, null, null, true, new TargetCb() { public void on(String target) {
+        final String otherKey = SPLIT_APP1.equals(key) ? SPLIT_APP2 : SPLIT_APP1;
+        final boolean otherWidget = SplitPairActivity.isWidgetSpec(prefs.getString(otherKey, null));
+        List<String[]> extra = new ArrayList<String[]>();
+        if (!otherWidget) extra.add(new String[]{SplitPairActivity.WIDGET_SV, I18n.t("Prayer, weather and audio"), "splitscreen"});
+        pickApp(title, extra, null, true, new TargetCb() { public void on(String target) {
+            if (SplitPairActivity.isWidgetSpec(target) && SplitPairActivity.isWidgetSpec(prefs.getString(otherKey, null))) {
+                toast("Put the widget on one side and an app on the other");
+                return;
+            }
             prefs.edit().putString(key, target).apply();
             if (settingsView != null) showSettings(C_HOME);
             else rebuild();
         }});
     }
 
-    /** Botón «One-button split»: abre las dos apps elegidas, cada una en una mitad (división nativa, Android 12L+). */
+    /** Botón «One-button split»: abre las dos apps (o una app y la widget) elegidas, cada una en una mitad (división nativa, Android 12L+). */
     private void openSplitScreen() {
         if (SDK < 32) {
             new TB(this, dlg()).setTitle("Split screen")
@@ -6019,8 +6053,13 @@ public class Main extends Activity {
             return;
         }
         String a = prefs.getString(SPLIT_APP1, null), b = prefs.getString(SPLIT_APP2, null);
-        if (SplitPairActivity.appIntent(this, a) == null || SplitPairActivity.appIntent(this, b) == null) {
-            toast("Choose the two apps for the split in Settings → Home screen");
+        if (SplitPairActivity.sideIntent(this, a) == null || SplitPairActivity.sideIntent(this, b) == null) {
+            toast("Choose the two sides for the split in Settings → Home screen");
+            if (settingsView == null) showSettings(C_HOME);
+            return;
+        }
+        if (SplitPairActivity.isWidgetSpec(a) && SplitPairActivity.isWidgetSpec(b)) {
+            toast("Put the widget on one side and an app on the other");
             if (settingsView == null) showSettings(C_HOME);
             return;
         }
@@ -9799,6 +9838,11 @@ public class Main extends Activity {
             && prefs.getBoolean("music_prayer", true) && prefs.getBoolean("show_player", true);
     }
 
+    /** Ventana extra con widgets: los asignados a esa ventana como páginas que se deslizan. */
+    private boolean splitWidget() {
+        return !premium && "widget".equals(prefs.getString("map_split", "player"));
+    }
+
     /** 1.0.12: además de ancho mínimo del mapa, la ventana cabe siempre en el espacio libre del tablero. */
     private float splitPaneW(float slotW) {
         if (!splitPrayer() && !splitPlayer() && !splitWidget()) return 0;
@@ -9807,17 +9851,431 @@ public class Main extends Activity {
         return room >= 120f ? Math.min(slim, room) : 0;
     }
 
-    /** Ventana extra con widgets: los asignados a esa ventana como páginas que se deslizan. */
-    private boolean splitWidget() {
-        return !premium && "widget".equals(prefs.getString("map_split", "player"));
-    }
-
     private void buildSplitPane(float splitW) {
         if (splitW <= 0 || (!splitPrayer() && !splitWidget())) return;
         FrameLayout pane = new FrameLayout(this);
         place(board, pane, mapX + mapW + 12, mapY, splitW, mapH);
         if (splitPrayer()) maybePrayerCard(pane, splitW, mapH, true, "split");
         else if (splitWidget()) buildWidgetSlotPane(pane, splitW, mapH, "split");
+    }
+
+    // ───────────────────────── 1.0.44: «بيانات الصلاة والجو والصوتيات» — widget de la división ─────────────────────────
+    // Lo arma SvWidgetActivity con buildSvWidgetPane() cuando es el lado «widget» del «One-button split»; Main
+    // sigue siendo el dueño de las vistas y las actualiza con svWidgetTick() mientras su propio inicio está en pausa.
+
+    /** Escala del tablero (px por unidad lógica): SvWidgetActivity la usa para convertir su mitad a unidades lógicas. */
+    float boardScale() { return s > 0 ? s : 1f; }
+
+    /** Arma el widget vivo en su propia pantalla (mismo proceso) y devuelve el panel; null si falla. */
+    FrameLayout buildSvWidgetPane(float w, float h) {
+        FrameLayout pane = new FrameLayout(this);
+        svWgHost = true;
+        svWidgetPane = pane;
+        try {
+            buildServicesPane(pane, w, h);
+        } catch (Throwable e) {
+            Guard.log("Widget de la división: " + android.util.Log.getStackTraceString(e));
+            pane.removeAllViews();
+            if (svWidgetPane == pane) svWidgetPane = null;
+            svWgHost = false;
+            return null;
+        }
+        return pane;
+    }
+
+    /** Panel del widget que está en la división, o null si no hay ninguno. */
+    FrameLayout svPane() { return svWidgetPane; }
+
+    /** Latido de un segundo del widget mientras el inicio está en pausa (sus propios tickers están detenidos). */
+    void svWidgetTick() {
+        if (svWidgetPane == null) return;
+        if (prayerDayKeyNow() != prayerDayKey) {
+            prayerAutoRefresh();   // el rebuild() del inicio queda aplazado mientras la widget está puesta
+            refreshPrayerTables();
+        }
+        updatePrayerLive();
+        updateQuranLive();
+        int qk = quranUiKey();
+        if (qk != quranUiSeen) { quranUiSeen = qk; renderTrack(); }
+        updateProgress();
+        updatePlayIcon();
+        maybeWeather();
+    }
+
+    /** SvWidgetActivity soltó el panel: el inicio vuelve a armar sus propias vistas cuando esté visible. */
+    void svWidgetGone(FrameLayout p) {
+        if (p == null || svWidgetPane != p) return;
+        svWidgetPane = null;
+        svWgHost = false;
+        svRestoreNeeded = true;
+        if (resumed && !isFinishing() && root != null && root.getWidth() > 0) {
+            svRestoreNeeded = false;
+            rebuild();
+        }
+    }
+
+    /** Tocar una sección del widget trae el inicio al frente (abre la pantalla completa del widget dentro de la app). */
+    private void svOpenHome() {
+        try { if (SvWidgetActivity.current != null) SvWidgetActivity.current.finish(); } catch (Throwable ignored) { }
+        try {
+            startActivity(new Intent(this, Main.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+        } catch (Throwable ignored) { }
+    }
+
+    private void buildServicesPane(final FrameLayout pane, float w, float h) {
+        pane.setBackground(round(CARD, 16));
+        if (!svWgHost) winBg(pane, "services");
+        prayerCountTv = prayerPlaceTv = prayerMosqueTv = prayerIqamaTv = prayerIqamaCountTv = prayerHijriTv = prayerNextTv = null;
+        ringIqama = null; iqamaBar = null; prayerPager = null;
+        iq2MosqueTv = iq2CountTv = iq2NextTv = null; iq2Ring = null; iq2Bar = null;
+        prayerTables.clear();
+        float k = Math.max(1f, Math.min(1.8f, h / 380f));
+        float pad = 5f * k, gap = 4f * k;
+        boolean tall = (w - 2 * pad - 158f * k) < 110f;
+        float wxH = 36f * Math.min(k, Math.max(1f, (w - 2 * pad) / 250f));
+        float rest = Math.max(120f, h - 2 * pad - 3 * gap - wxH);
+        float fEx = Math.max(0f, FONT - 1f);
+        float tlH = tall ? (88f + 14f * fEx) * k : Math.max(74f * k, Math.min(130f * k, rest * 0.25f));
+        float auH = tall ? (94f + 14f * fEx) * k : Math.max(58f * k, Math.min(110f * k, rest * 0.186f));
+        float prH = Math.max(90f * k, rest - tlH - auH);
+        if (prH + tlH + auH > rest) {
+            float q = rest / (prH + tlH + auH);
+            prH *= q; tlH *= q; auH *= q;
+        }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        int ip = (int) (pad * s);
+        col.setPadding(ip, ip, ip, ip);
+        int g = Math.max(2, (int) (gap * s));
+        col.addView(buildSvWeather(w - 2 * pad, wxH, k), new LinearLayout.LayoutParams(-1, (int) (wxH * s)));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(-1, (int) (prH * s));
+        plp.topMargin = g;
+        col.addView(buildSvPrayer(w - 2 * pad, prH, k), plp);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(-1, (int) (tlH * s));
+        tlp.topMargin = g;
+        col.addView(buildSvTilawa(w - 2 * pad, tlH, k), tlp);
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(-1, (int) (auH * s));
+        alp.topMargin = g;
+        col.addView(buildSvAudio(w - 2 * pad, auH, k), alp);
+        pane.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        if (!svWgHost) bindWindowLongPress(pane, "split");
+        renderSvWx();
+        renderTilawaTile();
+        renderTrack();
+    }
+
+    private FrameLayout buildSvWeather(float w, float h, float k) {
+        FrameLayout sec = new FrameLayout(this);
+        sec.setBackground(round(BTN, 12));
+        boolean rtl = arabic();
+        int tg = rtl ? Gravity.RIGHT : Gravity.LEFT;
+        float wk = Math.min(k, Math.max(1f, w / 250f));
+        LinearLayout b = new LinearLayout(this);
+        b.setGravity(Gravity.CENTER_VERTICAL);
+        b.setPadding((int) (8 * wk * s), 0, (int) (8 * wk * s), 0);
+        svWxIc = icon("cloud", 24 * wk);
+        svWxTemp = tv("--°", 18 * wk, TEXT, true);
+        svWxTemp.setPadding((int) (6 * wk * s), 0, (int) (6 * wk * s), 0);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        svWxDesc = tv("Weather", 11.5f * wk, TEXT, true);
+        svWxHiLo = tv("", 9.5f * wk, MUTED, false);
+        svWxDesc.setGravity(tg);
+        svWxHiLo.setGravity(tg);
+        autoShrink(svWxDesc, 8.5f * wk, 11.5f * wk);
+        autoShrink(svWxHiLo, 7f * wk, 9.5f * wk);
+        col.addView(svWxDesc, new LinearLayout.LayoutParams(-1, -2));
+        col.addView(svWxHiLo, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams((int) (24 * wk * s), (int) (24 * wk * s));
+        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, -2, 1f);
+        if (rtl) {
+            b.addView(col, clp);
+            b.addView(svWxTemp);
+            b.addView(svWxIc, ilp);
+        } else {
+            b.addView(svWxIc, ilp);
+            b.addView(svWxTemp);
+            b.addView(col, clp);
+        }
+        sec.addView(b, new FrameLayout.LayoutParams(-1, -1));
+        b.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (svWgHost) svOpenHome(); else showWeatherDetail(); } });
+        if (!svWgHost) bindWindowLongPress(b, "split");
+        return sec;
+    }
+
+    private void renderSvWx() {
+        if (svWxIc == null || svWxTemp == null) return;
+        Weather.Now n = weatherNow;
+        if (n == null) {
+            svWxIc.setImageBitmap(asset("ic/cloud.png"));
+            svWxTemp.setText("--°");
+            svWxDesc.setText(I18n.t("Weather"));
+            svWxHiLo.setText(I18n.t(Double.isNaN(wLat) ? "Waiting for location…" : "Loading…"));
+            return;
+        }
+        svWxIc.setImageBitmap(asset("ic/" + Weather.icon(n.code, n.day) + ".png"));
+        svWxTemp.setText(deg(n.temp));
+        svWxDesc.setText(I18n.t(Weather.describe(n.code)));
+        Weather.Day d = n.today();
+        svWxHiLo.setText(d != null ? I18n.t("Máx " + deg(d.hi) + " · Mín " + deg(d.lo)) : (n.city != null ? n.city : ""));
+    }
+
+    private FrameLayout buildSvPrayer(float w, float h, float k) {
+        FrameLayout sec = new FrameLayout(this);
+        sec.setBackground(round(BTN, 12));
+        boolean rtl = arabic();
+        int tg = rtl ? Gravity.RIGHT : Gravity.LEFT;
+        float hk = Math.min(k, Math.max(1f, w / 220f));
+        float pd = 8f * k;
+        int ph = (int) (pd * s), pv = (int) (pd * 0.8f * s);
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setPadding(ph, pv, ph, pv);
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        prayerPlaceTv = tv(prayerPlace(), 11.5f * hk, RED, true);
+        prayerPlaceTv.setGravity(tg);
+        prayerPlaceTv.setEllipsize(TextUtils.TruncateAt.END);
+        autoShrink(prayerPlaceTv, 8.5f * hk, 11.5f * hk);
+        prayerNextTv = tv("", 11f * hk, TEXT, true);
+        prayerNextTv.setGravity(tg);
+        prayerNextTv.setEllipsize(TextUtils.TruncateAt.END);
+        autoShrink(prayerNextTv, 8.5f * hk, 11f * hk);
+        prayerCountTv = tv("--:--:--", 17f * hk, RED, true);
+        prayerCountTv.setGravity(rtl ? Gravity.LEFT : Gravity.RIGHT);
+        autoShrink(prayerCountTv, 11f * hk, 17f * hk);
+        LinearLayout.LayoutParams nlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        int ng = (int) (6 * hk * s);
+        nlp.leftMargin = ng; nlp.rightMargin = ng;
+        if (rtl) {
+            head.addView(prayerCountTv);
+            head.addView(prayerNextTv, nlp);
+            head.addView(prayerPlaceTv);
+        } else {
+            head.addView(prayerPlaceTv);
+            head.addView(prayerNextTv, nlp);
+            head.addView(prayerCountTv);
+        }
+        col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        Date now = new Date();
+        int tRows = nightMarks(now, prayerTimes(now)) != null ? 8 : 6;
+        float divH = tRows == 8 ? 7f : 0f;
+        float kF = Math.max(0.85f, FONT);
+        float hdr = 17f * 1.25f * hk * kF;
+        float avail = Math.max(40f, h - 2f * pd * 0.8f - hdr - 2f * k);
+        float rowAvail = (avail - 12f - divH) / tRows;
+        float rowCap = Math.max(12f, Math.min(34f * k, rowAvail));
+        float tfs = Math.max(7.5f, Math.min(12.5f * k, rowAvail / (1.42f * kF)));
+        LinearLayout tbl = prayerTable(tfs, TEXT, MUTED, RED, avail, false, rowCap);
+        LinearLayout.LayoutParams tbp = new LinearLayout.LayoutParams(-1, -2);
+        tbp.topMargin = (int) (2 * k * s);
+        col.addView(tbl, tbp);
+        prayerTables.add(new Object[]{tbl, tfs, avail, rowCap});
+        View.OnClickListener tap = new View.OnClickListener() { public void onClick(View v) { if (svWgHost) svOpenHome(); else showSettings(C_PRAYER); } };
+        FrameLayout p1 = new FrameLayout(this);
+        p1.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        p1.setOnClickListener(tap);
+        // Página 2 (deslizar): la iqama, la mezquita más cercana y sus iqamas del día, igual que la tarjeta de oraciones.
+        FrameLayout p2 = new FrameLayout(this);
+        buildStripIqamaPage(p2, w, h);
+        p2.setOnClickListener(tap);
+        if (SDK >= 17 && prayerArabic()) p2.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        if (!svWgHost) { bindWindowLongPress(p1, "split"); bindWindowLongPress(p2, "split"); }
+        CenterPager pager = new CenterPager(this, s);
+        pager.setDotsBottom(5 * s);
+        pager.addPage(p1);
+        pager.addPage(p2);
+        pager.setListener(new CenterPager.Listener() { public void onPage(int p) {
+            prefs.edit().putInt("prayer_page", p).apply();
+        }});
+        sec.addView(pager, new FrameLayout.LayoutParams(-1, -1));
+        prayerPager = pager;
+        pager.setPage(prefs.getInt("prayer_page", 0) % 2);
+        return sec;
+    }
+
+    private FrameLayout buildSvTilawa(float w, float h, float k) {
+        FrameLayout sec = new FrameLayout(this);
+        sec.setBackground(tilawaBg());
+        boolean rtl = arabic();
+        float pd = 6f * k;
+        int ip = (int) (pd * s);
+        final int cream = 0xFFF8F1E0, mint = 0xFFB9D0C3, goldT = 0xFFE9CE93, goldIc = 0xFFE9C87E;
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        col.setGravity(Gravity.CENTER_VERTICAL);
+        col.setPadding(ip, ip, ip, ip);
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER);
+        ImageView star = icon("star", 11.5f * k);
+        star.setColorFilter(goldIc);
+        head.addView(star, new LinearLayout.LayoutParams((int) (11.5f * k * s), (int) (11.5f * k * s)));
+        TextView cap = tv("Recitation", 10.5f * k, goldIc, true);
+        cap.setPadding((int) (4 * k * s), 0, 0, 0);
+        head.addView(cap);
+        TextView dot = tv("·", 10.5f * k, goldT, false);
+        dot.setPadding((int) (4 * k * s), 0, (int) (4 * k * s), 0);
+        head.addView(dot);
+        tilawaStateTv = tv("", 10.5f * k, goldT, true);
+        head.addView(tilawaStateTv);
+        tilawaOffIv = icon("download", 10.5f * k);
+        tilawaOffIv.setColorFilter(goldIc);
+        tilawaOffIv.setVisibility(View.GONE);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams((int) (10.5f * k * s), (int) (10.5f * k * s));
+        olp.leftMargin = (int) (4 * k * s);
+        head.addView(tilawaOffIv, olp);
+        col.addView(head, new LinearLayout.LayoutParams(-1, -2));
+        int tg = rtl ? Gravity.RIGHT : Gravity.LEFT;
+        tilawaSurahTv = tv("", 13.5f * k, cream, true);
+        tilawaReciterTv = tv("", 9.5f * k, mint, false);
+        tilawaTimeTv = tv("", 9f * k, goldT, false);
+        tilawaSurahTv.setGravity(tg);
+        tilawaReciterTv.setGravity(tg);
+        tilawaTimeTv.setGravity(tg);
+        fitOneLine(tilawaSurahTv); autoShrink(tilawaSurahTv, 9.5f * k, 13.5f * k);
+        fitOneLine(tilawaReciterTv); autoShrink(tilawaReciterTv, 7.5f * k, 9.5f * k);
+        fitOneLine(tilawaTimeTv);
+        autoShrink(tilawaTimeTv, 6.5f * k, 9f * k);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setGravity(Gravity.CENTER_VERTICAL);
+        texts.addView(tilawaSurahTv, new LinearLayout.LayoutParams(-1, -2));
+        texts.addView(tilawaReciterTv, new LinearLayout.LayoutParams(-1, -2));
+        texts.addView(tilawaTimeTv, new LinearLayout.LayoutParams(-1, -2));
+        float btn = 24f * k, ps = 30f * k;
+        View prev = tilawaButton("skip_previous", btn, btn * 0.52f, 0x26F7EEDB, cream);
+        View play = tilawaButton("play_arrow", ps, ps * 0.48f, 0xFFF0D28C, 0xFF0A2C25);
+        tilawaPlayIv = (ImageView) ((FrameLayout) play).getChildAt(0);
+        View next = tilawaButton("skip_next", btn, btn * 0.52f, 0x26F7EEDB, cream);
+        prev.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranStep(-1); } });
+        play.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { tilawaToggle(); } });
+        next.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { quranStep(1); } });
+        LinearLayout ctl = new LinearLayout(this);
+        ctl.setOrientation(LinearLayout.HORIZONTAL);
+        ctl.setGravity(Gravity.CENTER_VERTICAL);
+        int g = Math.max(3, (int) (4 * k * s));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (ps * s), (int) (ps * s));
+        plp.leftMargin = g; plp.rightMargin = g;
+        ctl.addView(prev, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+        ctl.addView(play, plp);
+        ctl.addView(next, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        int tmg = (int) (8 * k * s);
+        tlp.leftMargin = tmg; tlp.rightMargin = tmg;
+        if (rtl) {
+            row.addView(ctl);
+            row.addView(texts, tlp);
+        } else {
+            row.addView(texts, tlp);
+            row.addView(ctl);
+        }
+        LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        rlp.topMargin = (int) (2 * k * s);
+        col.addView(row, rlp);
+        tilawaBar = new QuranProgress(this);
+        tilawaBar.setRtl(arabic());
+        tilawaBar.setColors(0xFFF4D993, 0x40F7EEDB);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(-1, Math.max(3, (int) (3 * k * s)));
+        blp.topMargin = (int) (2 * k * s);
+        col.addView(tilawaBar, blp);
+        tilawaArt = null; tilawaDlScroll = null; tilawaDlChips = null; tilawaDlSig = ""; tilawaDlU = 1f; tilawaDlSc = 1f;
+        sec.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        sec.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (svWgHost) svOpenHome(); else showQuran(); } });
+        if (!svWgHost) bindWindowLongPress(sec, "split");
+        renderTilawaTile();
+        return sec;
+    }
+
+    private FrameLayout buildSvAudio(float w, float h, float k) {
+        FrameLayout sec = new FrameLayout(this);
+        sec.setBackground(round(BTN, 12));
+        boolean rtl = arabic();
+        int tg = rtl ? Gravity.RIGHT : Gravity.LEFT;
+        int pd = (int) (6 * k * s);
+        float art = Math.max(30f * k, Math.min(46f * k, h - 14f * k));
+        playerArt = new PlayerArt(this, s, asset("ic/volume_up.png"));
+        playerArt.setTile(LIGHT ? 0xFFE4E8EE : 0xFF1C2C44);
+        FrameLayout artBox = new FrameLayout(this);
+        artBox.addView(playerArt, new FrameLayout.LayoutParams(-1, -1));
+        sourceTv = tv("", 10 * k, RED, true);
+        sourceTv.setVisibility(View.GONE);
+        trackTv = tv("Nothing playing", 12 * k, TEXT, true);
+        artistTv = tv("Radio, Bluetooth or USB", 9.5f * k, MUTED, false);
+        timePosTv = tv("", 9f * k, MUTED, false);
+        trackTv.setGravity(tg); artistTv.setGravity(tg); timePosTv.setGravity(tg);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        texts.setGravity(Gravity.CENTER_VERTICAL);
+        texts.addView(trackTv, new LinearLayout.LayoutParams(-1, -2));
+        texts.addView(artistTv, new LinearLayout.LayoutParams(-1, -2));
+        texts.addView(timePosTv, new LinearLayout.LayoutParams(-1, -2));
+        float btn = 24f * k, ps = 32f * k;
+        View prev = circleIcon("skip_previous", btn, btn / 2f, BTN);
+        View play = circleIcon("play_arrow", ps, ps * 0.47f, RED);
+        View next = circleIcon("skip_next", btn, btn / 2f, BTN);
+        playIc = (ImageView) ((FrameLayout) play).getChildAt(0);
+        prev.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PREVIOUS));
+        play.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE));
+        next.setOnClickListener(mediaClick(KeyEvent.KEYCODE_MEDIA_NEXT));
+        LinearLayout ctl = new LinearLayout(this);
+        ctl.setOrientation(LinearLayout.HORIZONTAL);
+        ctl.setGravity(Gravity.CENTER_VERTICAL);
+        int g = Math.max(2, (int) (4 * k * s));
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams((int) (ps * s), (int) (ps * s));
+        plp.leftMargin = g; plp.rightMargin = g;
+        ctl.addView(prev, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+        ctl.addView(play, plp);
+        ctl.addView(next, new LinearLayout.LayoutParams((int) (btn * s), (int) (btn * s)));
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, -2, 1f);
+        int tmg = (int) (6 * k * s);
+        tlp.leftMargin = tmg; tlp.rightMargin = tmg;
+        LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams((int) (art * s), (int) (art * s));
+        if ((w - 158f * k) < 110f) {
+            LinearLayout top = new LinearLayout(this);
+            top.setOrientation(LinearLayout.HORIZONTAL);
+            top.setGravity(Gravity.CENTER_VERTICAL);
+            if (rtl) {
+                top.addView(texts, tlp);
+                top.addView(artBox, alp);
+            } else {
+                top.addView(artBox, alp);
+                top.addView(texts, tlp);
+            }
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(pd, pd, pd, pd);
+            col.addView(top, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(-2, -2);
+            clp.topMargin = Math.max(2, (int) (4 * k * s));
+            clp.gravity = Gravity.CENTER_HORIZONTAL;
+            col.addView(ctl, clp);
+            sec.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(pd, pd, pd, pd);
+            if (rtl) {
+                row.addView(ctl);
+                row.addView(texts, tlp);
+                row.addView(artBox, alp);
+            } else {
+                row.addView(artBox, alp);
+                row.addView(texts, tlp);
+                row.addView(ctl);
+            }
+            sec.addView(row, new FrameLayout.LayoutParams(-1, -1));
+        }
+        sec.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (svWgHost) svOpenHome(); else openMusicApp(); } });
+        if (!svWgHost) bindWindowLongPress(sec, "split");
+        renderTrack();
+        return sec;
     }
 
     // ───────────────────────── cambiar una ventana del inicio (pulsación larga) ─────────────────────────
@@ -10704,6 +11162,7 @@ public class Main extends Activity {
         renderNightsWx();
         renderPunisherWx();
         renderTopWx();
+        renderSvWx();
         if (panelWx == null) return;
         Weather.Now n = weatherNow;
         if (n == null) {
@@ -22946,6 +23405,7 @@ public class Main extends Activity {
 
     /** 1.0.41: el inicio actual (personalizado) tiene «خانة التلاوة»: el Corán vive en su celda y la tarjeta queda para lo demás. */
     private boolean tilawaCellShown() {
+        if (svWgHost) return true;
         if (!homeCustom()) return false;
         for (int i = 0; i < homeGridCount(); i++) if ("win:quran".equals(homeCell(i))) return true;
         return false;
@@ -25320,6 +25780,7 @@ public class Main extends Activity {
 
     private void rebuild() {
         if (building) { pendingRebuild = true; return; }
+        if (svWidgetPane != null) return;
         builtW = 0;
         if (root.getWidth() > 0) build(root.getWidth(), root.getHeight());
     }
@@ -26463,7 +26924,7 @@ public class Main extends Activity {
             applyTheme();
             applyAccent();
             rebuild();
-            if (!building) return;
+            if (!building && svWidgetPane == null) return;
         }
         showPanelWeather();
         if (weatherBox == null) return;
@@ -27769,12 +28230,12 @@ public class Main extends Activity {
         }
         // KuwaitStyle: «One-button split» (división nativa de la pantalla entre dos apps, Android 12L+)
         LinearLayout sp = section(body, "One-button split");
-        row(sp, "Left app", "First app of the split", splitAppLabel(SPLIT_APP1), new Runnable() { public void run() { pickSplitApp(SPLIT_APP1, "Left app"); } });
-        row(sp, "Right app", "Second app of the split", splitAppLabel(SPLIT_APP2), new Runnable() { public void run() { pickSplitApp(SPLIT_APP2, "Right app"); } });
-        toggle(sp, "Swap sides", "Turn it on if the apps open on the opposite side on this screen", prefs.getBoolean("split_swap", false), new IntCb() { public void on(int i) {
+        row(sp, "Left side", "First side of the split: an app or the widget", splitAppLabel(SPLIT_APP1), new Runnable() { public void run() { pickSplitApp(SPLIT_APP1, "Left side"); } });
+        row(sp, "Right side", "Second side of the split: an app or the widget", splitAppLabel(SPLIT_APP2), new Runnable() { public void run() { pickSplitApp(SPLIT_APP2, "Right side"); } });
+        toggle(sp, "Swap sides", "Turn it on if the sides open on the opposite side on this screen", prefs.getBoolean("split_swap", false), new IntCb() { public void on(int i) {
             prefs.edit().putBoolean("split_swap", i == 1).apply();
         }});
-        row(sp, "Open the split now", "Splits the whole screen between the two apps chosen above", null, new Runnable() { public void run() { openSplitScreen(); } });
+        row(sp, "Open the split now", "Splits the whole screen between the two sides chosen above: apps or the widget", null, new Runnable() { public void run() { openSplitScreen(); } });
         if (SDK < 32) {
             TextView sn = tv("Needs Android 12L or newer: this screen's Android version can't split two apps with one tap.", 12, MUTED, false);
             multiLine(sn);

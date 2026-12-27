@@ -18,10 +18,20 @@ import android.os.SystemClock;
  */
 public class SplitPairActivity extends Activity {
     private static final int FLAG_LAUNCH_ADJACENT = 0x00001000;
+    /** Lado «widget»: el panel de datos de oración, clima y audio (SvWidgetActivity). */
+    public static final String WIDGET_SV = "widget:sv";
     private static long lastToken;
     private final Handler h = new Handler();
 
     public static boolean supported() { return Build.VERSION.SDK_INT >= 32; }
+
+    public static boolean isWidgetSpec(String spec) { return WIDGET_SV.equals(spec); }
+
+    /** Intent de un lado de la división: la app elegida o la widget si el lado es WIDGET_SV. */
+    static Intent sideIntent(Context c, String spec) {
+        if (isWidgetSpec(spec)) return new Intent(c, SvWidgetActivity.class);
+        return appIntent(c, spec);
+    }
 
     public static void launch(Context c, String left, String right, boolean swap) {
         if (!supported()) return;
@@ -44,10 +54,12 @@ public class SplitPairActivity extends Activity {
         final String r = getIntent().getStringExtra("r");
         if (l == null || r == null) { finish(); return; }
         boolean swap = getIntent().getBooleanExtra("s", false);
-        final String adjacent = swap ? l : r;
-        final String same = swap ? r : l;
-        h.postDelayed(new Runnable() { public void run() { open(adjacent, FLAG_LAUNCH_ADJACENT); } }, 400);
-        h.postDelayed(new Runnable() { public void run() { open(same, 0); } }, 1800);
+        String adjacent = swap ? l : r;
+        String same = swap ? r : l;
+        if (isWidgetSpec(same) && isWidgetSpec(adjacent)) { finish(); return; }
+        final String adj = adjacent, sam = same;
+        h.postDelayed(new Runnable() { public void run() { open(adj, FLAG_LAUNCH_ADJACENT); } }, 400);
+        h.postDelayed(new Runnable() { public void run() { open(sam, 0); } }, 1800);
         h.postDelayed(new Runnable() { public void run() {
             finish();
             overridePendingTransition(0, 0);
@@ -56,13 +68,13 @@ public class SplitPairActivity extends Activity {
 
     private void open(String spec, int flags) {
         try {
-            Intent i = appIntent(this, spec);
+            Intent i = sideIntent(this, spec);
             if (i == null) return;
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | flags);
             try { startActivity(i); }
             catch (Exception e) {
                 // si rechaza el lanzamiento adyacente, se abre normal para que no quede en blanco
-                i = appIntent(this, spec);
+                i = sideIntent(this, spec);
                 if (i == null) return;
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                 startActivity(i);
